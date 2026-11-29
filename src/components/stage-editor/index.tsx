@@ -23,11 +23,13 @@ import { RoomPrefabEntityDefinition } from "@models/roomprefab.types";
 import {
   createDefaultObstacle,
   createDefaultGate,
+  ALL_STAGE_THEMES,
   createDefaultStage,
   Gate,
   GroundZone,
   Obstacle,
   StageEntityDefinition,
+  StageTheme,
 } from "@models/stage.types";
 import { useSkillStore } from "@store/skill.store";
 import { FileInfo } from "@utils/entity-scanner";
@@ -317,6 +319,21 @@ export const StageEditor: React.FC<StageEditorProps> = ({
                   updateStage({ ...stage, theme_color })
                 }
               />
+              <Space>
+                <Text strong>theme</Text>
+                <Select
+                  style={{ width: 140 }}
+                  value={stage.theme}
+                  aria-label="Theme"
+                  onChange={(theme: StageTheme) =>
+                    updateStage({ ...stage, theme })
+                  }
+                  options={ALL_STAGE_THEMES.map((theme) => ({
+                    value: theme,
+                    label: theme,
+                  }))}
+                />
+              </Space>
 
               <Text strong>Thumbnail (optional)</Text>
               <EntityReferenceSelect

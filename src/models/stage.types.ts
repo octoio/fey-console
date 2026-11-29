@@ -19,6 +19,19 @@ export enum ObstacleShape {
   Box = "Box",
 }
 
+// The look a stage is drawn with (stage.atd `stage_theme`): ground, light, props and sounds. Every
+// stage names one.
+export enum StageTheme {
+  Forest = "Forest",
+  Village = "Village",
+  Farm = "Farm",
+  Crypt = "Crypt",
+  Swamp = "Swamp",
+  Sewer = "Sewer",
+}
+
+export const ALL_STAGE_THEMES: StageTheme[] = Object.values(StageTheme);
+
 export const ALL_OBSTACLE_KINDS: ObstacleKind[] = Object.values(ObstacleKind);
 export const ALL_OBSTACLE_SHAPES: ObstacleShape[] = Object.values(ObstacleShape);
 
@@ -122,6 +135,7 @@ export interface Stage {
   metadata: Metadata;
   scene_name: string;
   theme_color: Color;
+  theme: StageTheme;
   thumbnail_reference?: EntityReference; // Image
   anchors: EntityReference[]; // Anchor
   quest?: EntityReference; // Quest
@@ -145,5 +159,6 @@ export const createDefaultStage = (): Stage => ({
   metadata: { title: "", description: "" },
   scene_name: "",
   theme_color: { r: 1, g: 1, b: 1, a: 1 },
+  theme: StageTheme.Forest,
   anchors: [],
 });
