@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { ALL_ACHIEVEMENT_TYPES } from "@models/achievement.types";
 import { ALL_GENERATOR_KINDS } from "@models/generator.types";
 import { ALL_QUEST_ASSIGNEES, ALL_QUEST_DIFFICULTY_TYPES, ALL_QUEST_ORIGINS } from "@models/quest.types";
-import { ALL_GATE_OPENINGS } from "@models/stage.types";
+import { ALL_GATE_OPENINGS, ALL_STAGE_THEMES } from "@models/stage.types";
 import { GENERATOR_ATD, generatorAtdTitle, hasGeneratorAtd } from "@test-utils/shipped-data";
 
 // The variants of `type <name> = [ A | B ]` in an ATD file, comments left out
@@ -26,6 +26,10 @@ describe.skipIf(!hasGeneratorAtd)("enums offer exactly the ATD variants", () => 
   });
 
   const atd = (file: string) => join(dirname(GENERATOR_ATD!), file);
+
+  it(generatorAtdTitle("stage_theme"), () => {
+    expect([...ALL_STAGE_THEMES].sort()).toEqual(variants(atd("stage.atd"), "stage_theme").sort());
+  });
 
   it(generatorAtdTitle("achievement_type"), () => {
     expect([...ALL_ACHIEVEMENT_TYPES].sort()).toEqual(variants(atd("achievement.atd"), "achievement_type").sort());
