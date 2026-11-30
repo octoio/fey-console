@@ -39,7 +39,6 @@ export const QuestForm: React.FC<QuestFormProps> = ({ entity, onChange }) => {
         />
       </Space>
       <Space wrap>
-        <FlagField label="is repeatable" value={entity.is_repeatable} onChange={(on) => set({ is_repeatable: on ?? false })} />
         <FlagField label="ends run" value={entity.ends_run} onChange={(ends_run) => set({ ends_run })} />
         <NumberField label="reward gold" value={entity.reward_gold} min={1} onChange={(reward_gold) => set({ reward_gold })} />
       </Space>

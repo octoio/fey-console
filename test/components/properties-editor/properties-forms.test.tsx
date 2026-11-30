@@ -76,7 +76,6 @@ const quest = (extra: Partial<Quest> = {}): Quest =>
     difficulty: { key: "Normal" },
     stage: { key: "Forest" },
     root: { type: "Sequence", id: 0, name: "root", children: [] },
-    is_repeatable: false,
     achievement_on_complete: "None",
     required_achievements: ["None"],
     ...extra,
