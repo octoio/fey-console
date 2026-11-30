@@ -2,7 +2,7 @@ import { AchievementType } from "./achievement.types";
 import { CharacterType, MonsterRank } from "./character.types";
 import { Color, EntityReference, IntRange, Metadata } from "./common.types";
 import { QualityType } from "./quality.types";
-import { Spawn, SpawnSequence } from "./spawn.types";
+import { Spawn } from "./spawn.types";
 import { StatType } from "./stat.types";
 
 // Quest difficulty entity
@@ -89,8 +89,6 @@ export const ALL_QUEST_ASSIGNEES: QuestAssignee[] = [
 // Combining conditions is the tree's job (Parallel/Any/Sequence).
 export type QuestConditionType =
   | "KillSpecific"
-  | "EnterAnchor"
-  | "StayInAnchor"
   | "PickQuest"
   | "Teleport"
   | "Interact"
@@ -104,18 +102,6 @@ export interface QuestConditionKillSpecific {
 }
 
 // amount: characters required inside the anchor; negative means all players
-export interface QuestConditionEnterAnchor {
-  type: "EnterAnchor";
-  anchor: EntityReference; // Anchor
-  amount: number;
-}
-
-export interface QuestConditionStayInAnchor {
-  type: "StayInAnchor";
-  anchor: EntityReference; // Anchor
-  duration: number; // min 0.1
-}
-
 export interface QuestConditionPickQuest {
   type: "PickQuest";
   quest?: EntityReference; // Quest: only picking this quest counts (absent: any)
@@ -140,8 +126,6 @@ export interface QuestConditionChannel {
 
 export type QuestCondition =
   | QuestConditionKillSpecific
-  | QuestConditionEnterAnchor
-  | QuestConditionStayInAnchor
   | QuestConditionPickQuest
   | QuestConditionTeleport
   | QuestConditionChannel;
@@ -149,7 +133,6 @@ export type QuestCondition =
 // Actions: fire-and-forget world mutations (no rollback)
 export type QuestActionType =
   | "Spawn"
-  | "StartSpawnSequence"
   | "ActivateAnchor"
   | "DeactivateAnchor"
   | "ActivatePortalToStage"
@@ -168,11 +151,6 @@ export type QuestActionType =
 export interface QuestActionSpawn {
   type: "Spawn";
   spawn: Spawn;
-}
-
-export interface QuestActionStartSpawnSequence {
-  type: "StartSpawnSequence";
-  spawn_sequence: SpawnSequence;
 }
 
 export interface QuestActionActivateAnchor {
@@ -284,7 +262,6 @@ export interface QuestActionSetLight {
 
 export type QuestAction =
   | QuestActionSpawn
-  | QuestActionStartSpawnSequence
   | QuestActionActivateAnchor
   | QuestActionDeactivateAnchor
   | QuestActionActivatePortalToStage

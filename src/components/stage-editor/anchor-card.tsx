@@ -2,7 +2,6 @@ import { Button, Card, Checkbox, Input, InputNumber, Select, Space, Tag, Typogra
 import React from "react";
 import {
   ALL_ANCHOR_TYPES,
-  ALL_ZONE_DETECTION_TYPES,
   Anchor,
   AnchorEntityDefinition,
   AnchorType,
@@ -247,17 +246,7 @@ export const AnchorCard: React.FC<AnchorCardProps> = ({
           <Space direction="vertical" style={{ width: "100%" }}>
             <Space wrap>
               <Text strong>detection</Text>
-              <Select
-                size="small"
-                style={{ width: 120 }}
-                value={anchor.detection}
-                aria-label={`${definition.key} zone detection`}
-                onChange={(detection) => updateAnchor({ ...anchor, detection })}
-                options={ALL_ZONE_DETECTION_TYPES.map((type) => ({
-                  value: type,
-                  label: type,
-                }))}
-              />
+              <Text>Trigger</Text>
               <Text strong>radius</Text>
               <InputNumber
                 size="small"
