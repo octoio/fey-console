@@ -113,9 +113,21 @@ describe("QuestForm ends_run", { timeout: 30000 }, () => {
     expect("reward_gold" in saved(onChange)).toBe(false);
   });
 
-  it("says the tree is not editable", () => {
+  it("keeps the tree structure read-only", () => {
     render(<QuestForm entity={quest()} onChange={vi.fn()} />);
-    expect(screen.getByText(/not editable here/)).toBeInTheDocument();
+    expect(screen.getByText(/structure stays read-only/)).toBeInTheDocument();
+  });
+
+  it("edits a RemainingAtMost objective threshold", () => {
+    const onChange = vi.fn();
+    const root = {
+      type: "Objective", id: 12, name: "wave",
+      metadata: { title: "Wave", description: "" }, is_optional: false,
+      condition: { type: "RemainingAtMost", characters: [{ owner: "Octoio", type: "Character", key: "WildBoar", version: 1, id: "Octoio:Character:WildBoar:1" }], at_most: 1 },
+    } as unknown as Quest["root"];
+    render(<QuestForm entity={quest({ root })} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText("wave at most"), { target: { value: "0" } });
+    expect(saved(onChange).root.condition.at_most).toBe(0);
   });
 });
 
