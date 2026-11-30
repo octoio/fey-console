@@ -46,6 +46,7 @@ export interface AnchorPortal extends AnchorBase {
 
 export interface AnchorQuestBoard extends AnchorBase {
   type: AnchorType.QuestBoard;
+  model: string; // key of the pack prop that stands there (min length 1)
 }
 
 export interface AnchorLampPost extends AnchorBase {
@@ -158,7 +159,7 @@ export const createDefaultAnchor = (type: AnchorType): Anchor => {
     case AnchorType.Portal:
       return { ...base, type: AnchorType.Portal };
     case AnchorType.QuestBoard:
-      return { ...base, type: AnchorType.QuestBoard };
+      return { ...base, type: AnchorType.QuestBoard, model: "" };
     case AnchorType.LampPost:
       return { ...base, type: AnchorType.LampPost, model: "" };
     case AnchorType.HealingShrine:

@@ -99,6 +99,21 @@ describe("AnchorCard lamp post", { timeout: 30000 }, () => {
   });
 });
 
+describe("AnchorCard quest board", { timeout: 30000 }, () => {
+  it("edits the required model", () => {
+    const definition = createAnchorDefinition(
+      "Board",
+      createDefaultAnchor(AnchorType.QuestBoard),
+    );
+    const onChange = vi.fn();
+    render(<AnchorCard definition={definition} isNew={false} onChange={onChange} onRemove={vi.fn()} />);
+    fireEvent.change(screen.getByRole("textbox", { name: "Board quest board model" }), {
+      target: { value: "VQuestBoard" },
+    });
+    expect(onChange.mock.calls.at(-1)?.[0].entity.model).toBe("VQuestBoard");
+  });
+});
+
 describe("AnchorCard healing shrine", { timeout: 30000 }, () => {
   const saved = createAnchorDefinition(
     "Shrine",

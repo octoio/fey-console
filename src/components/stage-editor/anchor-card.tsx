@@ -186,7 +186,8 @@ export const AnchorCard: React.FC<AnchorCardProps> = ({
           )}
         </Space>
 
-        {(anchor.type === AnchorType.LampPost ||
+        {(anchor.type === AnchorType.QuestBoard ||
+          anchor.type === AnchorType.LampPost ||
           anchor.type === AnchorType.HealingShrine) && (
           <Space wrap>
             <Text strong>model</Text>
@@ -195,7 +196,11 @@ export const AnchorCard: React.FC<AnchorCardProps> = ({
               style={{ width: 200 }}
               value={anchor.model}
               aria-label={`${definition.key} ${
-                anchor.type === AnchorType.LampPost ? "lamp post" : "shrine"
+                anchor.type === AnchorType.QuestBoard
+                  ? "quest board"
+                  : anchor.type === AnchorType.LampPost
+                    ? "lamp post"
+                    : "shrine"
               } model`}
               onChange={(event) =>
                 updateAnchor({ ...anchor, model: event.target.value })

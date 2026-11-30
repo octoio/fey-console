@@ -58,6 +58,13 @@ describe("character.types body_radius", () => {
         stated[json.key] = json.entity.body_radius;
       }
     }
-    expect(stated).toEqual({ BarnDoors: 2, Hen: 0.3, PlagueRat: 0.6, Sheep: 0.5 });
+    expect(stated).toEqual({
+      BarnDoors: 2,
+      Hen: 0.3,
+      PlagueRat: 0.6,
+      Sheep: 0.5,
+      VillageCat: 0.25,
+      VillageDog: 0.35,
+    });
   });
 });
