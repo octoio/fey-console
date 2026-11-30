@@ -18,11 +18,6 @@ export enum AnchorType {
   Chest = "Chest",
 }
 
-export enum ZoneDetectionType {
-  Overlap = "Overlap",
-  Trigger = "Trigger",
-}
-
 export interface AnchorBase {
   type: AnchorType;
   metadata: Metadata;
@@ -32,7 +27,7 @@ export interface AnchorBase {
 
 export interface AnchorZone extends AnchorBase {
   type: AnchorType.Zone;
-  detection: ZoneDetectionType;
+  detection: "Trigger";
   radius: number; // min 0.1
   color: Color;
   show_vfx: boolean;
@@ -136,8 +131,6 @@ export type AnchorEntityDefinition = {
 };
 
 export const ALL_ANCHOR_TYPES: AnchorType[] = Object.values(AnchorType);
-export const ALL_ZONE_DETECTION_TYPES: ZoneDetectionType[] =
-  Object.values(ZoneDetectionType);
 
 const defaultTransform = (): Transform => ({
   position: { x: 0, y: 0, z: 0 },
@@ -155,7 +148,7 @@ export const createDefaultAnchor = (type: AnchorType): Anchor => {
       return {
         ...base,
         type: AnchorType.Zone,
-        detection: ZoneDetectionType.Trigger,
+        detection: "Trigger",
         radius: 1,
         color: { r: 1, g: 1, b: 1, a: 1 },
         show_vfx: false,

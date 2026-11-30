@@ -3,7 +3,6 @@ import {
   ALL_ANCHOR_TYPES,
   AnchorType,
   createDefaultAnchor,
-  ZoneDetectionType,
 } from "@models/anchor.types";
 
 describe("createDefaultAnchor", () => {
@@ -11,7 +10,7 @@ describe("createDefaultAnchor", () => {
     const anchor = createDefaultAnchor(AnchorType.Zone);
     expect(anchor.type).toBe(AnchorType.Zone);
     if (anchor.type !== AnchorType.Zone) return;
-    expect(anchor.detection).toBe(ZoneDetectionType.Trigger);
+    expect(anchor.detection).toBe("Trigger");
     expect(anchor.radius).toBeGreaterThanOrEqual(0.1);
     expect(anchor.show_vfx).toBe(false);
     expect(anchor.color).toEqual({ r: 1, g: 1, b: 1, a: 1 });
