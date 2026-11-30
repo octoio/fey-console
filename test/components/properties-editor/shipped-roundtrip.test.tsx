@@ -61,11 +61,12 @@ const number = (name: string, value: string) =>
 const editAndUndo = (definition: PropertiesDefinition) => {
   const entity = definition.entity as unknown as Record<string, unknown>;
   if (definition.type === EntityType.Quest) {
-    flag("is repeatable");
-    flag("is repeatable");
     if (!("ends_run" in entity)) {
       flag("ends run");
       flag("ends run");
+    } else {
+      number("reward gold", "3");
+      number("reward gold", String(entity.reward_gold));
     }
   } else if (definition.type === EntityType.Stat) {
     number("decimals", "3");

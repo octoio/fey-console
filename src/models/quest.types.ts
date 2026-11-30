@@ -372,7 +372,6 @@ export interface Quest {
   difficulty: EntityReference; // QuestDifficulty
   stage: EntityReference; // Stage
   root: QuestNode;
-  is_repeatable: boolean;
   achievement_on_complete: AchievementType;
   required_achievements: AchievementType[]; // min 1
   /** true: clearing this quest ends the run as a win (absent = false). */
