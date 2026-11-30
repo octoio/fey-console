@@ -57,41 +57,26 @@ export type QuestDifficultyEntityDefinition = {
 
 export type QuestOrigin =
   | "QuestBoard"
-  | "Item"
-  | "NPC"
-  | "World"
   | "Stage"
-  | "Quest"
-  | "Event"
-  | "Player";
+;
 
 export const ALL_QUEST_ORIGINS: QuestOrigin[] = [
   "QuestBoard",
-  "Item",
-  "NPC",
-  "World",
   "Stage",
-  "Quest",
-  "Event",
-  "Player",
 ];
 
-export type QuestAssignee = "Player" | "Team" | "PlayerHidden" | "TeamHidden";
+export type QuestAssignee = "Team";
 
 export const ALL_QUEST_ASSIGNEES: QuestAssignee[] = [
-  "Player",
   "Team",
-  "PlayerHidden",
-  "TeamHidden",
 ];
 
 // Conditions: single event-driven checks tracked by the server.
-// Combining conditions is the tree's job (Parallel/Any/Sequence).
+// Conditions are leaves; the node tree combines them.
 export type QuestConditionType =
   | "KillSpecific"
   | "PickQuest"
   | "Teleport"
-  | "Interact"
   | "Channel";
 
 export interface QuestConditionKillSpecific {
@@ -101,15 +86,12 @@ export interface QuestConditionKillSpecific {
   amount: number; // min 1
 }
 
-// amount: characters required inside the anchor; negative means all players
 export interface QuestConditionPickQuest {
   type: "PickQuest";
-  quest?: EntityReference; // Quest: only picking this quest counts (absent: any)
 }
 
 export interface QuestConditionTeleport {
   type: "Teleport";
-  stage?: EntityReference; // Stage: only arriving there counts (absent: any other stage)
 }
 
 // A player stands in the zone of one of the anchors and channels `seconds` (0: a plain use, a lever
@@ -283,25 +265,18 @@ export type QuestAction =
 export type QuestNodeType =
   | "Sequence"
   | "Parallel"
-  | "Any"
   | "Timer"
   | "Objective"
   | "Action"
   | "Protect"
   | "Wait";
 
-// Restart: the child subtree and the timer start over
-export type QuestTimerTimeoutType = "Fail" | "Complete" | "Restart";
+export type QuestTimerTimeoutType = "Fail";
 
 export interface QuestNodeBase {
   type: QuestNodeType;
   id: number; // 0..65535, unique within a quest
   name: string;
-  // Sequence/Parallel/Any/Timer: true = the Parallel above does not wait for this node. Only a direct
-  // child of a Parallel may be optional (Objective uses is_optional).
-  optional?: boolean;
-  // Optional nodes only: granted to the party when the quest completes with this node completed
-  bonus_achievement?: AchievementType;
 }
 
 export interface QuestSequenceNode extends QuestNodeBase {
@@ -311,12 +286,6 @@ export interface QuestSequenceNode extends QuestNodeBase {
 
 export interface QuestParallelNode extends QuestNodeBase {
   type: "Parallel";
-  children: QuestNode[]; // min 1
-}
-
-// First child to complete wins; losing branches are cancelled without rollback
-export interface QuestAnyNode extends QuestNodeBase {
-  type: "Any";
   children: QuestNode[]; // min 1
 }
 
@@ -335,12 +304,16 @@ export interface QuestProtectNode extends QuestNodeBase {
   title: string; // min 1
   character: EntityReference; // Character
   child: QuestNode;
+  optional?: boolean;
+  bonus_achievement?: AchievementType;
 }
 
 // A leaf that completes after `duration` seconds. Not tracked.
 export interface QuestWaitNode extends QuestNodeBase {
   type: "Wait";
   duration: number; // min 0
+  optional?: boolean;
+  bonus_achievement?: AchievementType;
 }
 
 export interface QuestObjectiveNode extends QuestNodeBase {
@@ -358,7 +331,6 @@ export interface QuestActionNode extends QuestNodeBase {
 export type QuestNode =
   | QuestSequenceNode
   | QuestParallelNode
-  | QuestAnyNode
   | QuestTimerNode
   | QuestProtectNode
   | QuestWaitNode
@@ -395,7 +367,6 @@ export const questNodeChildren = (node: QuestNode): QuestNode[] => {
   switch (node.type) {
     case "Sequence":
     case "Parallel":
-    case "Any":
       return node.children;
     case "Timer":
     case "Protect":

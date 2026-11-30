@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { EntityType, type EntityReference } from "@/models/common.types";
 import type {
   QuestCondition,
-  QuestTimerTimeoutType,
 } from "@/models/quest.types";
 import {
   Weapon,
@@ -34,20 +33,7 @@ describe("quest conditions of the content update", () => {
     );
   });
 
-  it("Teleport and PickQuest take an optional entity filter", () => {
-    const any: QuestCondition[] = [{ type: "Teleport" }, { type: "PickQuest" }];
-    const filtered: QuestCondition[] = [
-      { type: "Teleport", stage: ref(EntityType.Stage, "TheForest") },
-      { type: "PickQuest", quest: ref(EntityType.Quest, "TheForestQuest") },
-    ];
-    expect(any).toHaveLength(2);
-    expect(filtered.map((c) => c.type)).toEqual(["Teleport", "PickQuest"]);
-  });
 
-  it("a timer can restart on timeout", () => {
-    const kinds: QuestTimerTimeoutType[] = ["Fail", "Complete", "Restart"];
-    expect(kinds).toContain("Restart");
-  });
 });
 
 describe("weapon level requirement", () => {

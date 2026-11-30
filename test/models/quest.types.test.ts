@@ -30,7 +30,7 @@ const sampleTree = (): QuestNode => ({
   children: [
     objective(1),
     {
-      type: "Any",
+      type: "Sequence",
       id: 2,
       name: "race",
       children: [
@@ -61,7 +61,7 @@ describe("questNodeChildren", () => {
       id: 9,
       name: "clock",
       duration: 5,
-      on_timeout: "Complete",
+      on_timeout: "Fail",
       child: objective(10),
     };
     expect(questNodeChildren(timer).map((node) => node.id)).toEqual([10]);
