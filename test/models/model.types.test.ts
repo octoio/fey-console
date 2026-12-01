@@ -13,21 +13,14 @@ describe("model.types", () => {
     it("should have correct values", () => {
       expect(ShadowCastingMode.Off).toBe("Off");
       expect(ShadowCastingMode.On).toBe("On");
-      expect(ShadowCastingMode.TwoSided).toBe("TwoSided");
-      expect(ShadowCastingMode.ShadowsOnly).toBe("ShadowsOnly");
     });
 
     it("should have all values in ALL_SHADOW_CASTING_MODES", () => {
-      expect(ALL_SHADOW_CASTING_MODES).toEqual([
-        ShadowCastingMode.Off,
-        ShadowCastingMode.On,
-        ShadowCastingMode.TwoSided,
-        ShadowCastingMode.ShadowsOnly,
-      ]);
+      expect(ALL_SHADOW_CASTING_MODES).toEqual([ShadowCastingMode.Off, ShadowCastingMode.On]);
     });
 
     it("should have correct number of shadow casting modes", () => {
-      expect(ALL_SHADOW_CASTING_MODES).toHaveLength(4);
+      expect(ALL_SHADOW_CASTING_MODES).toHaveLength(2);
     });
   });
 

@@ -94,20 +94,11 @@ export interface QuestConditionRemainingAtMost {
   at_most: number;
 }
 
-export const defaultRemainingAtMostCondition = (
-  characters: EntityReference[],
-): QuestConditionRemainingAtMost => ({
-  type: "RemainingAtMost",
-  characters,
-  at_most: 0,
-});
-
 export interface QuestConditionLitAtLeast {
   type: "LitAtLeast";
   anchors: EntityReference[];
   amount: number;
 }
-
 export interface QuestConditionPickQuest {
   type: "PickQuest";
 }
