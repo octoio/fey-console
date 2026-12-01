@@ -29,6 +29,8 @@ export enum AnchorSlot {
   WaterSpawn = "WaterSpawn",
   Cocoon = "Cocoon",
   Marker = "Marker",
+  EntranceLamp = "EntranceLamp",
+  Brazier = "Brazier",
   Healing = "Healing",
   Lever = "Lever",
   GatePack = "GatePack",
