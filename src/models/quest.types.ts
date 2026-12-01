@@ -75,6 +75,7 @@ export const ALL_QUEST_ASSIGNEES: QuestAssignee[] = [
 // Conditions are leaves; the node tree combines them.
 export type QuestConditionType =
   | "KillSpecific"
+  | "RemainingAtMost"
   | "PickQuest"
   | "Teleport"
   | "Channel";
@@ -84,6 +85,12 @@ export interface QuestConditionKillSpecific {
   character_types: CharacterType[]; // min 1
   character?: EntityReference; // Character: only deaths of this definition count
   amount: number; // min 1
+}
+
+export interface QuestConditionRemainingAtMost {
+  type: "RemainingAtMost";
+  characters: EntityReference[];
+  at_most: number;
 }
 
 export interface QuestConditionPickQuest {
@@ -108,6 +115,7 @@ export interface QuestConditionChannel {
 
 export type QuestCondition =
   | QuestConditionKillSpecific
+  | QuestConditionRemainingAtMost
   | QuestConditionPickQuest
   | QuestConditionTeleport
   | QuestConditionChannel;

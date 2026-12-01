@@ -1,9 +1,10 @@
-import { Alert, Select, Space, Typography } from "antd";
+import { Alert, InputNumber, Select, Space, Typography } from "antd";
 import React from "react";
 import { EntityReferenceSelect } from "@components/common/entity-reference-select";
 import { ALL_ACHIEVEMENT_TYPES, AchievementType } from "@models/achievement.types";
 import { EntityType } from "@models/common.types";
-import { ALL_QUEST_ASSIGNEES, ALL_QUEST_ORIGINS, Quest } from "@models/quest.types";
+import { ALL_QUEST_ASSIGNEES, ALL_QUEST_ORIGINS, Quest, QuestNode, QuestObjectiveNode, questNodesDepthFirst } from "@models/quest.types";
+import { useSkillStore } from "@store/skill.store";
 import { FlagField, NumberField, SelectField, withField } from "./fields";
 
 const { Text } = Typography;
@@ -15,9 +16,48 @@ interface QuestFormProps {
 
 export const QuestForm: React.FC<QuestFormProps> = ({ entity, onChange }) => {
   const set = (patch: Partial<Quest>) => onChange(withField(entity, patch));
+  const characterReferences = useSkillStore((state) => state.getEntityReferencesByType(EntityType.Character));
+  const remainingObjectives = questNodesDepthFirst(entity.root).filter(
+    (node): node is QuestObjectiveNode => node.type === "Objective" && node.condition.type === "RemainingAtMost",
+  );
+  const updateCondition = (nodeId: number, condition: QuestObjectiveNode["condition"]) => {
+    const update = (node: QuestNode): QuestNode => {
+      if (node.type === "Objective" && node.id === nodeId) return { ...node, condition };
+      if (node.type === "Sequence" || node.type === "Parallel") return { ...node, children: node.children.map(update) };
+      if (node.type === "Timer" || node.type === "Protect") return { ...node, child: update(node.child) };
+      return node;
+    };
+    set({ root: update(entity.root) });
+  };
   return (
     <Space direction="vertical" style={{ width: "100%" }}>
-      <Alert type="info" showIcon message="The objective tree (root) is not editable here; it is saved as read." />
+      <Alert type="info" showIcon message="The objective tree structure stays read-only; RemainingAtMost conditions can be edited below." />
+      {remainingObjectives.map((node) => {
+        const condition = node.condition;
+        if (condition.type !== "RemainingAtMost") return null;
+        return (
+          <Space key={node.id} wrap aria-label={`RemainingAtMost ${node.name}`}>
+            <Text strong>{node.name}</Text>
+            <Select
+              mode="multiple"
+              aria-label={`${node.name} characters`}
+              value={condition.characters.map((character) => character.key)}
+              options={characterReferences.map((character) => ({ value: character.key, label: character.key }))}
+              onChange={(keys: string[]) => {
+                const characters = keys.map((key) => characterReferences.find((reference) => reference.key === key)).filter((reference) => reference !== undefined);
+                if (characters.length > 0) updateCondition(node.id, { ...condition, characters });
+              }}
+            />
+            <Text>at most</Text>
+            <InputNumber
+              aria-label={`${node.name} at most`}
+              min={0}
+              value={condition.at_most}
+              onChange={(at_most) => at_most !== null && updateCondition(node.id, { ...condition, at_most })}
+            />
+          </Space>
+        );
+      })}
       <Space wrap>
         <SelectField
           label="origin"
