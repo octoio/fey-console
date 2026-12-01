@@ -17,8 +17,9 @@ interface QuestFormProps {
 export const QuestForm: React.FC<QuestFormProps> = ({ entity, onChange }) => {
   const set = (patch: Partial<Quest>) => onChange(withField(entity, patch));
   const characterReferences = useSkillStore((state) => state.getEntityReferencesByType(EntityType.Character));
-  const remainingObjectives = questNodesDepthFirst(entity.root).filter(
-    (node): node is QuestObjectiveNode => node.type === "Objective" && node.condition.type === "RemainingAtMost",
+  const anchorReferences = useSkillStore((state) => state.getEntityReferencesByType(EntityType.Anchor));
+  const editableObjectives = questNodesDepthFirst(entity.root).filter(
+    (node): node is QuestObjectiveNode => node.type === "Objective" && ["RemainingAtMost", "LitAtLeast"].includes(node.condition.type),
   );
   const updateCondition = (nodeId: number, condition: QuestObjectiveNode["condition"]) => {
     const update = (node: QuestNode): QuestNode => {
@@ -31,9 +32,23 @@ export const QuestForm: React.FC<QuestFormProps> = ({ entity, onChange }) => {
   };
   return (
     <Space direction="vertical" style={{ width: "100%" }}>
-      <Alert type="info" showIcon message="The objective tree structure stays read-only; RemainingAtMost conditions can be edited below." />
-      {remainingObjectives.map((node) => {
+      <Alert type="info" showIcon message="The objective tree structure stays read-only; RemainingAtMost and LitAtLeast conditions can be edited below." />
+      {editableObjectives.map((node) => {
         const condition = node.condition;
+        if (condition.type === "LitAtLeast") return (
+          <Space key={node.id} wrap aria-label={`LitAtLeast ${node.name}`}>
+            <Text strong>{node.name}</Text>
+            <Select mode="multiple" aria-label={`${node.name} anchors`} value={condition.anchors.map((anchor) => anchor.key)}
+              options={anchorReferences.map((anchor) => ({ value: anchor.key, label: anchor.key }))}
+              onChange={(keys: string[]) => {
+                const anchors = keys.map((key) => anchorReferences.find((reference) => reference.key === key)).filter((reference) => reference !== undefined);
+                if (anchors.length > 0) updateCondition(node.id, { ...condition, anchors, amount: Math.min(condition.amount, anchors.length) });
+              }} />
+            <Text>at least</Text>
+            <InputNumber aria-label={`${node.name} amount`} min={1} max={condition.anchors.length} value={condition.amount}
+              onChange={(amount) => amount !== null && updateCondition(node.id, { ...condition, amount })} />
+          </Space>
+        );
         if (condition.type !== "RemainingAtMost") return null;
         return (
           <Space key={node.id} wrap aria-label={`RemainingAtMost ${node.name}`}>

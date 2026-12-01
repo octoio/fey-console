@@ -17,6 +17,8 @@ export const SLOT_COLORS: Record<AnchorSlot, string> = {
   [AnchorSlot.WaterSpawn]: "#1098ad",
   [AnchorSlot.Cocoon]: "#c2255c",
   [AnchorSlot.Marker]: "#868e96",
+  [AnchorSlot.EntranceLamp]: "#ffe066",
+  [AnchorSlot.Brazier]: "#ff922b",
   [AnchorSlot.Healing]: "#2f9e44",
   [AnchorSlot.Lever]: "#fab005",
   [AnchorSlot.GatePack]: "#c92a2a",
