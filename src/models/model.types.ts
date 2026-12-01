@@ -6,8 +6,6 @@ import { EntityReference, Transform } from "./common.types";
 export enum ShadowCastingMode {
   Off = "Off",
   On = "On",
-  TwoSided = "TwoSided",
-  ShadowsOnly = "ShadowsOnly",
 }
 
 export const ALL_SHADOW_CASTING_MODES: ShadowCastingMode[] =
