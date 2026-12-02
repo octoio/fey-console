@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { EntityType } from "@models/common.types";
 import {
   collectDuplicateQuestNodeIds,
   nextQuestNodeId,
@@ -83,6 +84,17 @@ describe("questNodesDepthFirst", () => {
   it("yields only the leaf for a leaf root", () => {
     const leaf = objective(7);
     expect(questNodesDepthFirst(leaf)).toEqual([leaf]);
+  });
+});
+
+describe("LitAtLeast", () => {
+  it("represents the lamp anchors and required count", () => {
+    const objectiveNode: QuestNode = {
+      type: "Objective", id: 8, name: "braziers",
+      metadata: { title: "Burn the nests", description: "" }, is_optional: false,
+      condition: { type: "LitAtLeast", anchors: [{ owner: "Octoio", type: EntityType.Anchor, key: "MireBrazier0", version: 1, id: "Octoio:Anchor:MireBrazier0:1" }], amount: 1 },
+    };
+    expect(questNodesDepthFirst(objectiveNode)[0]).toEqual(objectiveNode);
   });
 });
 

@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it, expect, vi } from "vitest";
 import { GeneratorCard } from "@components/stage-editor/generator-card";
-import { GeneratorSpec } from "@models/generator.types";
+import { AnchorSlot, GeneratorSpec } from "@models/generator.types";
 import { SHIPPED_JSON_DIR, shippedTitle } from "@test-utils/shipped-data";
 import { fireEvent, render, screen } from "@testing-library/react";
 
@@ -38,6 +38,13 @@ const inline: GeneratorSpec = {
 const shipped = existsSync(stagePath)
   ? (JSON.parse(readFileSync(stagePath, "utf8")).entity.generator as GeneratorSpec)
   : undefined;
+
+describe("Mire lamp slots", () => {
+  it("offers the entrance lamp and brazier bindings", () => {
+    expect(AnchorSlot.EntranceLamp).toBe("EntranceLamp");
+    expect(AnchorSlot.Brazier).toBe("Brazier");
+  });
+});
 
 const value = (name: string) =>
   (screen.getByRole("spinbutton", { name }) as HTMLInputElement).value;
