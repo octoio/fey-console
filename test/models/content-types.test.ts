@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EntityType, type EntityReference } from "@/models/common.types";
-import type {
-  QuestCondition,
-} from "@/models/quest.types";
+import { type QuestCondition } from "@/models/quest.types";
 import {
   Weapon,
   WeaponCategory,
@@ -18,6 +16,17 @@ const ref = (type: EntityType, key: string): EntityReference => ({
 });
 
 describe("quest conditions of the content update", () => {
+  it("RemainingAtMost names character definitions and permits a zero threshold", () => {
+    const c: QuestCondition = {
+      type: "RemainingAtMost",
+      characters: [
+        ref(EntityType.Character, "WildBoar"),
+        ref(EntityType.Character, "GreatBoar"),
+      ],
+      at_most: 0,
+    };
+    expect(JSON.parse(JSON.stringify(c))).toEqual(c);
+  });
   it("Channel with seconds 0 names its zone anchors", () => {
     const c: QuestCondition = {
       type: "Channel",

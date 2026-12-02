@@ -1,4 +1,4 @@
-import { EntityReference, Metadata } from "./common.types";
+import { Metadata } from "./common.types";
 
 /**
  * Fey-owned, engine-agnostic presentation cues. Each engine adapter maps a cue
@@ -49,5 +49,4 @@ export type AnimationSource = {
 export type Animation = {
   metadata: Metadata;
   duration: number;
-  sources: EntityReference[];
 };
