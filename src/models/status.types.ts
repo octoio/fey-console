@@ -5,7 +5,6 @@ import { StatusVfx } from "./vfx.types";
 
 export enum StatusDurationType {
   Chrono = "Chrono",
-  Logical = "Logical",
   Room = "Room",
   Dungeon = "Dungeon",
 }
@@ -30,16 +29,12 @@ export enum StatusEffectMechanicType {
 export const ALL_STATUS_EFFECT_MECHANIC_TYPES: StatusEffectMechanicType[] =
   Object.values(StatusEffectMechanicType).sort();
 
-export type StatusEffectMechanic = {
-  type: StatusEffectMechanicType;
-};
-
-export type StatusEffectMechanicStatChange = StatusEffectMechanic & {
+export type StatusEffectMechanicStatChange = {
   type: "StatChange";
   stat: StatType;
 };
 
-export type StatusEffectMechanicHitOverTime = StatusEffectMechanic & {
+export type StatusEffectMechanicHitOverTime = {
   type: "HitOverTime";
   hit: HitType;
   tick_rate: number;
@@ -58,10 +53,18 @@ export enum StatusControlMode {
 export const ALL_STATUS_CONTROL_MODES: StatusControlMode[] =
   Object.values(StatusControlMode).sort();
 
-export type StatusEffectMechanicControl = StatusEffectMechanic & {
+export type StatusEffectMechanicControl = {
   type: "Control";
   mode: StatusControlMode;
 };
+
+export type StatusEffectMechanicInternal =
+  | StatusEffectMechanicStatChange
+  | StatusEffectMechanicHitOverTime
+  | StatusEffectMechanicControl
+  | StatusEffectMechanicCrowdControl
+  | StatusEffectMechanicShield
+  | StatusEffectMechanicSubmerge;
 
 /** What a CrowdControl status takes away from the afflicted. A slow is a StatChange on MovementSpeedModifier. */
 export enum CrowdControlEffect {
@@ -78,24 +81,23 @@ export enum CrowdControlEffect {
 export const ALL_CROWD_CONTROL_EFFECTS: CrowdControlEffect[] =
   Object.values(CrowdControlEffect).sort();
 
-export type StatusEffectMechanicCrowdControl = StatusEffectMechanic & {
+export type StatusEffectMechanicCrowdControl = {
   type: "CrowdControl";
   effect: CrowdControlEffect;
 };
 
 /** A damage-absorbing pool sized by the status effect's scaler; soaked before health. */
-export type StatusEffectMechanicShield = StatusEffectMechanic & {
+export type StatusEffectMechanicShield = {
   type: "Shield";
 };
 
 /** Nothing can target or hit the afflicted while it lasts, and it is unseen. */
-export type StatusEffectMechanicSubmerge = StatusEffectMechanic & {
+export type StatusEffectMechanicSubmerge = {
   type: "Submerge";
 };
 
 export enum StatusStackScalingStrategy {
   Additive = "Additive",
-  Multiplicative = "Multiplicative",
 }
 
 export const ALL_STATUS_STACK_SCALING_STRATEGIES: StatusStackScalingStrategy[] =
@@ -132,7 +134,7 @@ export type Status = {
     title: string;
     description: string;
   };
-  mechanic: StatusEffectMechanic;
+  mechanic: StatusEffectMechanicInternal;
   stack: StatusStack;
   /** Every application ends early once its source has taken this fraction of its maximum health in damage since. */
   break_burst?: number;

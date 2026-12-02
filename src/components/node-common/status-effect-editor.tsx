@@ -5,7 +5,7 @@ import { EntityReference, EntityType } from "@models/common.types";
 import {
   EffectScaling,
   EffectTarget,
-  EffectTargetMechanic,
+  EffectTargetMechanicInternal,
   StatusEffect,
 } from "@models/effect.types";
 import {
@@ -45,7 +45,7 @@ export const StatusEffectEditor: React.FC<StatusEffectEditorProps> = ({
     onChange({ ...effect, target });
   };
 
-  const handleMechanicChange = (target_mechanic: EffectTargetMechanic) => {
+  const handleMechanicChange = (target_mechanic: EffectTargetMechanicInternal) => {
     onChange({ ...effect, target_mechanic });
   };
 

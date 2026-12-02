@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { TargetMechanicEditor } from "@components/node-common/target-mechanic-editor";
 import {
   EffectTarget,
-  EffectTargetMechanic,
+  EffectTargetMechanicInternal,
   EffectTargetMechanicType,
 } from "@models/effect.types";
 import { render, screen } from "@testing-library/react";
@@ -75,7 +75,7 @@ describe("TargetMechanicEditor", () => {
     target: EffectTarget.Ally,
     targetMechanic: {
       type: EffectTargetMechanicType.Self,
-    } as EffectTargetMechanic,
+    } as EffectTargetMechanicInternal,
     onTargetChange: vi.fn(),
     onMechanicChange: vi.fn(),
   };
@@ -150,7 +150,10 @@ describe("TargetMechanicEditor", () => {
     it("should pass mechanic to NodeTargetMechanicFields", () => {
       const customMechanic = {
         type: EffectTargetMechanicType.Circle,
-      };
+        hit_count: 1,
+        radius: 2,
+        angle: 90,
+      } as const;
 
       render(
         <TargetMechanicEditor
@@ -167,7 +170,7 @@ describe("TargetMechanicEditor", () => {
     });
 
     it("should handle empty target mechanic gracefully", () => {
-      const emptyMechanic = { type: EffectTargetMechanicType.Self };
+      const emptyMechanic = { type: EffectTargetMechanicType.Self } as const;
       render(
         <TargetMechanicEditor
           {...defaultProps}
@@ -206,7 +209,10 @@ describe("TargetMechanicEditor", () => {
     it("should handle different mechanic types", () => {
       const rectangleMechanic = {
         type: EffectTargetMechanicType.Rectangle,
-      };
+        hit_count: 1,
+        width: 2,
+        height: 3,
+      } as const;
 
       render(
         <TargetMechanicEditor
@@ -236,7 +242,7 @@ describe("TargetMechanicEditor", () => {
 
   describe("Edge Cases", () => {
     it("should handle undefined mechanic type", () => {
-      const mechanicWithoutType = {} as EffectTargetMechanic;
+      const mechanicWithoutType = {} as EffectTargetMechanicInternal;
       render(
         <TargetMechanicEditor
           {...defaultProps}

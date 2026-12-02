@@ -5,7 +5,6 @@ import { EntityType } from "@models/common.types";
 import { ProjectileSpawnPositionType } from "@models/skill.types";
 import { useSkillStore } from "@store/skill.store";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 
 // Mock functions
 const mockUpdateNodeData = vi.fn();
@@ -322,49 +321,13 @@ describe("ProjectileNode", () => {
     });
   });
 
-  describe("Spawn Position Type Interactions", () => {
-    it("should update spawn position type to World", async () => {
-      const user = userEvent.setup();
+  describe("Spawn Position Type", () => {
+    it("offers only the Character spawn position", () => {
       render(<ProjectileNode {...mockProps} />);
 
       const select = screen.getByTestId("spawn-position-type-select");
-      await user.selectOptions(select, ProjectileSpawnPositionType.World);
-
-      await waitFor(() => {
-        expect(mockUpdateNodeData).toHaveBeenCalledWith({
-          spawn_position: {
-            ...mockProps.data.spawn_position,
-            type: ProjectileSpawnPositionType.World,
-          },
-        });
-      });
-    });
-
-    it("should update spawn position type to Character", async () => {
-      const user = userEvent.setup();
-      const propsWithWorldType = {
-        ...mockProps,
-        data: {
-          ...mockProps.data,
-          spawn_position: {
-            ...mockProps.data.spawn_position,
-            type: ProjectileSpawnPositionType.World,
-          },
-        },
-      };
-      render(<ProjectileNode {...propsWithWorldType} />);
-
-      const select = screen.getByTestId("spawn-position-type-select");
-      await user.selectOptions(select, ProjectileSpawnPositionType.Character);
-
-      await waitFor(() => {
-        expect(mockUpdateNodeData).toHaveBeenCalledWith({
-          spawn_position: {
-            ...propsWithWorldType.data.spawn_position,
-            type: ProjectileSpawnPositionType.Character,
-          },
-        });
-      });
+      expect(select).toHaveValue(ProjectileSpawnPositionType.Character);
+      expect(select.querySelectorAll("option")).toHaveLength(1);
     });
   });
 

@@ -44,8 +44,6 @@ export const ALL_WEAPON_SHEATHE_LOCATIONS: WeaponSheatheLocation[] =
 
 export type Weapon = {
   metadata: Metadata;
-  /** Overrides the weapon class that lists the category. */
-  weapon_class?: EntityReference;
   /** Look layer shown for the weapon (a model hung on a socket); socket absent: the socket of `hand`. */
   visual?: VisualLayer;
   category: WeaponCategory;

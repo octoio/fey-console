@@ -59,7 +59,6 @@ export enum EntityType {
   DropTable = "DropTable",
   Character = "Character",
   AnimationSource = "AnimationSource",
-  Animation = "Animation",
   Projectile = "Projectile",
   Quest = "Quest",
   QuestDifficulty = "QuestDifficulty",
@@ -90,25 +89,9 @@ export enum HitType {
   Revive = "Revive",
 }
 
-export enum HighlightType {
-  MouseOver = "MouseOver",
-  Selected = "Selected",
-}
-
-export enum TargetType {
-  Character = "Character",
-  Drop = "Drop",
-  DeadCharacter = "DeadCharacter",
-  QuestBoard = "QuestBoard",
-  Portal = "Portal",
-}
-
 // Constants for all enum values
 export const ALL_ENTITY_TYPES: EntityType[] = Object.values(EntityType);
 export const ALL_HIT_TYPES: HitType[] = Object.values(HitType);
-export const ALL_HIGHLIGHT_TYPES: HighlightType[] =
-  Object.values(HighlightType);
-export const ALL_TARGET_TYPES: TargetType[] = Object.values(TargetType);
 
 export type EntityReferences = Record<EntityType, EntityReference[]>;
 

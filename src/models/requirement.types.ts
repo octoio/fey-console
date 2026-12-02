@@ -9,19 +9,17 @@ export enum RequirementType {
 export const ALL_REQUIREMENT_TYPES: RequirementType[] =
   Object.values(RequirementType).sort();
 
-export type Requirement = {
-  type: RequirementType;
-};
-
-export type CharacterRequirement = Requirement & {
+export type CharacterRequirement = {
   type: RequirementType.Character;
   character: CharacterType;
 };
 
-export type WeaponCategoryRequirement = Requirement & {
+export type WeaponCategoryRequirement = {
   type: RequirementType.WeaponCategory;
   weapon_category: WeaponCategoryType;
 };
+
+export type RequirementInternal = CharacterRequirement | WeaponCategoryRequirement;
 
 export enum RequirementOperator {
   All = "All",
@@ -33,5 +31,5 @@ export const ALL_REQUIREMENT_OPERATORS: RequirementOperator[] =
 
 export type RequirementEvaluation = {
   operator: RequirementOperator;
-  requirements: Requirement[];
+  requirements: RequirementInternal[];
 };

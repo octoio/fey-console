@@ -6,7 +6,7 @@ import {
   EffectTargetMechanicRectangle,
   EffectTargetMechanicSelf,
   EffectTargetMechanicTeam,
-  EffectTargetMechanic,
+  EffectTargetMechanicInternal,
   EffectTargetMechanicSelected,
   EffectTarget,
 } from "@models/effect.types";
@@ -14,7 +14,7 @@ import {
 // Create a new target mechanic based on type
 export const mapTargetMechanicChange = (
   value: EffectTargetMechanicType,
-): EffectTargetMechanic => {
+): EffectTargetMechanicInternal => {
   switch (value) {
     case EffectTargetMechanicType.Self:
       return {

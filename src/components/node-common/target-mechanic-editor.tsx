@@ -5,7 +5,7 @@ import {
   ALL_EFFECT_TARGET_MECHANIC_TYPES,
   ALL_EFFECT_TARGETS,
   EffectTarget,
-  EffectTargetMechanic,
+  EffectTargetMechanicInternal,
   EffectTargetMechanicType,
 } from "@models/effect.types";
 import { mapTargetMechanicChange } from "@utils/mechanic";
@@ -15,9 +15,9 @@ const { Option } = Select;
 
 interface TargetMechanicEditorProps {
   target: EffectTarget;
-  targetMechanic: EffectTargetMechanic;
+  targetMechanic: EffectTargetMechanicInternal;
   onTargetChange: (target: EffectTarget) => void;
-  onMechanicChange: (mechanic: EffectTargetMechanic) => void;
+  onMechanicChange: (mechanic: EffectTargetMechanicInternal) => void;
 }
 
 export const TargetMechanicEditor: React.FC<TargetMechanicEditorProps> = ({
