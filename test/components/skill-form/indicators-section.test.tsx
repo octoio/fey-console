@@ -49,7 +49,7 @@ describe("IndicatorsSection", () => {
             type: EntityType.Model,
             version: 1,
           },
-          position: SkillIndicatorPosition.Mouse,
+          position: SkillIndicatorPosition.Character,
           scale: { x: 1, y: 1, z: 1 },
         },
         {
@@ -227,7 +227,7 @@ describe("IndicatorsSection", () => {
             type: EntityType.Model,
             version: 1,
           },
-          position: SkillIndicatorPosition.Mouse,
+          position: SkillIndicatorPosition.Character,
           scale: { x: 1, y: 1, z: 1 },
         },
       ]);
@@ -308,7 +308,7 @@ describe("IndicatorsSection", () => {
             type: EntityType.Model,
             version: 1,
           },
-          position: SkillIndicatorPosition.Mouse,
+          position: SkillIndicatorPosition.Character,
           scale: { x: 1, y: 1, z: 1 },
         },
       ]);
@@ -335,9 +335,9 @@ describe("IndicatorsSection", () => {
     it("renders all available position options", () => {
       render(<IndicatorsSection />);
 
-      // Mouse positioning remains available.
+      // Should have Character and Target options available
       expect(
-        screen.getAllByText(SkillIndicatorPosition.Mouse)[0],
+        screen.getByText(SkillIndicatorPosition.Character),
       ).toBeInTheDocument();
     });
   });
@@ -364,7 +364,7 @@ describe("IndicatorsSection", () => {
               type: EntityType.Model,
               version: 1,
             },
-            position: SkillIndicatorPosition.Mouse,
+            position: SkillIndicatorPosition.Character,
             scale: { x: 2.5, y: 1, z: 1 },
           },
           {
@@ -401,7 +401,7 @@ describe("IndicatorsSection", () => {
               type: EntityType.Model,
               version: 1,
             },
-            position: SkillIndicatorPosition.Mouse,
+            position: SkillIndicatorPosition.Character,
             scale: { x: 1, y: 1, z: 1 },
           },
           {
@@ -438,7 +438,7 @@ describe("IndicatorsSection", () => {
               type: EntityType.Model,
               version: 1,
             },
-            position: SkillIndicatorPosition.Mouse,
+            position: SkillIndicatorPosition.Character,
             scale: { x: 1, y: 1, z: 1 },
           },
           {
@@ -475,7 +475,7 @@ describe("IndicatorsSection", () => {
               type: EntityType.Model,
               version: 1,
             },
-            position: SkillIndicatorPosition.Mouse,
+            position: SkillIndicatorPosition.Character,
             scale: { x: 1, y: 1, z: 1 }, // Should default to 1
           },
           {

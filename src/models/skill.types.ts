@@ -175,6 +175,7 @@ export type SkillActionCallDrainNode = SkillActionNode & {
 };
 
 export enum SkillIndicatorPosition {
+  Character = "Character",
   Mouse = "Mouse",
   FromCharacterToMouse = "FromCharacterToMouse",
 }

@@ -59,7 +59,7 @@ export const IndicatorsSection: React.FC = () => {
         // Create a new indicator with default values
         const newIndicator = {
           model_reference: selectedModel,
-          position: SkillIndicatorPosition.Mouse,
+          position: SkillIndicatorPosition.Character,
           scale: { x: 1, y: 1, z: 1 },
         };
 

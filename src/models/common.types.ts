@@ -89,15 +89,9 @@ export enum HitType {
   Revive = "Revive",
 }
 
-
-
-
-
 // Constants for all enum values
 export const ALL_ENTITY_TYPES: EntityType[] = Object.values(EntityType);
 export const ALL_HIT_TYPES: HitType[] = Object.values(HitType);
-
-
 
 export type EntityReferences = Record<EntityType, EntityReference[]>;
 

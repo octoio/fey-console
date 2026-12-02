@@ -4,6 +4,7 @@ import { CharacterType } from "@models/character.types";
 import {
   RequirementType,
   RequirementOperator,
+  RequirementEvaluation,
 } from "@models/requirement.types";
 import { WeaponCategory } from "@models/weapon.types";
 import { render, screen, fireEvent } from "@testing-library/react";
@@ -337,7 +338,7 @@ describe("NodeRequirements", () => {
     it("handles invalid requirement types gracefully", () => {
       const requirements = {
         operator: RequirementOperator.All,
-        requirements: [],
+        requirements: [{ type: "InvalidType" }] as unknown as RequirementEvaluation["requirements"],
       };
 
       expect(() => {

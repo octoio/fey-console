@@ -5,8 +5,8 @@ import { StatusVfx } from "./vfx.types";
 
 export enum StatusDurationType {
   Chrono = "Chrono",
-  Dungeon = "Dungeon",
   Room = "Room",
+  Dungeon = "Dungeon",
 }
 
 export const ALL_STATUS_DURATION_TYPES: StatusDurationType[] =

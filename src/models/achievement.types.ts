@@ -63,6 +63,7 @@ export type AchievementCondition =
   | AchievementConditionAny;
 
 export enum UnlockKind {
+  ItemPool = "ItemPool",
   WeaponClass = "WeaponClass",
   SkillPool = "SkillPool",
   Tier = "Tier",
