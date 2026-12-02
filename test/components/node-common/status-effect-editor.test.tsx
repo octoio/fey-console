@@ -288,7 +288,7 @@ describe("StatusEffectEditor", () => {
       },
       durations: [
         { type: StatusDurationType.Chrono, value: 5.0 },
-        { type: StatusDurationType.Logical, value: 3.0 },
+        { type: StatusDurationType.Room, value: 3.0 },
       ],
       scalers: [
         { base: 1.0, scaling: { min: 0.5, max: 1.5 }, stat: StatType.Str },
@@ -475,7 +475,7 @@ describe("StatusEffectEditor", () => {
           ...mockStatusEffect,
           durations: [
             { type: StatusDurationType.Room, value: 5.0 },
-            { type: StatusDurationType.Logical, value: 3.0 },
+            { type: StatusDurationType.Room, value: 3.0 },
           ],
         });
       }
@@ -503,7 +503,7 @@ describe("StatusEffectEditor", () => {
           ...mockStatusEffect,
           durations: [
             { type: StatusDurationType.Chrono, value: 10.0 },
-            { type: StatusDurationType.Logical, value: 3.0 },
+            { type: StatusDurationType.Room, value: 3.0 },
           ],
         });
       }
@@ -529,7 +529,7 @@ describe("StatusEffectEditor", () => {
 
         expect(mockOnChange).toHaveBeenCalledWith({
           ...mockStatusEffect,
-          durations: [{ type: StatusDurationType.Logical, value: 3.0 }],
+          durations: [{ type: StatusDurationType.Room, value: 3.0 }],
         });
       }
     });
@@ -665,7 +665,7 @@ describe("StatusEffectEditor", () => {
           ...mockStatusEffect,
           durations: [
             { type: StatusDurationType.Chrono, value: 0 },
-            { type: StatusDurationType.Logical, value: 3.0 },
+            { type: StatusDurationType.Room, value: 3.0 },
           ],
         });
       }
@@ -691,7 +691,7 @@ describe("StatusEffectEditor", () => {
           ...mockStatusEffect,
           durations: [
             { type: StatusDurationType.Chrono, value: 0 },
-            { type: StatusDurationType.Logical, value: 3.0 },
+            { type: StatusDurationType.Room, value: 3.0 },
           ],
         });
       }

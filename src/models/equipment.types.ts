@@ -6,17 +6,11 @@ import { VisualLayer } from "./visual.types";
 
 export enum EquipmentCategory {
   Head = "Head",
-  Eyes = "Eyes",
-  Earings = "Earings",
-  FaceAccessory = "FaceAccessory",
   Back = "Back",
-  Neck = "Neck",
   Shoulders = "Shoulders",
   Bracers = "Bracers",
   Hands = "Hands",
-  Ring = "Ring",
   Chest = "Chest",
-  Waist = "Waist",
   Legs = "Legs",
   Feet = "Feet",
 }

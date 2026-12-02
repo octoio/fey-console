@@ -1,12 +1,10 @@
 import { MonsterRank } from "./character.types";
 import { EntityReference, IntRange, Metadata } from "./common.types";
 import { QualityType } from "./quality.types";
-import { RequirementEvaluation } from "./requirement.types";
 
 export enum DropType {
   Equipment = "Equipment",
   Weapon = "Weapon",
-  Skill = "Skill",
   SkillBook = "SkillBook",
 }
 
@@ -39,12 +37,6 @@ export type WeaponDrop = {
   gate?: DropGate;
 };
 
-export type SkillDrop = {
-  type: DropType.Skill;
-  weight: number; // min 1
-  skill: EntityReference; // Skill
-};
-
 export type SkillBookDrop = {
   type: DropType.SkillBook;
   weight: number; // min 1
@@ -55,7 +47,6 @@ export type SkillBookDrop = {
 export type Drop =
   | EquipmentDrop
   | WeaponDrop
-  | SkillDrop
   | SkillBookDrop;
 
 /** Relative weights of the rarity tiers for the item drops of a table (only the sum must be positive). */
@@ -115,11 +106,6 @@ export type GoldDrops = {
   normal: GoldRule;
   elite: GoldRule;
   boss: GoldRule;
-};
-
-export type DropEvaluation = {
-  operator: RequirementEvaluation;
-  drops: Drop[];
 };
 
 export type DropTable = {

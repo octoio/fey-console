@@ -465,7 +465,7 @@ describe("useSkillStore", () => {
             key: "TestModel",
             version: 1,
           },
-          position: SkillIndicatorPosition.Character,
+          position: SkillIndicatorPosition.Mouse,
           scale: { x: 1, y: 1, z: 1 },
         },
       ];

@@ -12,8 +12,6 @@ import { Trigger } from "./trigger.types";
 import { SkillVfx } from "./vfx.types";
 
 export enum SkillCategory {
-  None = "None",
-  All = "All",
   Offense = "Offense",
   Defense = "Defense",
   Utility = "Utility",
@@ -134,7 +132,6 @@ export type SkillActionMoveNode = SkillActionNode & {
 
 export enum ProjectileSpawnPositionType {
   Character = "Character",
-  World = "World",
 }
 
 export type ProjectileSpawnPosition = {
@@ -178,7 +175,6 @@ export type SkillActionCallDrainNode = SkillActionNode & {
 };
 
 export enum SkillIndicatorPosition {
-  Character = "Character",
   Mouse = "Mouse",
   FromCharacterToMouse = "FromCharacterToMouse",
 }

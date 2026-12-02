@@ -20,16 +20,12 @@ export interface ProjectileModel {
 
 export type ProjectileImpactType = "Hit" | "Status";
 
-export interface ProjectileImpact {
-  type: ProjectileImpactType;
-}
-
-export interface ProjectileImpactHit extends ProjectileImpact {
+export interface ProjectileImpactHit {
   type: "Hit";
   hit_effect: HitEffect;
 }
 
-export interface ProjectileImpactStatus extends ProjectileImpact {
+export interface ProjectileImpactStatus {
   type: "Status";
   status_effect: StatusEffect;
 }

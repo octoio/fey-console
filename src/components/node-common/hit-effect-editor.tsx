@@ -11,7 +11,7 @@ import {
   DamageSchool,
   EffectScaling,
   EffectTarget,
-  EffectTargetMechanic,
+  EffectTargetMechanicInternal,
   HitEffect,
 } from "@models/effect.types";
 import { createDefaultTargeting } from "@utils/mechanic";
@@ -71,7 +71,7 @@ export const HitEffectEditor: React.FC<HitEffectEditorProps> = ({
     onChange({ ...effect, target });
   };
 
-  const handleMechanicChange = (target_mechanic: EffectTargetMechanic) => {
+  const handleMechanicChange = (target_mechanic: EffectTargetMechanicInternal) => {
     onChange({ ...effect, target_mechanic });
   };
 

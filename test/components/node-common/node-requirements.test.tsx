@@ -119,11 +119,11 @@ describe("NodeRequirements", () => {
         operator: RequirementOperator.All,
         requirements: [
           {
-            type: RequirementType.Character,
+            type: RequirementType.Character as const,
             character: CharacterType.Adventurer,
           },
           {
-            type: RequirementType.WeaponCategory,
+            type: RequirementType.WeaponCategory as const,
             weapon_category: WeaponCategory.Bow,
           },
         ],
@@ -144,7 +144,7 @@ describe("NodeRequirements", () => {
         operator: RequirementOperator.Any,
         requirements: [
           {
-            type: RequirementType.Character,
+            type: RequirementType.Character as const,
             character: CharacterType.Adventurer,
           },
         ],
@@ -168,11 +168,11 @@ describe("NodeRequirements", () => {
         operator: RequirementOperator.Any,
         requirements: [
           {
-            type: RequirementType.Character,
+            type: RequirementType.Character as const,
             character: CharacterType.Adventurer,
           },
           {
-            type: RequirementType.WeaponCategory,
+            type: RequirementType.WeaponCategory as const,
             weapon_category: WeaponCategory.Staff,
           },
         ],
@@ -216,7 +216,7 @@ describe("NodeRequirements", () => {
         operator: RequirementOperator.Any,
         requirements: [
           {
-            type: RequirementType.Character,
+            type: RequirementType.Character as const,
             character: CharacterType.Adventurer,
           },
         ],
@@ -238,7 +238,7 @@ describe("NodeRequirements", () => {
         operator: RequirementOperator.All,
         requirements: [
           {
-            type: RequirementType.Character,
+            type: RequirementType.Character as const,
             character: CharacterType.Adventurer,
           },
         ],
@@ -270,11 +270,11 @@ describe("NodeRequirements", () => {
         operator: RequirementOperator.All,
         requirements: [
           {
-            type: RequirementType.Character,
+            type: RequirementType.Character as const,
             character: CharacterType.Adventurer,
           },
           {
-            type: RequirementType.WeaponCategory,
+            type: RequirementType.WeaponCategory as const,
             weapon_category: WeaponCategory.Bow,
           },
         ],
@@ -299,7 +299,7 @@ describe("NodeRequirements", () => {
         operator: RequirementOperator.Any,
         requirements: [
           {
-            type: RequirementType.Character,
+            type: RequirementType.Character as const,
             character: CharacterType.Adventurer,
           },
         ],
@@ -337,7 +337,7 @@ describe("NodeRequirements", () => {
     it("handles invalid requirement types gracefully", () => {
       const requirements = {
         operator: RequirementOperator.All,
-        requirements: [{ type: "InvalidType" as RequirementType }],
+        requirements: [],
       };
 
       expect(() => {

@@ -6,7 +6,8 @@ import {
 } from "@components/common/styled-components";
 import {
   ALL_CHARACTER_TEAMS,
-  EffectTargetMechanic,
+  CharacterTeam,
+  EffectTargetMechanicInternal,
   EffectTargetMechanicCircle,
   EffectTargetMechanicCone,
   EffectTargetMechanicRectangle,
@@ -19,8 +20,8 @@ import { NodeInteractive } from "./node-interactive";
 const { Option } = Select;
 
 interface NodeTargetMechanicFieldsProps {
-  mechanic: EffectTargetMechanic;
-  onUpdate: (updatedMechanic: EffectTargetMechanic) => void;
+  mechanic: EffectTargetMechanicInternal;
+  onUpdate: (updatedMechanic: EffectTargetMechanicInternal) => void;
 }
 
 export const NodeTargetMechanicFields: React.FC<
@@ -36,7 +37,7 @@ export const NodeTargetMechanicFields: React.FC<
             <FullWidthSelect
               value={(mechanic as EffectTargetMechanicTeam).team}
               onChange={(value) => {
-                const updatedMechanic = { ...mechanic, team: value };
+                const updatedMechanic = { ...mechanic, team: value as CharacterTeam };
                 onUpdate(updatedMechanic);
               }}
               size="small"
@@ -62,7 +63,7 @@ export const NodeTargetMechanicFields: React.FC<
                 onChange={(value) => {
                   const updatedMechanic = {
                     ...mechanic,
-                    hit_count: value || 1,
+                    hit_count: Number(value) || 1,
                   };
                   onUpdate(updatedMechanic);
                 }}
@@ -77,7 +78,7 @@ export const NodeTargetMechanicFields: React.FC<
                 step={0.5}
                 value={(mechanic as EffectTargetMechanicCircle).radius}
                 onChange={(value) => {
-                  const updatedMechanic = { ...mechanic, radius: value || 0 };
+                  const updatedMechanic = { ...mechanic, radius: Number(value) || 0 };
                   onUpdate(updatedMechanic);
                 }}
                 size="small"
@@ -98,7 +99,7 @@ export const NodeTargetMechanicFields: React.FC<
                 onChange={(value) => {
                   const updatedMechanic = {
                     ...mechanic,
-                    hit_count: value || 1,
+                    hit_count: Number(value) || 1,
                   };
                   onUpdate(updatedMechanic);
                 }}
@@ -113,7 +114,7 @@ export const NodeTargetMechanicFields: React.FC<
                 step={0.5}
                 value={(mechanic as EffectTargetMechanicRectangle).width}
                 onChange={(value) => {
-                  const updatedMechanic = { ...mechanic, width: value || 0 };
+                  const updatedMechanic = { ...mechanic, width: Number(value) || 0 };
                   onUpdate(updatedMechanic);
                 }}
                 size="small"
@@ -127,7 +128,7 @@ export const NodeTargetMechanicFields: React.FC<
                 step={0.5}
                 value={(mechanic as EffectTargetMechanicRectangle).height}
                 onChange={(value) => {
-                  const updatedMechanic = { ...mechanic, height: value || 0 };
+                  const updatedMechanic = { ...mechanic, height: Number(value) || 0 };
                   onUpdate(updatedMechanic);
                 }}
                 size="small"

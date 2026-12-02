@@ -43,9 +43,6 @@ export const ALL_MONSTER_RANKS: MonsterRank[] = Object.values(MonsterRank);
 
 export enum CharacterVariantColorType {
   Primary = "Primary",
-  Secondary = "Secondary",
-  Tertiary = "Tertiary",
-  Other = "Other",
 }
 
 export const ALL_CHARACTER_VARIANT_COLOR_TYPES: CharacterVariantColorType[] =

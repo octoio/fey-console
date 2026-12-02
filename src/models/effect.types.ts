@@ -17,30 +17,26 @@ export enum EffectTargetMechanicType {
   Cone = "Cone",
 }
 
-export type EffectTargetMechanic = {
-  type: EffectTargetMechanicType;
-};
-
-export type EffectTargetMechanicSelf = EffectTargetMechanic & {
+export type EffectTargetMechanicSelf = {
   type: EffectTargetMechanicType.Self;
 };
 
-export type EffectTargetMechanicTeam = EffectTargetMechanic & {
+export type EffectTargetMechanicTeam = {
   type: EffectTargetMechanicType.Team;
   team: CharacterTeam;
 };
 
-export type EffectTargetMechanicSelected = EffectTargetMechanic & {
+export type EffectTargetMechanicSelected = {
   type: EffectTargetMechanicType.Selected;
 };
 
-export type EffectTargetMechanicCircle = EffectTargetMechanic & {
+export type EffectTargetMechanicCircle = {
   type: EffectTargetMechanicType.Circle;
   hit_count: number;
   radius: number;
 };
 
-export type EffectTargetMechanicRectangle = EffectTargetMechanic & {
+export type EffectTargetMechanicRectangle = {
   type: EffectTargetMechanicType.Rectangle;
   hit_count: number;
   width: number;
@@ -48,7 +44,7 @@ export type EffectTargetMechanicRectangle = EffectTargetMechanic & {
 };
 
 /** A wedge with its tip on the caster: `angle` is the full opening in degrees (1..360). `behind` turns the axis round. */
-export type EffectTargetMechanicCone = EffectTargetMechanic & {
+export type EffectTargetMechanicCone = {
   type: EffectTargetMechanicType.Cone;
   hit_count: number;
   radius: number;
@@ -89,7 +85,7 @@ export type ExecuteBonus = {
 export type HitEffect = {
   hit_type: HitType;
   scalers: EffectScaling[];
-  target_mechanic: EffectTargetMechanic;
+  target_mechanic: EffectTargetMechanicInternal;
   target: EffectTarget;
   hit_sound: EntityReference;
   can_crit: boolean;
@@ -107,7 +103,7 @@ export type HitEffect = {
 };
 
 export type StatusEffect = {
-  target_mechanic: EffectTargetMechanic;
+  target_mechanic: EffectTargetMechanicInternal;
   target: EffectTarget;
   durations: StatusDuration[];
   scalers: EffectScaling[];

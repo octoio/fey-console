@@ -21,7 +21,7 @@ import {
   ALL_REQUIREMENT_OPERATORS,
   ALL_REQUIREMENT_TYPES,
   CharacterRequirement,
-  Requirement,
+  RequirementInternal,
   RequirementEvaluation,
   RequirementOperator,
   RequirementType,
@@ -106,8 +106,9 @@ export const NodeRequirements: React.FC<NodeRequirementsProps> = ({
 
   const handleAddRequirement = () => {
     // Default to Character requirement type when adding new
-    const newRequirement: Requirement = {
+    const newRequirement: RequirementInternal = {
       type: RequirementType.Character,
+      character: CharacterType.Adventurer,
     };
 
     onChange({
@@ -123,7 +124,7 @@ export const NodeRequirements: React.FC<NodeRequirementsProps> = ({
     const updatedRequirements = [...currentRequirements.requirements];
 
     // Create a new requirement based on type
-    let newRequirement: Requirement;
+    let newRequirement: RequirementInternal;
 
     switch (type) {
       case RequirementType.Character:
@@ -139,9 +140,7 @@ export const NodeRequirements: React.FC<NodeRequirementsProps> = ({
         } as WeaponCategoryRequirement;
         break;
       default:
-        newRequirement = {
-          type,
-        };
+        return;
     }
 
     updatedRequirements[index] = newRequirement;
@@ -196,7 +195,7 @@ export const NodeRequirements: React.FC<NodeRequirementsProps> = ({
   };
 
   // Render fields specific to each requirement type
-  const renderRequirementFields = (requirement: Requirement, index: number) => {
+  const renderRequirementFields = (requirement: RequirementInternal, index: number) => {
     const charReq = requirement as CharacterRequirement;
     const weaponReq = requirement as WeaponCategoryRequirement;
     switch (requirement.type) {
