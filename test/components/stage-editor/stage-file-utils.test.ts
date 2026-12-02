@@ -82,6 +82,13 @@ describe("definition factories", () => {
     expect(definition.entity.type).toBe(AnchorType.Zone);
   });
 
+  it("creates a quest board anchor with its required model", () => {
+    expect(createDefaultAnchor(AnchorType.QuestBoard)).toMatchObject({
+      type: AnchorType.QuestBoard,
+      model: "",
+    });
+  });
+
   it("builds an entity reference from a definition", () => {
     const definition = createAnchorDefinition(
       "TheSwampZone",
