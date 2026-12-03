@@ -280,13 +280,10 @@ export type QuestAction =
 export type QuestNodeType =
   | "Sequence"
   | "Parallel"
-  | "Timer"
   | "Objective"
   | "Action"
   | "Protect"
   | "Wait";
-
-export type QuestTimerTimeoutType = "Fail";
 
 export interface QuestNodeBase {
   type: QuestNodeType;
@@ -302,13 +299,6 @@ export interface QuestSequenceNode extends QuestNodeBase {
 export interface QuestParallelNode extends QuestNodeBase {
   type: "Parallel";
   children: QuestNode[]; // min 1
-}
-
-export interface QuestTimerNode extends QuestNodeBase {
-  type: "Timer";
-  duration: number; // min 0.1
-  child: QuestNode;
-  on_timeout: QuestTimerTimeoutType;
 }
 
 // The party protects `character`: while `child` runs, if no character of that definition lives the
@@ -346,7 +336,6 @@ export interface QuestActionNode extends QuestNodeBase {
 export type QuestNode =
   | QuestSequenceNode
   | QuestParallelNode
-  | QuestTimerNode
   | QuestProtectNode
   | QuestWaitNode
   | QuestObjectiveNode
@@ -382,7 +371,6 @@ export const questNodeChildren = (node: QuestNode): QuestNode[] => {
     case "Sequence":
     case "Parallel":
       return node.children;
-    case "Timer":
     case "Protect":
       return [node.child];
     default:
