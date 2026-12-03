@@ -113,6 +113,8 @@ export type Character = {
   rank?: MonsterRank;
   /** true: goes for hostile healers instead of the threat holder. */
   hunts_healers?: boolean;
+  /** true: a melee monster fights hit and run (strikes, backs off out of melee reach until its attack is ready). */
+  hit_and_run?: boolean;
   /** true: not slowed by water ground. */
   swims?: boolean;
   /** true: cannot be targeted or seen until it acts (starts a cast, or an area effect hits it). */
