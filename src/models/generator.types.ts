@@ -57,16 +57,11 @@ export enum GeneratorKind {
   Swamp = "Swamp",
 }
 
-export enum SeedPolicy {
-  PerRun = "PerRun",
-}
-
 export const ALL_ROOM_ROLES: RoomRole[] = Object.values(RoomRole);
 export const ALL_ANCHOR_SLOTS: AnchorSlot[] = Object.values(AnchorSlot);
 export const ALL_ROOM_SIZES: RoomSize[] = Object.values(RoomSize);
 export const ALL_PATH_RULES: PathRule[] = Object.values(PathRule);
 export const ALL_GENERATOR_KINDS: GeneratorKind[] = Object.values(GeneratorKind);
-export const ALL_SEED_POLICIES: SeedPolicy[] = Object.values(SeedPolicy);
 
 export interface PlanePoint {
   x: number;
@@ -185,7 +180,6 @@ export interface GeneratorSpec {
   gates?: GateRules;
   sewer?: WaterRules; // turns a Crypt into a sewer
   water?: WaterRules; // the water of a Forest or a Swamp
-  seed_policy: SeedPolicy;
 }
 
 export interface AnchorBinding {
@@ -225,7 +219,6 @@ export const createDefaultGeneratorSpec = (
     branch_len: { min: 1, max: 2 },
   },
   fill: RoomRole.Combat,
-  seed_policy: SeedPolicy.PerRun,
 });
 
 // Optional fields are dropped when empty so the JSON matches what fey-data expects

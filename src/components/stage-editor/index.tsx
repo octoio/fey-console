@@ -206,7 +206,6 @@ export const StageEditor: React.FC<StageEditorProps> = ({
   };
 
   const gates: Gate[] = stage?.gates ?? [];
-  const groundIds = (stage?.ground ?? []).flatMap((zone) => zone.id ?? []);
 
   const setGates = (next: Gate[]) => {
     if (!stage) return;
@@ -470,7 +469,6 @@ export const StageEditor: React.FC<StageEditorProps> = ({
                   key={index}
                   index={index}
                   gate={gate}
-                  groundIds={groundIds}
                   onChange={(updated) =>
                     setGates(gates.map((g, i) => (i === index ? updated : g)))
                   }

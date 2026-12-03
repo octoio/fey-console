@@ -377,7 +377,7 @@ describe("StageEditor", () => {
     expect(first.entity.gates).toEqual([
       {
         id: "G",
-        opening: "Interact",
+        opening: "Quest",
         obstacle: { kind: "Wall", shape: "Box", x: 0, z: 0, half_x: 1, half_z: 1, yaw: 0 },
       },
     ]);
