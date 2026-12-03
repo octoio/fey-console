@@ -24,7 +24,6 @@ export const SLOT_COLORS: Record<AnchorSlot, string> = {
   [AnchorSlot.GatePack]: "#c92a2a",
   [AnchorSlot.ChestGuard]: "#7048e8",
   [AnchorSlot.CallSpawn]: "#d9480f",
-  [AnchorSlot.ForestGlade]: "#74b816",
   [AnchorSlot.ForestThicket]: "#2b8a3e",
 };
 

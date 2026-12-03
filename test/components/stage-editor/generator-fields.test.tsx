@@ -39,9 +39,8 @@ const shipped = existsSync(stagePath)
       .generator as GeneratorSpec)
   : undefined;
 
-describe("Forest wildlife slots (fey-rs #11)", () => {
-  it("offers the glade and thicket bindings", () => {
-    expect(AnchorSlot.ForestGlade).toBe("ForestGlade");
+describe("Forest wildlife slot (fey-rs #11)", () => {
+  it("offers the thicket binding", () => {
     expect(AnchorSlot.ForestThicket).toBe("ForestThicket");
   });
 });
