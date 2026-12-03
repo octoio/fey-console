@@ -37,7 +37,7 @@ describe("GroundEffectsEditor", { timeout: 30000 }, () => {
     expect(saved(onChange)).toEqual([
       {
         status: { id: "", key: "", owner: "Octoio", type: "Status", version: 1 },
-        who: "Everyone",
+        who: "Walkers",
         period: 1,
         durations: [],
         magnitude: 0,

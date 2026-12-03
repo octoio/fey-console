@@ -3,7 +3,7 @@ import { AnchorCard } from "@components/stage-editor/anchor-card";
 import { GateCard } from "@components/stage-editor/gate-card";
 import { GeneratorCard } from "@components/stage-editor/generator-card";
 import { createAnchorDefinition } from "@components/stage-editor/stage-file-utils";
-import { AnchorType, createDefaultAnchor } from "@models/anchor.types";
+import { AnchorSpawnPoint, AnchorType, createDefaultAnchor } from "@models/anchor.types";
 import {
   AnchorSlot,
   createDefaultGeneratorSpec,
@@ -63,7 +63,7 @@ describe("GeneratorCard maze", { timeout: 30000 }, () => {
 describe("AnchorCard binding min count", { timeout: 30000 }, () => {
   const template = (min_count?: number) =>
     createAnchorDefinition("Pack", {
-      ...createDefaultAnchor(AnchorType.SpawnPoint),
+      ...(createDefaultAnchor(AnchorType.SpawnPoint) as AnchorSpawnPoint),
       binding: { slot: AnchorSlot.PackSpawn, every: true, ...(min_count ? { min_count } : {}) },
     });
   const name = "Pack binding min count";
@@ -81,7 +81,7 @@ describe("AnchorCard binding min count", { timeout: 30000 }, () => {
 
   it("is only there for a template (every)", () => {
     const single = createAnchorDefinition("P", {
-      ...createDefaultAnchor(AnchorType.SpawnPoint),
+      ...(createDefaultAnchor(AnchorType.SpawnPoint) as AnchorSpawnPoint),
       binding: { slot: AnchorSlot.PackSpawn },
     });
     render(<AnchorCard definition={single} isNew={false} onChange={vi.fn()} onRemove={vi.fn()} />);

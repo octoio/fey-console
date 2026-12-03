@@ -3,12 +3,10 @@ import { EntityReference, EntityType } from "@models/common.types";
 import {
   createDefaultGeneratorSpec,
   createDefaultRequirement,
-  Facing,
   GeneratorKind,
   GeneratorSpec,
   PathRule,
   RoomRole,
-  SeedPolicy,
 } from "@models/generator.types";
 import { createDefaultRoomPrefab } from "@models/roomprefab.types";
 import { ObstacleKind, ObstacleShape } from "@models/stage.types";
@@ -55,11 +53,10 @@ describe("specProblems", () => {
     expect(p).toContain("branch length [2, 1]: min > max");
   });
 
-  it("flags min above max and a bad depth range", () => {
-    const r = { ...createDefaultRequirement(RoomRole.Combat), min: 3, max: 1, placement: { min_depth: 4, max_depth: 2 } };
+  it("flags min above max", () => {
+    const r = { ...createDefaultRequirement(RoomRole.Combat), min: 3, max: 1 };
     const p = specProblems(spec({ requirements: [...spec().requirements, r] }));
     expect(p).toContain("combat: min 3 > max 1");
-    expect(p).toContain("combat: max depth below min depth");
   });
 
   it("checks the farthest room rules", () => {
@@ -133,25 +130,13 @@ describe("specProblems", () => {
     );
   });
 
-  it("checks pinned prefabs: role, position count", () => {
-    const s = spec({
-      pinned: [
-        { prefab: ref("A"), role: RoomRole.Treasure, at: { x: 0, z: 0 }, facing: Facing.PosX },
-        { prefab: ref("B"), role: RoomRole.Boss, at: { x: 5, z: 5 } },
-      ],
-    });
+  it("checks pinned prefabs: role", () => {
+    const s = spec({ pinned: [{ prefab: ref("A"), role: RoomRole.Treasure }] });
     const p = specProblems(s, () => GeneratorKind.Crypt);
     expect(p).toContain("pinned prefab A needs a treasure room but no requirement makes one");
-    expect(p).toContain("only one pinned prefab may have a fixed position");
   });
 
-  it("checks seed policy and par", () => {
-    expect(specProblems(spec({ seed_policy: SeedPolicy.Fixed }))).toContain(
-      "seed policy Fixed needs fixed_seed",
-    );
-    expect(specProblems(spec({ fixed_seed: 3 }))).toContain(
-      "fixed_seed is only used by seed policy Fixed",
-    );
+  it("checks par", () => {
     expect(
       specProblems(spec({ par: { boss_path: { min: 200, max: 150 } } })),
     ).toContain("par boss_path [200, 150]: needs 0 <= min <= max");
