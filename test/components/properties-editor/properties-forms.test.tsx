@@ -10,7 +10,12 @@ import { fireEvent, render, screen } from "@testing-library/react";
 
 // The reference picker needs the entity store
 vi.mock("@components/common/entity-reference-select", () => ({
-  EntityReferenceSelect: ({ value }: { value?: string }) => <input aria-label="reference key" readOnly value={value ?? ""} />,
+  EntityReferenceSelect: ({ value, onChange }: { value?: string; onChange: (r: { key?: string }) => void }) => (
+    <>
+      <input aria-label="reference key" readOnly value={value ?? ""} />
+      <button aria-label="clear reference" onClick={() => onChange({ key: undefined })} />
+    </>
+  ),
 }));
 
 // What an editor change saves: the JSON text, so a key left undefined counts as absent
@@ -185,6 +190,35 @@ describe("CharacterForm skittish", { timeout: 30000 }, () => {
     expect(saved(onChange).skittish).toEqual({ alarm_radius: 7, stroll_pace: 0.5 });
     fireEvent.click(screen.getByRole("checkbox", { name: "skittish" }));
     expect("skittish" in saved(onChange)).toBe(false);
+  });
+});
+
+describe("CharacterForm auto attack", { timeout: 30000 }, () => {
+  const gore = { owner: "Octoio", type: "Skill", key: "Gore", version: 1, id: "Octoio:Skill:Gore:1" };
+  const skittish = { alarm_radius: 5, stroll_pace: 0.5 };
+
+  it("clearing it removes the key", () => {
+    const onChange = vi.fn();
+    render(<CharacterForm entity={character({ auto_attack: gore, structure: true } as Partial<Character>)} onChange={onChange} />);
+    fireEvent.click(screen.getByLabelText("clear reference"));
+    expect("auto_attack" in saved(onChange)).toBe(false);
+  });
+
+  it("a monster with one and an animal or a structure without one show no message", () => {
+    render(<CharacterForm entity={character({ auto_attack: gore } as Partial<Character>)} onChange={vi.fn()} />);
+    render(<CharacterForm entity={character({ skittish })} onChange={vi.fn()} />);
+    render(<CharacterForm entity={character({ structure: true })} onChange={vi.fn()} />);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("a monster without one is shown the validation message", () => {
+    render(<CharacterForm entity={character()} onChange={vi.fn()} />);
+    expect(screen.getByRole("alert").textContent).toContain("Names no auto attack");
+  });
+
+  it("an animal with one is shown the validation message", () => {
+    render(<CharacterForm entity={character({ auto_attack: gore, skittish } as Partial<Character>)} onChange={vi.fn()} />);
+    expect(screen.getByRole("alert").textContent).toContain("names no auto attack (it names Gore)");
   });
 });
 
