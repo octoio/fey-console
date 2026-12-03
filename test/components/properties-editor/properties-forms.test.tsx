@@ -123,6 +123,22 @@ describe("QuestForm ends_run", { timeout: 30000 }, () => {
     expect(screen.getByText(/structure stays read-only/)).toBeInTheDocument();
   });
 
+  it("edits tier adds on a scripted spawn", () => {
+    const onChange = vi.fn();
+    const root = {
+      type: "Action", id: 12, name: "forest pack",
+      action: { type: "Spawn", spawn: {
+        spawn_count: 2,
+        character: { owner: "Octoio", type: "Character", key: "GreenSlime", version: 1, id: "Octoio:Character:GreenSlime:1" },
+        anchor: { owner: "Octoio", type: "Anchor", key: "TheForestSlimeSpawn2", version: 1, id: "Octoio:Anchor:TheForestSlimeSpawn2:1" },
+        target_adventurer_on_spawn: false,
+      } },
+    } as unknown as Quest["root"];
+    render(<QuestForm entity={quest({ root })} onChange={onChange} />);
+    fireEvent.click(screen.getByRole("checkbox", { name: "forest pack" }));
+    expect(saved(onChange).root.action.spawn.tier_adds).toBe(true);
+  });
+
   it("edits a RemainingAtMost objective threshold", () => {
     const onChange = vi.fn();
     const root = {

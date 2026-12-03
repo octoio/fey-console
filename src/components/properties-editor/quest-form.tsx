@@ -1,4 +1,4 @@
-import { Alert, InputNumber, Select, Space, Typography } from "antd";
+import { Alert, Checkbox, InputNumber, Select, Space, Typography } from "antd";
 import React from "react";
 import { EntityReferenceSelect } from "@components/common/entity-reference-select";
 import { ALL_ACHIEVEMENT_TYPES, AchievementType } from "@models/achievement.types";
@@ -24,6 +24,33 @@ export const QuestForm: React.FC<QuestFormProps> = ({ entity, onChange }) => {
   const updateCondition = (nodeId: number, condition: QuestObjectiveNode["condition"]) => {
     const update = (node: QuestNode): QuestNode => {
       if (node.type === "Objective" && node.id === nodeId) return { ...node, condition };
+      if (node.type === "Sequence" || node.type === "Parallel") return { ...node, children: node.children.map(update) };
+      if (node.type === "Protect") return { ...node, child: update(node.child) };
+      return node;
+    };
+    set({ root: update(entity.root) });
+  };
+  const spawnNodes = questNodesDepthFirst(entity.root).flatMap((node) => {
+    if (node.type === "Action" && node.action.type === "Spawn") return [{ name: node.name, spawn: node.action.spawn }];
+    if (node.type === "Objective" && node.condition.type === "Channel") {
+      return node.condition.spawns.map((spawn, index) => ({ name: `${node.name} channel spawn ${index + 1}`, spawn }));
+    }
+    return [];
+  });
+  const updateSpawn = (index: number, tier_adds: boolean) => {
+    let cursor = 0;
+    const update = (node: QuestNode): QuestNode => {
+      if (node.type === "Action" && node.action.type === "Spawn") {
+        const current = cursor++;
+        return current === index ? { ...node, action: { ...node.action, spawn: { ...node.action.spawn, tier_adds: tier_adds || undefined } } } : node;
+      }
+      if (node.type === "Objective" && node.condition.type === "Channel") {
+        const spawns = node.condition.spawns.map((spawn) => {
+          const current = cursor++;
+          return current === index ? { ...spawn, tier_adds: tier_adds || undefined } : spawn;
+        });
+        return { ...node, condition: { ...node.condition, spawns } };
+      }
       if (node.type === "Sequence" || node.type === "Parallel") return { ...node, children: node.children.map(update) };
       if (node.type === "Protect") return { ...node, child: update(node.child) };
       return node;
@@ -73,6 +100,10 @@ export const QuestForm: React.FC<QuestFormProps> = ({ entity, onChange }) => {
           </Space>
         );
       })}
+      {spawnNodes.length > 0 && <Space direction="vertical">
+        <Text strong>Tier adds</Text>
+        {spawnNodes.map(({ name, spawn }, index) => <Checkbox key={`${name}-${index}`} checked={spawn.tier_adds ?? false} onChange={(event) => updateSpawn(index, event.target.checked)}>{name}</Checkbox>)}
+      </Space>}
       <Space wrap>
         <SelectField
           label="origin"
