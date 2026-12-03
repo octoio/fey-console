@@ -4,6 +4,7 @@ import { EntityType, getDefaultEntityReferences } from "@models/common.types";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import * as entityScanner from "@utils/entity-scanner";
 import { FileInfo } from "@utils/entity-scanner";
+import { emptyManaFacts } from "@utils/free-skill-check";
 
 // Mock all dependencies
 vi.mock("@utils/entity-scanner", () => ({
@@ -109,6 +110,7 @@ vi.mock("@components/stage-editor", () => ({
 const createMockScanResult = (files: FileInfo[] = []) => ({
   entities: getDefaultEntityReferences(),
   files,
+  manaFacts: emptyManaFacts(),
 });
 
 describe("App Component", () => {
@@ -324,6 +326,7 @@ describe("App Component", () => {
           { name: "file2.json", path: "file2.json", isEntity: true },
           { name: "file3.json", path: "file3.json", isEntity: true },
         ],
+        manaFacts: emptyManaFacts(),
       };
 
       mockScanFolderForEntities.mockResolvedValue(mockScanResult);

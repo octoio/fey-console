@@ -4,6 +4,7 @@ import { QualityType } from "@models/quality.types";
 import { SkillCategory, SkillTargetType } from "@models/skill.types";
 import { useSkillStore } from "@store/skill.store";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { emptyManaFacts } from "@utils/free-skill-check";
 
 // Mock the store
 vi.mock("@store/skill.store");
@@ -32,6 +33,7 @@ describe("SkillPropertiesSection", () => {
       skillData: mockSkillData,
       updateBasicInfo: mockUpdateBasicInfo,
       updateCost: mockUpdateCost,
+      manaFacts: emptyManaFacts(),
     });
   });
 
@@ -56,6 +58,7 @@ describe("SkillPropertiesSection", () => {
         skillData: null,
         updateBasicInfo: mockUpdateBasicInfo,
         updateCost: mockUpdateCost,
+        manaFacts: emptyManaFacts(),
       });
 
       const { container } = render(<SkillPropertiesSection />);
@@ -67,6 +70,7 @@ describe("SkillPropertiesSection", () => {
         skillData: undefined,
         updateBasicInfo: mockUpdateBasicInfo,
         updateCost: mockUpdateCost,
+        manaFacts: emptyManaFacts(),
       });
 
       const { container } = render(<SkillPropertiesSection />);
@@ -277,6 +281,7 @@ describe("SkillPropertiesSection", () => {
         skillData: mockSkillData,
         updateBasicInfo: mockUpdateBasicInfo,
         updateCost: mockUpdateCost,
+        manaFacts: emptyManaFacts(),
       });
 
       // Verify the mock is configured correctly to call updateBasicInfo
@@ -312,6 +317,7 @@ describe("SkillPropertiesSection", () => {
         skillData: skillDataWithNoCategories,
         updateBasicInfo: mockUpdateBasicInfo,
         updateCost: mockUpdateCost,
+        manaFacts: emptyManaFacts(),
       });
 
       render(<SkillPropertiesSection />);
@@ -378,6 +384,7 @@ describe("SkillPropertiesSection", () => {
         skillData: updatedSkillData,
         updateBasicInfo: mockUpdateBasicInfo,
         updateCost: mockUpdateCost,
+        manaFacts: emptyManaFacts(),
       });
 
       rerender(<SkillPropertiesSection />);
@@ -468,6 +475,7 @@ describe("SkillPropertiesSection", () => {
         skillData: skillDataWithoutCost,
         updateBasicInfo: mockUpdateBasicInfo,
         updateCost: mockUpdateCost,
+        manaFacts: emptyManaFacts(),
       });
 
       // Component should handle missing mana property gracefully
@@ -571,6 +579,7 @@ describe("SkillPropertiesSection", () => {
         skillData: newSkillData,
         updateBasicInfo: mockUpdateBasicInfo,
         updateCost: mockUpdateCost,
+        manaFacts: emptyManaFacts(),
       });
 
       rerender(<SkillPropertiesSection />);

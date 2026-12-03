@@ -4,6 +4,7 @@ import {
   EntityReferences,
   getDefaultEntityReferences,
 } from "@models/common.types";
+import { ManaFacts, collectManaFacts, emptyManaFacts } from "@utils/free-skill-check";
 
 // Add a new interface for file info
 export interface FileInfo {
@@ -45,17 +46,19 @@ export async function scanFolderForEntities(
 ): Promise<{
   entities: EntityReferences;
   files: FileInfo[];
+  manaFacts: ManaFacts;
 }> {
   // Group entities by type
   const entityReferences: FileEntityReferences =
     getDefaultEntityReferences() as FileEntityReferences;
   const allFiles: FileInfo[] = [];
+  const manaFacts = emptyManaFacts();
 
   try {
     if (dirHandle) {
       console.log(`Scanning directory: ${folderPath}`);
       // Use the File System Access API to scan the directory
-      await scanDirectory(dirHandle, "", entityReferences, allFiles);
+      await scanDirectory(dirHandle, "", entityReferences, allFiles, manaFacts);
       console.log("Finished scanning directory");
       console.log(`Found ${allFiles.length} files`);
     } else throw new Error("Directory handle is required for scanning");
@@ -63,6 +66,7 @@ export async function scanFolderForEntities(
     return {
       entities: mapEntityReferencesFromFileEntityReferences(entityReferences),
       files: allFiles,
+      manaFacts,
     };
   } catch (error) {
     console.error("Error scanning folder for entities:", error);
@@ -77,6 +81,7 @@ async function scanDirectory(
   path: string,
   entityReferences: FileEntityReferences,
   fileList: FileInfo[],
+  manaFacts: ManaFacts,
 ): Promise<void> {
   try {
     for await (const entry of dirHandle.values()) {
@@ -90,6 +95,7 @@ async function scanDirectory(
             entryPath,
             entityReferences,
             fileList,
+            manaFacts,
           );
         } catch (error) {
           console.warn(`Could not access subdirectory: ${entry.name}`, error);
@@ -112,6 +118,7 @@ async function scanDirectory(
               entryPath,
               entityReferences,
               fileList,
+              manaFacts,
             );
           } catch (error) {
             console.warn(`Could not process file: ${entry.name}`, error);
@@ -130,6 +137,7 @@ async function processJsonFile(
   filePath: string,
   entityReferences: FileEntityReferences,
   fileList: FileInfo[],
+  manaFacts: ManaFacts,
 ): Promise<void> {
   try {
     // Get file handle
@@ -173,6 +181,7 @@ async function processJsonFile(
 
       // Add to appropriate category
       entityReferences[entityType].push(entityRef);
+      collectManaFacts(manaFacts, json);
     }
   } catch (error) {
     console.warn(`Error processing file ${filePath}:`, error);

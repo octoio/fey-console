@@ -31,6 +31,7 @@ import {
   SkillMoveMode,
   SkillTargetType,
 } from "@models/skill.types";
+import { ManaFacts, emptyManaFacts } from "@utils/free-skill-check";
 
 interface SkillEditorState {
   // Skill data
@@ -75,6 +76,10 @@ interface SkillEditorState {
   // Entity references
   entityReferences: EntityReferences;
   setEntityReferences: (references: EntityReferences) => void;
+
+  // What the free-skill rule (#478) reads of the scanned folder
+  manaFacts: ManaFacts;
+  setManaFacts: (facts: ManaFacts) => void;
 
   // Helper to get entity references by type
   getEntityReferencesByType: (type: EntityType) => EntityReference[];
@@ -710,6 +715,11 @@ export const useSkillStore = create<SkillEditorState>()(
 
       setEntityReferences: (references) => {
         set({ entityReferences: references });
+      },
+
+      manaFacts: emptyManaFacts(),
+      setManaFacts: (facts) => {
+        set({ manaFacts: facts });
       },
 
       getEntityReferencesByType: (type) => {
