@@ -298,8 +298,7 @@ describe("stage, anchor and animation additions", () => {
             x: 0,
             z: 0,
           },
-          opening: GateOpening.Interact,
-          lever: ref(EntityType.Anchor, "NorthLever"),
+          opening: GateOpening.Quest,
         },
       ],
     };

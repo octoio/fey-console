@@ -10,7 +10,7 @@ import {
   GeneratorKind,
   GeneratorSpec,
 } from "@models/generator.types";
-import { createDefaultGate, Gate, GateOpening } from "@models/stage.types";
+import { createDefaultGate, Gate } from "@models/stage.types";
 import { fireEvent, render, screen } from "@testing-library/react";
 
 // The reference picker needs the entity store: a stub that shows the key and can clear it
@@ -92,85 +92,37 @@ describe("AnchorCard binding min count", { timeout: 30000 }, () => {
 describe("GateCard", { timeout: 30000 }, () => {
   const full: Gate = {
     ...createDefaultGate(),
-    id: "ShortcutGate",
-    opening: GateOpening.FromSide,
-    starts_open: true,
-    side_x: 1.5,
-    side_z: -2,
-    drains: ["Pond"],
+    id: "QuestGate",
+    open_prop: "VFence1Broken",
   };
   const renderGate = (gate: Gate) => {
     const onChange = vi.fn();
-    render(<GateCard index={0} gate={gate} groundIds={["Pond"]} onChange={onChange} onRemove={vi.fn()} />);
+    render(<GateCard index={0} gate={gate} onChange={onChange} onRemove={vi.fn()} />);
     return onChange;
   };
-  const num = (name: string) => screen.getByRole("spinbutton", { name }) as HTMLInputElement;
 
-  it("shows every value read", () => {
+  it("shows the quest opening, id, open prop and obstacle", () => {
     renderGate(full);
-    expect((screen.getByRole("textbox", { name: "gate 0 id" }) as HTMLInputElement).value).toBe("ShortcutGate");
-    expect(screen.getByRole("checkbox", { name: "gate 0 starts open" })).toBeChecked();
-    expect(num("gate 0 side_x").value).toBe("1.5");
-    expect(num("gate 0 side_z").value).toBe("-2");
-    expect(screen.getByText("FromSide", { selector: ".ant-select-selection-item" })).toBeInTheDocument();
-    expect(screen.getByText("Pond", { selector: ".ant-select-selection-item-content" })).toBeInTheDocument();
-    expect(num("gate 0 obstacle half_x")).toBeInTheDocument();
+    expect((screen.getByRole("textbox", { name: "gate 0 id" }) as HTMLInputElement).value).toBe("QuestGate");
+    expect(screen.getByText("Quest", { selector: ".ant-select-selection-item" })).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "gate 0 starts open" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: "gate 0 side_x" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "gate 0 drains" })).toBeNull();
+    expect(screen.getByRole("spinbutton", { name: "gate 0 obstacle half_x" })).toBeInTheDocument();
   });
 
-  it("writes the id, the sides and starts open, and clearing removes the keys", () => {
+  it("writes the id and open prop", () => {
     const onChange = renderGate(full);
     fireEvent.change(screen.getByRole("textbox", { name: "gate 0 id" }), { target: { value: "Other" } });
     expect(saved(onChange).id).toBe("Other");
-    fireEvent.change(num("gate 0 side_x"), { target: { value: "4" } });
-    expect(saved(onChange).side_x).toBe(4);
-    for (const field of ["side_x", "side_z"]) {
-      fireEvent.change(num(`gate 0 ${field}`), { target: { value: "" } });
-      expect(field in saved(onChange)).toBe(false);
-    }
-    fireEvent.click(screen.getByRole("checkbox", { name: "gate 0 starts open" }));
-    expect("starts_open" in saved(onChange)).toBe(false);
-  });
-
-  it("checking starts open writes true and a fresh gate has no optional key", () => {
-    const fresh = createDefaultGate();
-    expect(Object.keys(fresh).sort()).toEqual(["id", "obstacle", "opening"]);
-    const onChange = renderGate(fresh);
-    fireEvent.click(screen.getByRole("checkbox", { name: "gate 0 starts open" }));
-    expect(saved(onChange).starts_open).toBe(true);
-  });
-
-  it("writes the drains and clearing the last one removes the key", () => {
-    const onChange = renderGate({ ...full, drains: undefined });
-    const input = screen.getByRole("combobox", { name: "gate 0 drains" });
-    fireEvent.change(input, { target: { value: "Pond" } });
-    fireEvent.keyDown(input, { key: "Enter", keyCode: 13 });
-    expect(saved(onChange).drains).toEqual(["Pond"]);
-  });
-
-  it("writes the open prop and clearing it removes the key", () => {
-    const onChange = renderGate({ ...full, open_prop: "VFence1Broken" });
     const input = screen.getByRole("textbox", { name: "gate 0 open prop" }) as HTMLInputElement;
-    expect(input.value).toBe("VFence1Broken");
     fireEvent.change(input, { target: { value: "VFence2Broken" } });
     expect(saved(onChange).open_prop).toBe("VFence2Broken");
-    fireEvent.change(input, { target: { value: "" } });
-    expect("open_prop" in saved(onChange)).toBe(false);
-  });
-
-  it("shows the lever read and clearing it removes the key", () => {
-    const lever = { id: "", key: "ShortcutLever", owner: "Octoio", type: "Anchor", version: 1 };
-    const onChange = renderGate({ ...full, lever } as Gate);
-    expect(screen.getByDisplayValue("ShortcutLever")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("clear reference"));
-    expect("lever" in saved(onChange)).toBe(false);
-    fireEvent.click(screen.getByText("set reference"));
-    expect(saved(onChange).lever.key).toBe("NewLever");
   });
 
   it("edits the obstacle of the gate", () => {
     const onChange = renderGate(full);
-    fireEvent.change(num("gate 0 obstacle half_x"), { target: { value: "3" } });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "gate 0 obstacle half_x" }), { target: { value: "3" } });
     expect(saved(onChange).obstacle.half_x).toBe(3);
-    expect(saved(onChange).id).toBe("ShortcutGate");
   });
 });

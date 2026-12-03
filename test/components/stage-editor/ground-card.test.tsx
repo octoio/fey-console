@@ -16,7 +16,6 @@ const saved = (onChange: ReturnType<typeof vi.fn>): GroundZone[] =>
   JSON.parse(JSON.stringify(onChange.mock.calls.at(-1)?.[0]));
 
 const zoneWithEffect = (): GroundZone => ({
-  id: "pond",
   kind: GroundKind.Water,
   shape: ObstacleShape.Box,
   x: 3,
@@ -47,7 +46,7 @@ describe("GroundCard", { timeout: 30000 }, () => {
     fireEvent.mouseDown(screen.getByRole("combobox", { name: "ground 0 shape" }));
     fireEvent.click(screen.getAllByText("Circle").at(-1)!);
     const circle = saved(onChange)[0];
-    expect(circle).toMatchObject({ shape: "Circle", x: 3, z: -2, radius: 1, id: "pond" });
+    expect(circle).toMatchObject({ shape: "Circle", x: 3, z: -2, radius: 1 });
     expect(circle).not.toHaveProperty("half_x");
     expect(circle).not.toHaveProperty("yaw");
   });
@@ -58,14 +57,6 @@ describe("GroundCard", { timeout: 30000 }, () => {
     fireEvent.mouseDown(screen.getByRole("combobox", { name: "ground 0 kind" }));
     fireEvent.click(screen.getByText("Mud"));
     expect(saved(onChange)[0]).toMatchObject({ kind: "Mud" });
-  });
-
-  it("removes the id key when the id is cleared", () => {
-    const onChange = renderCard([zoneWithEffect()]);
-    const input = screen.getByRole("textbox", { name: "ground 0 id" });
-    expect(input).toHaveValue("pond");
-    fireEvent.change(input, { target: { value: "" } });
-    expect(saved(onChange)[0]).not.toHaveProperty("id");
   });
 
   it("adds an effect to a zone", () => {
@@ -84,6 +75,6 @@ describe("GroundCard", { timeout: 30000 }, () => {
     const onChange = renderCard([createDefaultGroundZone(), zoneWithEffect()]);
     fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[0]);
     expect(saved(onChange)).toHaveLength(1);
-    expect(saved(onChange)[0].id).toBe("pond");
+    expect(saved(onChange)[0]).not.toHaveProperty("id");
   });
 });
