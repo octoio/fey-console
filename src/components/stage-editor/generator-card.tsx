@@ -14,7 +14,6 @@ import React from "react";
 import { EntityReferenceSelect } from "@components/common/entity-reference-select";
 import { EntityType } from "@models/common.types";
 import {
-  ALL_FACINGS,
   ALL_GENERATOR_KINDS,
   ALL_PATH_RULES,
   ALL_ROOM_ROLES,
@@ -25,7 +24,6 @@ import {
   GeneratorSpec,
   PinnedPrefab,
   RoomRequirement,
-  SeedPolicy,
 } from "@models/generator.types";
 import { hintsFor, PrefabKindLookup, specProblems } from "@utils/mapgen-check";
 import { GeneratorSchematic } from "./generator-schematic";
@@ -117,7 +115,6 @@ const RequirementRow: React.FC<{
           <Checkbox checked={placement.farthest ?? false} onChange={(e) => setPlacement({ farthest: e.target.checked })}>farthest</Checkbox>
           <Checkbox checked={placement.chokepoint ?? false} onChange={(e) => setPlacement({ chokepoint: e.target.checked })}>chokepoint</Checkbox>
           <Field label={`${label} min depth`} value={placement.min_depth} min={0} onChange={(min_depth) => setPlacement({ min_depth })} />
-          <Field label={`${label} max depth`} value={placement.max_depth} min={0} onChange={(max_depth) => setPlacement({ max_depth })} />
           <Field label={`${label} min spacing`} value={r.min_spacing} min={0} onChange={(min_spacing) => onChange({ ...r, min_spacing })} />
         </Space>
         <Space wrap>
@@ -135,30 +132,6 @@ const RequirementRow: React.FC<{
         </Space>
       </Space>
     </Card>
-  );
-};
-
-const PinnedMap: React.FC<{ pinned: PinnedPrefab[] }> = ({ pinned }) => {
-  const placed = pinned.filter((p) => p.at);
-  if (placed.length === 0) return null;
-  const arrow = { PosX: [1, 0], PosZ: [0, 1], NegX: [-1, 0], NegZ: [0, -1] } as const;
-  return (
-    <svg role="img" aria-label="Pinned prefab positions" viewBox="-100 -100 200 200" style={{ width: 200, background: "#f8f9fa" }}>
-      <line x1={-100} y1={0} x2={100} y2={0} stroke="#ced4da" />
-      <line x1={0} y1={-100} x2={0} y2={100} stroke="#ced4da" />
-      {placed.map((p, i) => {
-        const [dx, dz] = p.facing ? arrow[p.facing] : [0, 0];
-        return (
-          <g key={i}>
-            <circle cx={p.at!.x / 4} cy={p.at!.z / 4} r={5} fill="#862e9c" />
-            {p.facing && (
-              <line x1={p.at!.x / 4} y1={p.at!.z / 4} x2={p.at!.x / 4 + dx * 14} y2={p.at!.z / 4 + dz * 14} stroke="#862e9c" strokeWidth={2} />
-            )}
-            <text x={p.at!.x / 4 + 7} y={p.at!.z / 4 - 7} fontSize={9}>{p.role}</text>
-          </g>
-        );
-      })}
-    </svg>
   );
 };
 
@@ -199,10 +172,7 @@ export const GeneratorCard: React.FC<GeneratorCardProps> = ({
           <Text type="secondary">fill role</Text>
         </Space>
         <Space wrap>
-          <Select size="small" style={{ width: 110 }} aria-label="Seed policy" value={spec.seed_policy} options={ALL_SEED_POLICIES.map((k) => ({ value: k, label: k }))} onChange={(seed_policy) => set({ seed_policy, fixed_seed: seed_policy === SeedPolicy.Fixed ? spec.fixed_seed ?? 0 : undefined })} />
-          {spec.seed_policy === SeedPolicy.Fixed && (
-            <Field label="Fixed seed" value={spec.fixed_seed} min={0} onChange={(fixed_seed) => set({ fixed_seed })} />
-          )}
+          <Select size="small" style={{ width: 110 }} aria-label="Seed policy" value={spec.seed_policy} options={ALL_SEED_POLICIES.map((k) => ({ value: k, label: k }))} onChange={(seed_policy) => set({ seed_policy })} />
           <Field label="Party size" value={spec.party_size} min={1} onChange={(party_size) => set({ party_size })} />
           <Field label="Corridor width" value={spec.corridor_width} min={1} step={0.5} onChange={(corridor_width) => set({ corridor_width })} />
           <Field label="Max attempts" value={spec.max_attempts} min={1} onChange={(max_attempts) => set({ max_attempts })} />
@@ -269,16 +239,10 @@ export const GeneratorCard: React.FC<GeneratorCardProps> = ({
                 <Space key={i} wrap>
                   <EntityReferenceSelect entityType={EntityType.RoomPrefab} value={p.prefab.key} onChange={(prefab) => upd({ prefab })} />
                   <Select size="small" style={{ width: 120 }} aria-label={`pinned ${i} role`} value={p.role} options={roleOptions} onChange={(role) => upd({ role })} />
-                  <Select size="small" style={{ width: 90 }} aria-label={`pinned ${i} facing`} allowClear placeholder="facing" value={p.facing} options={ALL_FACINGS.map((f) => ({ value: f, label: f }))} onChange={(facing) => upd({ facing: facing ?? undefined })} />
-                  <Checkbox checked={!!p.at} aria-label={`pinned ${i} fixed`} onChange={(e) => upd({ at: e.target.checked ? { x: 0, z: 0 } : undefined })}>at</Checkbox>
-                  {p.at && (["x", "z"] as const).map((axis) => (
-                    <InputNumber key={axis} size="small" prefix={<Text type="secondary">{axis}</Text>} aria-label={`pinned ${i} at ${axis}`} value={p.at![axis]} onChange={(v) => upd({ at: { ...p.at!, [axis]: v ?? 0 } })} />
-                  ))}
                   <Button danger size="small" onClick={() => setPinned(pinned.filter((_, j) => j !== i))}>Remove</Button>
                 </Space>
               );
             })}
-            <PinnedMap pinned={pinned} />
           </Space>
         </Card>
 

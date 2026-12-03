@@ -22,10 +22,14 @@ export interface AnchorBase {
   type: AnchorType;
   metadata: Metadata;
   transform: Transform;
+}
+
+// Every kind but the quest board and the merchant (village only) can stand on a generated stage
+export interface AnchorBound extends AnchorBase {
   binding?: AnchorBinding; // on a generated stage: which generated slot this anchor is
 }
 
-export interface AnchorZone extends AnchorBase {
+export interface AnchorZone extends AnchorBound {
   type: AnchorType.Zone;
   detection: "Trigger";
   radius: number; // min 0.1
@@ -34,13 +38,13 @@ export interface AnchorZone extends AnchorBase {
   models?: string[]; // keys of the pack props the zone can stand as; absent = a bare disc
 }
 
-export interface AnchorSpawnPoint extends AnchorBase {
+export interface AnchorSpawnPoint extends AnchorBound {
   type: AnchorType.SpawnPoint;
   team?: CharacterTeam; // Ally marks where the party appears on entering the stage
   radius?: number; // the monsters' area around the anchor (min 0.5); absent = a point
 }
 
-export interface AnchorPortal extends AnchorBase {
+export interface AnchorPortal extends AnchorBound {
   type: AnchorType.Portal;
 }
 
@@ -49,25 +53,25 @@ export interface AnchorQuestBoard extends AnchorBase {
   model: string; // key of the pack prop that stands there (min length 1)
 }
 
-export interface AnchorLampPost extends AnchorBase {
+export interface AnchorLampPost extends AnchorBound {
   type: AnchorType.LampPost;
   model: string; // key of the pack prop that stands there (min length 1)
   body?: number; // radius of the post's solid foot (min 0.1); absent = not solid
 }
 
-export interface AnchorHealingShrine extends AnchorBase {
+export interface AnchorHealingShrine extends AnchorBound {
   type: AnchorType.HealingShrine;
   model: string; // key of the pack prop that stands there (min length 1)
   price: number; // gold each living player of the party pays for one use (min 1); fixed, never grows with level or tier
 }
 
-export interface AnchorLever extends AnchorBase {
+export interface AnchorLever extends AnchorBound {
   type: AnchorType.Lever;
   model: string; // key of the pack prop that stands there (min length 1)
 }
 
 /** A guarded chest in the generated Treasure room: each member of the party gets one piece when it is opened. */
-export interface AnchorChest extends AnchorBase {
+export interface AnchorChest extends AnchorBound {
   type: AnchorType.Chest;
   model: string; // key of the pack prop that stands there (min length 1)
   min_quality: QualityType; // the floor of each piece (Uncommon..Epic)
@@ -121,6 +125,11 @@ export type Anchor =
   | AnchorLever
   | AnchorMerchant
   | AnchorChest;
+
+export type BoundAnchor = Exclude<Anchor, AnchorQuestBoard | AnchorMerchant>;
+
+export const canBind = (anchor: Anchor): anchor is BoundAnchor =>
+  anchor.type !== AnchorType.QuestBoard && anchor.type !== AnchorType.Merchant;
 
 export type AnchorEntityDefinition = {
   id: string;

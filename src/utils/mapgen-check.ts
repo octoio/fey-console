@@ -7,7 +7,6 @@ import {
   PathRule,
   RoomRequirement,
   RoomRole,
-  SeedPolicy,
 } from "@models/generator.types";
 import { RoomPrefab } from "@models/roomprefab.types";
 import { ObstacleShape } from "@models/stage.types";
@@ -84,9 +83,6 @@ const requirementProblems = (ctx: Ctx, r: RoomRequirement) => {
   const { out } = ctx;
   const n = roleName(r.role);
   if (r.min > r.max) out.push(`${n}: min ${r.min} > max ${r.max}`);
-  const maxDepth = r.placement?.max_depth;
-  if (maxDepth !== undefined && maxDepth < minDepth(r))
-    out.push(`${n}: max depth below min depth`);
   if (isFarthest(r)) farthestProblems(ctx, r, n);
   if (isChokepoint(r) && pathOf(r) !== PathRule.MainPath)
     out.push(`${n}: a chokepoint must be on the main path`);
@@ -121,7 +117,6 @@ const mainPathBudgetProblems = ({ spec, out, longest }: Ctx) => {
 };
 
 const pinnedProblems = ({ spec, out, checkPrefab }: Ctx) => {
-  let pinnedAt = 0;
   for (const pin of spec.pinned ?? []) {
     checkPrefab("pinned", pin.prefab);
     const can =
@@ -132,16 +127,10 @@ const pinnedProblems = ({ spec, out, checkPrefab }: Ctx) => {
       {out.push(
         `pinned prefab ${pin.prefab.key} needs a ${roleName(pin.role)} room but no requirement makes one`,
       );}
-    if (pin.at) pinnedAt++;
   }
-  if (pinnedAt > 1) out.push("only one pinned prefab may have a fixed position");
 };
 
 const dataProblems = ({ spec, out }: Ctx) => {
-  if (spec.seed_policy === SeedPolicy.Fixed && spec.fixed_seed === undefined)
-    out.push("seed policy Fixed needs fixed_seed");
-  if (spec.seed_policy === SeedPolicy.PerRun && spec.fixed_seed !== undefined)
-    out.push("fixed_seed is only used by seed policy Fixed");
   const par = spec.par?.boss_path;
   if (par && (par.min < 0 || par.min > par.max))
     out.push(`par boss_path [${par.min}, ${par.max}]: needs 0 <= min <= max`);
@@ -207,8 +196,6 @@ export const hintsFor = (spec: GeneratorSpec): string[] => {
     hints.push(
       `generator version ${spec.version}: the current version is ${GENERATOR_VERSION}`,
     );
-  if (spec.seed_policy === SeedPolicy.Fixed)
-    hints.push("Fixed seed: every run gets the same layout");
   return hints;
 };
 

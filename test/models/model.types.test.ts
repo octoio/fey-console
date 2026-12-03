@@ -26,34 +26,18 @@ describe("model.types", () => {
 
   describe("ModelAnchorPosition enum", () => {
     it("should have correct number of anchor positions", () => {
-      expect(ALL_MODEL_ANCHOR_POSITIONS).toHaveLength(23);
+      expect(ALL_MODEL_ANCHOR_POSITIONS).toHaveLength(7);
     });
 
     it("should include all anchor positions", () => {
       const expectedPositions = [
         "BackAnchor",
-        "ChestAnchor",
-        "EaringsAnchor",
-        "EyesAnchor",
-        "FaceAccessoryAnchor",
-        "FootLeftAnchor",
-        "FootRightAnchor",
-        "ForearmLeftAnchor",
-        "ForearmRightAnchor",
-        "HandLeftAnchor",
-        "HandRightAnchor",
-        "HeadAnchor",
         "HipLeftAnchor",
         "HipRightAnchor",
-        "LegsAnchor",
         "MainHandAnchor",
-        "NeckAnchor",
         "None",
         "OffHandAnchor",
-        "ShoulderLeftAnchor",
-        "ShoulderRightAnchor",
         "TwoHandAnchor",
-        "WaistAnchor",
       ];
       expect(ALL_MODEL_ANCHOR_POSITIONS).toEqual(expectedPositions);
     });
@@ -68,16 +52,7 @@ describe("model.types", () => {
       expect(ALL_MODEL_ANCHOR_POSITIONS).toContain(ModelAnchorPosition.None);
     });
 
-    it("should have body anchor positions", () => {
-      expect(ModelAnchorPosition.HeadAnchor).toBe("HeadAnchor");
-      expect(ModelAnchorPosition.ChestAnchor).toBe("ChestAnchor");
-      expect(ModelAnchorPosition.WaistAnchor).toBe("WaistAnchor");
-      expect(ModelAnchorPosition.LegsAnchor).toBe("LegsAnchor");
-    });
-
     it("should have hand anchor positions", () => {
-      expect(ModelAnchorPosition.HandLeftAnchor).toBe("HandLeftAnchor");
-      expect(ModelAnchorPosition.HandRightAnchor).toBe("HandRightAnchor");
       expect(ModelAnchorPosition.MainHandAnchor).toBe("MainHandAnchor");
       expect(ModelAnchorPosition.OffHandAnchor).toBe("OffHandAnchor");
       expect(ModelAnchorPosition.TwoHandAnchor).toBe("TwoHandAnchor");

@@ -56,13 +56,12 @@ export const GeneratorSchematic: React.FC<{ spec: GeneratorSpec }> = ({
         const farthest = r.placement?.farthest ?? false;
         const main = (r.path ?? PathRule.Any) !== PathRule.Branch;
         let from = r.placement?.min_depth ?? 0;
-        let to = r.placement?.max_depth ?? longest - 1;
+        let to = longest - 1;
         if (r.role === RoomRole.Entrance) to = 0;
         if (farthest) {
           from = Math.max(from, shortest - 1);
           to = longest - 1;
         }
-        to = Math.min(to, longest - 1);
         const soft = !(r.hard ?? true);
         return (
           <g key={i} data-testid={`lane-${i}`}>

@@ -15,6 +15,7 @@ import { EntityReferenceSelect } from "@components/common/entity-reference-selec
 import {
   AnchorEntityDefinition,
   AnchorType,
+  canBind,
   createDefaultAnchor,
 } from "@models/anchor.types";
 import { EntityReferences, EntityType } from "@models/common.types";
@@ -491,7 +492,7 @@ export const StageEditor: React.FC<StageEditorProps> = ({
                 {bindingProblems(
                   anchorDefinitions.map((d) => ({
                     key: d.key,
-                    binding: d.entity.binding,
+                    binding: canBind(d.entity) ? d.entity.binding : undefined,
                   })),
                 ).map((problem) => (
                   <Alert key={problem} type="error" showIcon message={problem} />

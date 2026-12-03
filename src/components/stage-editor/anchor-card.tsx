@@ -5,6 +5,7 @@ import {
   Anchor,
   AnchorEntityDefinition,
   AnchorType,
+  canBind,
   createDefaultAnchor,
 } from "@models/anchor.types";
 import { ALL_ANCHOR_SLOTS, AnchorSlot, dropUndefined } from "@models/generator.types";
@@ -33,13 +34,16 @@ export const AnchorCard: React.FC<AnchorCardProps> = ({
 
   const handleTypeChange = (type: AnchorType) => {
     // Changing type swaps the variant but keeps the shared fields
-    const next = createDefaultAnchor(type);
-    updateAnchor({
-      ...next,
+    const next = {
+      ...createDefaultAnchor(type),
       metadata: anchor.metadata,
       transform: anchor.transform,
-      binding: anchor.binding,
-    });
+    };
+    updateAnchor(
+      canBind(next) && canBind(anchor)
+        ? { ...next, binding: anchor.binding }
+        : next,
+    );
   };
 
   return (
@@ -110,81 +114,86 @@ export const AnchorCard: React.FC<AnchorCardProps> = ({
           }
         />
 
-        <Space wrap>
-          <Text strong>binding</Text>
-          <Select
-            size="small"
-            style={{ width: 150 }}
-            allowClear
-            placeholder="none"
-            value={anchor.binding?.slot}
-            aria-label={`${definition.key} binding slot`}
-            onChange={(slot: AnchorSlot | undefined) =>
-              updateAnchor({
-                ...anchor,
-                binding: slot
-                  ? { ...(anchor.binding ?? {}), slot }
-                  : undefined,
-              })
-            }
-            options={ALL_ANCHOR_SLOTS.map((slot) => ({ value: slot, label: slot }))}
-          />
-          {anchor.binding && !anchor.binding.every && (
-            <InputNumber
+        {canBind(anchor) && (
+          <Space wrap>
+            <Text strong>binding</Text>
+            <Select
               size="small"
-              min={0}
-              prefix={<Text type="secondary">ordinal</Text>}
-              value={anchor.binding.ordinal}
-              placeholder="0"
-              aria-label={`${definition.key} binding ordinal`}
-              onChange={(ordinal) =>
+              style={{ width: 150 }}
+              allowClear
+              placeholder="none"
+              value={anchor.binding?.slot}
+              aria-label={`${definition.key} binding slot`}
+              onChange={(slot: AnchorSlot | undefined) =>
                 updateAnchor({
                   ...anchor,
-                  binding: {
-                    ...anchor.binding!,
-                    ordinal: ordinal ?? undefined,
-                  },
+                  binding: slot
+                    ? { ...(anchor.binding ?? {}), slot }
+                    : undefined,
                 })
               }
+              options={ALL_ANCHOR_SLOTS.map((slot) => ({
+                value: slot,
+                label: slot,
+              }))}
             />
-          )}
-          {anchor.binding?.every && (
-            <InputNumber
-              size="small"
-              min={1}
-              precision={0}
-              prefix={<Text type="secondary">min count</Text>}
-              value={anchor.binding.min_count}
-              aria-label={`${definition.key} binding min count`}
-              onChange={(min_count) =>
-                updateAnchor({
-                  ...anchor,
-                  binding: dropUndefined({
-                    ...anchor.binding!,
-                    min_count: min_count ?? undefined,
-                  }),
-                })
-              }
-            />
-          )}
-          {anchor.binding && (
-            <Checkbox
-              checked={anchor.binding.every ?? false}
-              aria-label={`${definition.key} binding every`}
-              onChange={(event) =>
-                updateAnchor({
-                  ...anchor,
-                  binding: {
-                    slot: anchor.binding!.slot,
-                    ...(event.target.checked ? { every: true } : {}),
-                  },
-                })
-              }
-            >
-              every
-            </Checkbox>
-          )}
-        </Space>
+            {anchor.binding && !anchor.binding.every && (
+              <InputNumber
+                size="small"
+                min={0}
+                prefix={<Text type="secondary">ordinal</Text>}
+                value={anchor.binding.ordinal}
+                placeholder="0"
+                aria-label={`${definition.key} binding ordinal`}
+                onChange={(ordinal) =>
+                  updateAnchor({
+                    ...anchor,
+                    binding: {
+                      ...anchor.binding!,
+                      ordinal: ordinal ?? undefined,
+                    },
+                  })
+                }
+              />
+            )}
+            {anchor.binding?.every && (
+              <InputNumber
+                size="small"
+                min={1}
+                precision={0}
+                prefix={<Text type="secondary">min count</Text>}
+                value={anchor.binding.min_count}
+                aria-label={`${definition.key} binding min count`}
+                onChange={(min_count) =>
+                  updateAnchor({
+                    ...anchor,
+                    binding: dropUndefined({
+                      ...anchor.binding!,
+                      min_count: min_count ?? undefined,
+                    }),
+                  })
+                }
+              />
+            )}
+            {anchor.binding && (
+              <Checkbox
+                checked={anchor.binding.every ?? false}
+                aria-label={`${definition.key} binding every`}
+                onChange={(event) =>
+                  updateAnchor({
+                    ...anchor,
+                    binding: {
+                      slot: anchor.binding!.slot,
+                      ...(event.target.checked ? { every: true } : {}),
+                    },
+                  })
+                }
+              >
+                every
+              </Checkbox>
+            )}
+          </Space>
+        )}
 
         {(anchor.type === AnchorType.QuestBoard ||
           anchor.type === AnchorType.LampPost ||

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { AnchorCard } from "@components/stage-editor/anchor-card";
 import { createAnchorDefinition } from "@components/stage-editor/stage-file-utils";
-import { AnchorType, createDefaultAnchor } from "@models/anchor.types";
+import { AnchorChest, AnchorSpawnPoint, AnchorType, createDefaultAnchor } from "@models/anchor.types";
 import { AnchorSlot } from "@models/generator.types";
 import { fireEvent, render, screen } from "@testing-library/react";
 
@@ -35,8 +35,18 @@ vi.mock("@components/common/entity-reference-select", () => ({
 
 describe("AnchorCard binding", { timeout: 30000 }, () => {
   const bound = createAnchorDefinition("Pack", {
-    ...createDefaultAnchor(AnchorType.SpawnPoint),
+    ...(createDefaultAnchor(AnchorType.SpawnPoint) as AnchorSpawnPoint),
     binding: { slot: AnchorSlot.PackSpawn },
+  });
+
+  it("has no binding on a quest board or a merchant (they never stand on a generated stage)", () => {
+    for (const type of [AnchorType.QuestBoard, AnchorType.Merchant]) {
+      const { unmount } = render(
+        <AnchorCard definition={createAnchorDefinition("V", createDefaultAnchor(type))} isNew={false} onChange={vi.fn()} onRemove={vi.fn()} />,
+      );
+      expect(screen.queryByRole("combobox", { name: "V binding slot" })).toBeNull();
+      unmount();
+    }
   });
 
   it("edits the ordinal and keeps the slot", () => {
@@ -232,7 +242,7 @@ describe("AnchorCard merchant", { timeout: 30000 }, () => {
 
 describe("AnchorCard chest", { timeout: 30000 }, () => {
   const chest = createAnchorDefinition("Chest", {
-    ...createDefaultAnchor(AnchorType.Chest),
+    ...(createDefaultAnchor(AnchorType.Chest) as AnchorChest),
     binding: { slot: AnchorSlot.Chest, ordinal: 0 },
   });
 

@@ -59,14 +59,6 @@ export enum GeneratorKind {
 
 export enum SeedPolicy {
   PerRun = "PerRun",
-  Fixed = "Fixed",
-}
-
-export enum Facing {
-  PosX = "PosX",
-  PosZ = "PosZ",
-  NegX = "NegX",
-  NegZ = "NegZ",
 }
 
 export const ALL_ROOM_ROLES: RoomRole[] = Object.values(RoomRole);
@@ -75,7 +67,6 @@ export const ALL_ROOM_SIZES: RoomSize[] = Object.values(RoomSize);
 export const ALL_PATH_RULES: PathRule[] = Object.values(PathRule);
 export const ALL_GENERATOR_KINDS: GeneratorKind[] = Object.values(GeneratorKind);
 export const ALL_SEED_POLICIES: SeedPolicy[] = Object.values(SeedPolicy);
-export const ALL_FACINGS: Facing[] = Object.values(Facing);
 
 export interface PlanePoint {
   x: number;
@@ -85,7 +76,6 @@ export interface PlanePoint {
 export interface RoomPlacement {
   farthest?: boolean;
   min_depth?: number;
-  max_depth?: number;
   chokepoint?: boolean;
 }
 
@@ -125,8 +115,6 @@ export interface RolePair {
 export interface PinnedPrefab {
   prefab: EntityReference; // RoomPrefab
   role: RoomRole;
-  at?: PlanePoint;
-  facing?: Facing;
 }
 
 export interface ParRule {
@@ -145,11 +133,10 @@ export interface GateRules {
   locked?: LockedGate;
 }
 
-// Who a ground effect lands on: Walkers (characters that do not swim), Swimmers or Everyone.
+// Who a ground effect lands on: Walkers (characters that do not swim) or Swimmers.
 export enum GroundEffectWho {
   Walkers = "Walkers",
   Swimmers = "Swimmers",
-  Everyone = "Everyone",
 }
 
 export const ALL_GROUND_EFFECT_WHOS: GroundEffectWho[] =
@@ -172,7 +159,7 @@ export interface WaterRules {
 
 export const createDefaultGroundEffect = (): GroundEffect => ({
   status: { id: "", key: "", owner: "Octoio", type: EntityType.Status, version: 1 },
-  who: GroundEffectWho.Everyone,
+  who: GroundEffectWho.Walkers,
   period: 1,
   durations: [],
   magnitude: 0,
@@ -199,7 +186,6 @@ export interface GeneratorSpec {
   sewer?: WaterRules; // turns a Crypt into a sewer
   water?: WaterRules; // the water of a Forest or a Swamp
   seed_policy: SeedPolicy;
-  fixed_seed?: number;
 }
 
 export interface AnchorBinding {
