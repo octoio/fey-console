@@ -24,7 +24,6 @@ export enum AnimationCue {
   CastAttack = "CastAttack",
   CastChannel = "CastChannel",
   HitBlocked = "HitBlocked",
-  /** A bow or other ranged weapon loosing a shot. */
 }
 
 export const ALL_ANIMATION_CUES: AnimationCue[] = Object.values(AnimationCue);

@@ -38,6 +38,7 @@ export const ALL_MODEL_VARIANTS: ModelVariant[] = Object.values(ModelVariant);
  */
 export type ModelAnchor = {
   position: ModelAnchorPosition;
+  local_transform: Transform;
   variant: ModelVariant;
 };
 
