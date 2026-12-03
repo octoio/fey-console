@@ -20,7 +20,7 @@ const DEFAULT_SKITTISH: Skittish = { alarm_radius: 6, stroll_pace: 0.4 };
 
 /** What fey-data says of the auto attack (auto_attack_error_messages in validate.ml): a structure or an animal
  * names none, every other character names one. Undefined when the character is valid. */
-export const autoAttackProblem = (entity: Character): string | undefined => {
+const autoAttackProblem = (entity: Character): string | undefined => {
   const neverAttacks = entity.structure === true || entity.skittish !== undefined;
   if (neverAttacks && entity.auto_attack)
     return `A structure or an animal never attacks, so it names no auto attack (it names ${entity.auto_attack.key})`;
