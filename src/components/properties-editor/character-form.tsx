@@ -86,6 +86,7 @@ export const CharacterForm: React.FC<CharacterFormProps> = ({ entity, onChange }
       </Space>
       <Space wrap>
         <FlagField label="hunts healers" value={entity.hunts_healers} onChange={(hunts_healers) => set({ hunts_healers })} />
+        <FlagField label="hit and run" value={entity.hit_and_run} onChange={(hit_and_run) => set({ hit_and_run })} />
         <FlagField label="swims" value={entity.swims} onChange={(swims) => set({ swims })} />
         <FlagField label="lurks" value={entity.lurks} onChange={(lurks) => set({ lurks })} />
         <FlagField label="structure" value={entity.structure} onChange={(structure) => set({ structure })} />
