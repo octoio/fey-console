@@ -139,6 +139,19 @@ describe("QuestForm ends_run", { timeout: 30000 }, () => {
     expect(saved(onChange).root.action.spawn.tier_adds).toBe(true);
   });
 
+  it("adds a tier companion with count and half health", () => {
+    const onChange = vi.fn();
+    const root = {
+      type: "Action", id: 12, name: "croc",
+      action: { type: "Spawn", spawn: {
+        spawn_count: 1, character: { key: "OldMireCroc" }, anchor: { key: "MireBossSpawn" }, target_adventurer_on_spawn: true,
+      } },
+    } as unknown as Quest["root"];
+    render(<QuestForm entity={quest({ root })} onChange={onChange} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add tier companion" }));
+    expect(saved(onChange).root.action.spawn.tier_companions).toEqual([{ tier: { key: "" }, character: { key: "" }, count: 1 }]);
+  });
+
   it("edits a RemainingAtMost objective threshold", () => {
     const onChange = vi.fn();
     const root = {

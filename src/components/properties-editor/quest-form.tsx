@@ -4,6 +4,7 @@ import { EntityReferenceSelect } from "@components/common/entity-reference-selec
 import { ALL_ACHIEVEMENT_TYPES, AchievementType } from "@models/achievement.types";
 import { EntityType } from "@models/common.types";
 import { ALL_QUEST_ASSIGNEES, ALL_QUEST_ORIGINS, Quest, QuestNode, QuestObjectiveNode, questNodesDepthFirst } from "@models/quest.types";
+import { Spawn, TierCompanion } from "@models/spawn.types";
 import { useSkillStore } from "@store/skill.store";
 import { FlagField, NumberField, SelectField, withField } from "./fields";
 
@@ -17,6 +18,7 @@ interface QuestFormProps {
 export const QuestForm: React.FC<QuestFormProps> = ({ entity, onChange }) => {
   const set = (patch: Partial<Quest>) => onChange(withField(entity, patch));
   const characterReferences = useSkillStore((state) => state.getEntityReferencesByType(EntityType.Character));
+  const tierReferences = useSkillStore((state) => state.getEntityReferencesByType(EntityType.QuestDifficulty));
   const anchorReferences = useSkillStore((state) => state.getEntityReferencesByType(EntityType.Anchor));
   const editableObjectives = questNodesDepthFirst(entity.root).filter(
     (node): node is QuestObjectiveNode => node.type === "Objective" && ["RemainingAtMost", "LitAtLeast"].includes(node.condition.type),
@@ -37,17 +39,17 @@ export const QuestForm: React.FC<QuestFormProps> = ({ entity, onChange }) => {
     }
     return [];
   });
-  const updateSpawn = (index: number, tier_adds: boolean) => {
+  const updateSpawn = (index: number, change: (spawn: Spawn) => Spawn) => {
     let cursor = 0;
     const update = (node: QuestNode): QuestNode => {
       if (node.type === "Action" && node.action.type === "Spawn") {
         const current = cursor++;
-        return current === index ? { ...node, action: { ...node.action, spawn: { ...node.action.spawn, tier_adds: tier_adds || undefined } } } : node;
+        return current === index ? { ...node, action: { ...node.action, spawn: change(node.action.spawn) } } : node;
       }
       if (node.type === "Objective" && node.condition.type === "Channel") {
         const spawns = node.condition.spawns.map((spawn) => {
           const current = cursor++;
-          return current === index ? { ...spawn, tier_adds: tier_adds || undefined } : spawn;
+          return current === index ? change(spawn) : spawn;
         });
         return { ...node, condition: { ...node.condition, spawns } };
       }
@@ -57,6 +59,19 @@ export const QuestForm: React.FC<QuestFormProps> = ({ entity, onChange }) => {
     };
     set({ root: update(entity.root) });
   };
+  const updateCompanion = (spawnIndex: number, companionIndex: number, patch: Partial<TierCompanion>) => {
+    updateSpawn(spawnIndex, (spawn) => {
+      const companions = [...(spawn.tier_companions ?? [])];
+      companions[companionIndex] = { ...companions[companionIndex], ...patch };
+      return { ...spawn, tier_companions: companions };
+    });
+  };
+  const addCompanion = (spawnIndex: number) => updateSpawn(spawnIndex, (spawn) => ({
+    ...spawn,
+    tier_companions: [...(spawn.tier_companions ?? []), {
+      tier: tierReferences[0] ?? { key: "" }, character: characterReferences[0] ?? { key: "" }, count: 1,
+    }],
+  }));
   return (
     <Space direction="vertical" style={{ width: "100%" }}>
       <Alert type="info" showIcon message="The objective tree structure stays read-only; RemainingAtMost and LitAtLeast conditions can be edited below." />
@@ -102,7 +117,22 @@ export const QuestForm: React.FC<QuestFormProps> = ({ entity, onChange }) => {
       })}
       {spawnNodes.length > 0 && <Space direction="vertical">
         <Text strong>Tier adds</Text>
-        {spawnNodes.map(({ name, spawn }, index) => <Checkbox key={`${name}-${index}`} checked={spawn.tier_adds ?? false} onChange={(event) => updateSpawn(index, event.target.checked)}>{name}</Checkbox>)}
+        {spawnNodes.map(({ name, spawn }, index) => <div key={`${name}-${index}`}>
+          <Checkbox checked={spawn.tier_adds ?? false} onChange={(event) => updateSpawn(index, (current) => ({ ...current, tier_adds: event.target.checked || undefined }))}>{name}</Checkbox>
+          <Space direction="vertical" style={{ marginLeft: 24 }}>
+            {(spawn.tier_companions ?? []).map((companion, companionIndex) => <Space key={companionIndex} wrap aria-label={`${name} tier companion ${companionIndex + 1}`}>
+              <Select aria-label={`${name} companion ${companionIndex + 1} tier`} value={companion.tier.key} options={tierReferences.map((ref) => ({ value: ref.key, label: ref.key }))}
+                onChange={(key: string) => updateCompanion(index, companionIndex, { tier: tierReferences.find((ref) => ref.key === key) ?? companion.tier })} />
+              <Select aria-label={`${name} companion ${companionIndex + 1} character`} value={companion.character.key} options={characterReferences.map((ref) => ({ value: ref.key, label: ref.key }))}
+                onChange={(key: string) => updateCompanion(index, companionIndex, { character: characterReferences.find((ref) => ref.key === key) ?? companion.character })} />
+              <InputNumber aria-label={`${name} companion ${companionIndex + 1} count`} min={1} value={companion.count}
+                onChange={(count) => count !== null && updateCompanion(index, companionIndex, { count })} />
+              <InputNumber aria-label={`${name} companion ${companionIndex + 1} health factor`} min={0.000001} max={1} step={0.1} value={companion.health_factor ?? 1}
+                onChange={(health_factor) => updateCompanion(index, companionIndex, { health_factor: health_factor === 1 ? undefined : health_factor ?? undefined })} />
+            </Space>)}
+            <button type="button" onClick={() => addCompanion(index)}>Add tier companion</button>
+          </Space>
+        </div>)}
       </Space>}
       <Space wrap>
         <SelectField
