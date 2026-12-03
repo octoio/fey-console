@@ -36,6 +36,8 @@ export enum AnchorSlot {
   GatePack = "GatePack",
   ChestGuard = "ChestGuard",
   CallSpawn = "CallSpawn",
+  ForestGlade = "ForestGlade",
+  ForestThicket = "ForestThicket",
 }
 
 export enum RoomSize {
