@@ -37,7 +37,7 @@ import { FileInfo } from "@utils/entity-scanner";
 import { fileUtils } from "@utils/file-utils";
 import { bindingProblems } from "@utils/mapgen-check";
 import { AnchorCard } from "./anchor-card";
-import { ColorInput, MetadataInput } from "./field-inputs";
+import { MetadataInput } from "./field-inputs";
 import { GateCard } from "./gate-card";
 import { GeneratorCard } from "./generator-card";
 import { GroundCard } from "./ground-card";
@@ -310,13 +310,6 @@ export const StageEditor: React.FC<StageEditorProps> = ({
                 aria-label="Scene name"
                 onChange={(event) =>
                   updateStage({ ...stage, scene_name: event.target.value })
-                }
-              />
-              <ColorInput
-                label="theme color"
-                value={stage.theme_color}
-                onChange={(theme_color) =>
-                  updateStage({ ...stage, theme_color })
                 }
               />
               <Space>

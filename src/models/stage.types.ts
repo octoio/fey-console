@@ -1,4 +1,4 @@
-import { Color, EntityReference, Metadata } from "./common.types";
+import { EntityReference, Metadata } from "./common.types";
 import { GeneratorSpec, GroundEffect } from "./generator.types";
 
 // Obstacle (stage.atd): solid level geometry. The kind is presentation only; the shape decides
@@ -125,7 +125,6 @@ export const createDefaultGate = (): Gate => ({
 export interface Stage {
   metadata: Metadata;
   scene_name: string;
-  theme_color: Color;
   theme: StageTheme;
   thumbnail_reference?: EntityReference; // Image
   anchors: EntityReference[]; // Anchor
@@ -149,7 +148,6 @@ export type StageEntityDefinition = {
 export const createDefaultStage = (): Stage => ({
   metadata: { title: "", description: "" },
   scene_name: "",
-  theme_color: { r: 1, g: 1, b: 1, a: 1 },
   theme: StageTheme.Forest,
   anchors: [],
 });
