@@ -24,7 +24,6 @@ export type Model = {
  * Defines possible attachment points on a model
  */
 export enum ModelAnchorPosition {
-  None = "None",
   BackAnchor = "BackAnchor",
   MainHandAnchor = "MainHandAnchor",
   OffHandAnchor = "OffHandAnchor",

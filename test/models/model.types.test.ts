@@ -26,7 +26,7 @@ describe("model.types", () => {
 
   describe("ModelAnchorPosition enum", () => {
     it("should have correct number of anchor positions", () => {
-      expect(ALL_MODEL_ANCHOR_POSITIONS).toHaveLength(7);
+      expect(ALL_MODEL_ANCHOR_POSITIONS).toHaveLength(6);
     });
 
     it("should include all anchor positions", () => {
@@ -35,7 +35,6 @@ describe("model.types", () => {
         "HipLeftAnchor",
         "HipRightAnchor",
         "MainHandAnchor",
-        "None",
         "OffHandAnchor",
         "TwoHandAnchor",
       ];
@@ -45,11 +44,6 @@ describe("model.types", () => {
     it("should be sorted alphabetically", () => {
       const sortedPositions = [...ALL_MODEL_ANCHOR_POSITIONS].sort();
       expect(ALL_MODEL_ANCHOR_POSITIONS).toEqual(sortedPositions);
-    });
-
-    it("should have None position", () => {
-      expect(ModelAnchorPosition.None).toBe("None");
-      expect(ALL_MODEL_ANCHOR_POSITIONS).toContain(ModelAnchorPosition.None);
     });
 
     it("should have hand anchor positions", () => {
