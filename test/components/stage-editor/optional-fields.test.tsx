@@ -120,6 +120,12 @@ describe("GateCard", { timeout: 30000 }, () => {
     expect(saved(onChange).open_prop).toBe("VFence2Broken");
   });
 
+  it("clearing open prop removes the key", () => {
+    const onChange = renderGate(full);
+    fireEvent.change(screen.getByRole("textbox", { name: "gate 0 open prop" }), { target: { value: "" } });
+    expect("open_prop" in saved(onChange)).toBe(false);
+  });
+
   it("edits the obstacle of the gate", () => {
     const onChange = renderGate(full);
     fireEvent.change(screen.getByRole("spinbutton", { name: "gate 0 obstacle half_x" }), { target: { value: "3" } });
