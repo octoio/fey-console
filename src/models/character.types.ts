@@ -93,7 +93,8 @@ export type Character = {
   faction?: Faction;
   pivot_offset: Vector3;
   vision_range: number;
-  auto_attack: EntityReference;
+  /** The skill it attacks with unarmed. Absent only for what never attacks: a structure or a skittish animal (fey-data refuses any other character without one, and those two with one). */
+  auto_attack?: EntityReference;
   skills: EntityReference[];
   stat_sheet: StatSheet;
   drop_table: EntityReference;
