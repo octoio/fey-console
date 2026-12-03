@@ -72,6 +72,10 @@ export const QuestForm: React.FC<QuestFormProps> = ({ entity, onChange }) => {
       tier: tierReferences[0] ?? { key: "" }, character: characterReferences[0] ?? { key: "" }, count: 1,
     }],
   }));
+  const removeCompanion = (spawnIndex: number, companionIndex: number) => updateSpawn(spawnIndex, (spawn) => {
+    const companions = (spawn.tier_companions ?? []).filter((_, index) => index !== companionIndex);
+    return { ...spawn, tier_companions: companions.length > 0 ? companions : undefined };
+  });
   return (
     <Space direction="vertical" style={{ width: "100%" }}>
       <Alert type="info" showIcon message="The objective tree structure stays read-only; RemainingAtMost and LitAtLeast conditions can be edited below." />
@@ -129,6 +133,7 @@ export const QuestForm: React.FC<QuestFormProps> = ({ entity, onChange }) => {
                 onChange={(count) => count !== null && updateCompanion(index, companionIndex, { count })} />
               <InputNumber aria-label={`${name} companion ${companionIndex + 1} health factor`} min={0.000001} max={1} step={0.1} value={companion.health_factor ?? 1}
                 onChange={(health_factor) => updateCompanion(index, companionIndex, { health_factor: health_factor === 1 ? undefined : health_factor ?? undefined })} />
+              <button type="button" onClick={() => removeCompanion(index, companionIndex)}>Remove tier companion</button>
             </Space>)}
             <button type="button" onClick={() => addCompanion(index)}>Add tier companion</button>
           </Space>
