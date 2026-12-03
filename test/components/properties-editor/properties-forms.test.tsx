@@ -77,7 +77,6 @@ const quest = (extra: Partial<Quest> = {}): Quest =>
   ({
     metadata: { title: "Q", description: "" },
     origin: "QuestBoard",
-    assignee: "Team",
     difficulty: { key: "Normal" },
     stage: { key: "Forest" },
     root: { type: "Sequence", id: 0, name: "root", children: [] },
