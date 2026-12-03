@@ -135,7 +135,7 @@ export const QuestForm: React.FC<QuestFormProps> = ({ entity, onChange }) => {
                 onChange={(health_factor) => updateCompanion(index, companionIndex, { health_factor: health_factor === 1 ? undefined : health_factor ?? undefined })} />
               <button type="button" onClick={() => removeCompanion(index, companionIndex)}>Remove tier companion</button>
             </Space>)}
-            <button type="button" onClick={() => addCompanion(index)}>Add tier companion</button>
+            <button type="button" disabled={!tierReferences.length || !characterReferences.length} onClick={() => addCompanion(index)}>Add tier companion</button>
           </Space>
         </div>)}
       </Space>}

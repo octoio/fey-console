@@ -1,11 +1,14 @@
-import { describe, it, expect, vi } from "vitest";
+import React from "react";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { CharacterForm } from "@components/properties-editor/character-form";
 import { DifficultyForm } from "@components/properties-editor/difficulty-form";
 import { QuestForm } from "@components/properties-editor/quest-form";
 import { StatForm } from "@components/properties-editor/stat-form";
 import { Character, CharacterType } from "@models/character.types";
+import { EntityType, getDefaultEntityReferences } from "@models/common.types";
 import { Quest, QuestDifficulty } from "@models/quest.types";
 import { Stat, StatType } from "@models/stat.types";
+import { useSkillStore } from "@store/skill.store";
 import { fireEvent, render, screen } from "@testing-library/react";
 
 // The reference picker needs the entity store
@@ -21,6 +24,8 @@ vi.mock("@components/common/entity-reference-select", () => ({
 // What an editor change saves: the JSON text, so a key left undefined counts as absent
 const saved = (onChange: ReturnType<typeof vi.fn>) =>
   JSON.parse(JSON.stringify(onChange.mock.calls.at(-1)?.[0]));
+
+afterEach(() => useSkillStore.getState().setEntityReferences(getDefaultEntityReferences()));
 
 const color = { r: 1, g: 0, b: 0, a: 1 };
 const difficulty = (tier?: QuestDifficulty["tier"]): QuestDifficulty => ({
@@ -139,7 +144,49 @@ describe("QuestForm ends_run", { timeout: 30000 }, () => {
     expect(saved(onChange).root.action.spawn.tier_adds).toBe(true);
   });
 
-  it("adds a tier companion with count and half health", () => {
+  it("adds a tier companion and edits its count and health factor", () => {
+    const references = getDefaultEntityReferences();
+    references[EntityType.QuestDifficulty] = [{ owner: "Octoio", type: EntityType.QuestDifficulty, key: "Nightmare", version: 1, id: "Octoio:QuestDifficulty:Nightmare:1" }];
+    references[EntityType.Character] = [{ owner: "Octoio", type: EntityType.Character, key: "BullMireCroc", version: 1, id: "Octoio:Character:BullMireCroc:1" }];
+    useSkillStore.getState().setEntityReferences(references);
+    const onChange = vi.fn();
+    const root = {
+      type: "Action", id: 12, name: "croc",
+      action: { type: "Spawn", spawn: {
+        spawn_count: 1, character: { key: "OldMireCroc" }, anchor: { key: "MireBossSpawn" }, target_adventurer_on_spawn: true,
+      } },
+    } as unknown as Quest["root"];
+    const Form = () => {
+      const [entity, setEntity] = React.useState(quest({ root }));
+      return <QuestForm entity={entity} onChange={(next) => { onChange(next); setEntity(next); }} />;
+    };
+    render(<Form />);
+    fireEvent.click(screen.getByRole("button", { name: "Add tier companion" }));
+    fireEvent.change(screen.getByLabelText("croc companion 1 count"), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText("croc companion 1 health factor"), { target: { value: "0.5" } });
+    expect(saved(onChange).root.action.spawn.tier_companions).toEqual([{ tier: { owner: "Octoio", type: "QuestDifficulty", key: "Nightmare", version: 1, id: "Octoio:QuestDifficulty:Nightmare:1" }, character: { owner: "Octoio", type: "Character", key: "BullMireCroc", version: 1, id: "Octoio:Character:BullMireCroc:1" }, count: 2, health_factor: 0.5 }]);
+  });
+
+  it("removes a tier companion and drops the empty list", () => {
+    const references = getDefaultEntityReferences();
+    references[EntityType.QuestDifficulty] = [{ owner: "Octoio", type: EntityType.QuestDifficulty, key: "Nightmare", version: 1, id: "Octoio:QuestDifficulty:Nightmare:1" }];
+    references[EntityType.Character] = [{ owner: "Octoio", type: EntityType.Character, key: "BullMireCroc", version: 1, id: "Octoio:Character:BullMireCroc:1" }];
+    useSkillStore.getState().setEntityReferences(references);
+    const onChange = vi.fn();
+    const root = {
+      type: "Action", id: 12, name: "croc",
+      action: { type: "Spawn", spawn: {
+        spawn_count: 1, character: { key: "OldMireCroc" }, anchor: { key: "MireBossSpawn" }, target_adventurer_on_spawn: true,
+        tier_companions: [{ tier: { key: "Nightmare" }, character: { key: "BullMireCroc" }, count: 2, health_factor: 0.5 }],
+      } },
+    } as unknown as Quest["root"];
+    render(<QuestForm entity={quest({ root })} onChange={onChange} />);
+    fireEvent.click(screen.getByRole("button", { name: "Remove tier companion" }));
+    expect("tier_companions" in saved(onChange).root.action.spawn).toBe(false);
+  });
+
+  it("does not add an invalid companion when references are unavailable", () => {
+    useSkillStore.getState().setEntityReferences(getDefaultEntityReferences());
     const onChange = vi.fn();
     const root = {
       type: "Action", id: 12, name: "croc",
@@ -148,8 +195,10 @@ describe("QuestForm ends_run", { timeout: 30000 }, () => {
       } },
     } as unknown as Quest["root"];
     render(<QuestForm entity={quest({ root })} onChange={onChange} />);
-    fireEvent.click(screen.getByRole("button", { name: "Add tier companion" }));
-    expect(saved(onChange).root.action.spawn.tier_companions).toEqual([{ tier: { key: "" }, character: { key: "" }, count: 1 }]);
+    const add = screen.getByRole("button", { name: "Add tier companion" });
+    expect(add).toBeDisabled();
+    fireEvent.click(add);
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it("edits a RemainingAtMost objective threshold", () => {
