@@ -11,7 +11,13 @@ import {
   Skittish,
 } from "@models/character.types";
 import { EntityType } from "@models/common.types";
-import { FlagField, NumberField, SelectField, TextField, withField } from "./fields";
+import {
+  FlagField,
+  NumberField,
+  SelectField,
+  TextField,
+  withField,
+} from "./fields";
 
 const { Text } = Typography;
 
@@ -21,7 +27,8 @@ const DEFAULT_SKITTISH: Skittish = { alarm_radius: 6, stroll_pace: 0.4 };
 /** What fey-data says of the auto attack (auto_attack_error_messages in validate.ml): a structure or an animal
  * names none, every other character names one. Undefined when the character is valid. */
 const autoAttackProblem = (entity: Character): string | undefined => {
-  const neverAttacks = entity.structure === true || entity.skittish !== undefined;
+  const neverAttacks =
+    entity.structure === true || entity.skittish !== undefined;
   if (neverAttacks && entity.auto_attack)
     return `A structure or an animal never attacks, so it names no auto attack (it names ${entity.auto_attack.key})`;
   if (!neverAttacks && !entity.auto_attack)
@@ -35,7 +42,10 @@ interface CharacterFormProps {
 }
 
 // Only the top-level plain fields; every nested structure is saved as read.
-export const CharacterForm: React.FC<CharacterFormProps> = ({ entity, onChange }) => {
+export const CharacterForm: React.FC<CharacterFormProps> = ({
+  entity,
+  onChange,
+}) => {
   const set = (patch: Partial<Character>) => onChange(withField(entity, patch));
   const problem = autoAttackProblem(entity);
   return (
@@ -61,10 +71,19 @@ export const CharacterForm: React.FC<CharacterFormProps> = ({ entity, onChange }
           allowClear
           onChange={(rank: MonsterRank | undefined) => set({ rank })}
         />
-        <TextField label="model family" value={entity.model_family} onChange={(model_family) => set({ model_family })} />
+        <TextField
+          label="model family"
+          value={entity.model_family}
+          onChange={(model_family) => set({ model_family })}
+        />
       </Space>
       <Space wrap>
-        <NumberField label="level" value={entity.level} min={1} onChange={(level) => set({ level })} />
+        <NumberField
+          label="level"
+          value={entity.level}
+          min={1}
+          onChange={(level) => set({ level })}
+        />
         <NumberField
           label="vision range"
           value={entity.vision_range}
@@ -85,12 +104,36 @@ export const CharacterForm: React.FC<CharacterFormProps> = ({ entity, onChange }
         />
       </Space>
       <Space wrap>
-        <FlagField label="hunts healers" value={entity.hunts_healers} onChange={(hunts_healers) => set({ hunts_healers })} />
-        <FlagField label="hit and run" value={entity.hit_and_run} onChange={(hit_and_run) => set({ hit_and_run })} />
-        <FlagField label="swims" value={entity.swims} onChange={(swims) => set({ swims })} />
-        <FlagField label="lurks" value={entity.lurks} onChange={(lurks) => set({ lurks })} />
-        <FlagField label="structure" value={entity.structure} onChange={(structure) => set({ structure })} />
-        <FlagField label="ambient" value={entity.ambient} onChange={(ambient) => set({ ambient })} />
+        <FlagField
+          label="hunts healers"
+          value={entity.hunts_healers}
+          onChange={(hunts_healers) => set({ hunts_healers })}
+        />
+        <FlagField
+          label="hit and run"
+          value={entity.hit_and_run}
+          onChange={(hit_and_run) => set({ hit_and_run })}
+        />
+        <FlagField
+          label="swims"
+          value={entity.swims}
+          onChange={(swims) => set({ swims })}
+        />
+        <FlagField
+          label="lurks"
+          value={entity.lurks}
+          onChange={(lurks) => set({ lurks })}
+        />
+        <FlagField
+          label="structure"
+          value={entity.structure}
+          onChange={(structure) => set({ structure })}
+        />
+        <FlagField
+          label="ambient"
+          value={entity.ambient}
+          onChange={(ambient) => set({ ambient })}
+        />
         <FlagField
           label="skittish"
           value={entity.skittish ? true : undefined}
@@ -104,7 +147,9 @@ export const CharacterForm: React.FC<CharacterFormProps> = ({ entity, onChange }
           value={entity.auto_attack?.key}
           placeholder="none"
           // Clearing the key leaves no auto attack: the field is removed
-          onChange={(auto_attack) => set({ auto_attack: auto_attack.key ? auto_attack : undefined })}
+          onChange={(auto_attack) =>
+            set({ auto_attack: auto_attack.key ? auto_attack : undefined })
+          }
         />
         {problem && <Alert type="error" showIcon message={problem} />}
       </Space>
@@ -114,7 +159,14 @@ export const CharacterForm: React.FC<CharacterFormProps> = ({ entity, onChange }
             label="alarm radius"
             value={entity.skittish.alarm_radius}
             min={1}
-            onChange={(alarm_radius) => set({ skittish: { ...entity.skittish!, alarm_radius: alarm_radius ?? 1 } })}
+            onChange={(alarm_radius) =>
+              set({
+                skittish: {
+                  ...entity.skittish!,
+                  alarm_radius: alarm_radius ?? 1,
+                },
+              })
+            }
           />
           <NumberField
             label="stroll pace"
@@ -122,7 +174,28 @@ export const CharacterForm: React.FC<CharacterFormProps> = ({ entity, onChange }
             min={0.1}
             max={1}
             step={0.1}
-            onChange={(stroll_pace) => set({ skittish: { ...entity.skittish!, stroll_pace: stroll_pace ?? 0.1 } })}
+            onChange={(stroll_pace) =>
+              set({
+                skittish: {
+                  ...entity.skittish!,
+                  stroll_pace: stroll_pace ?? 0.1,
+                },
+              })
+            }
+          />
+          <FlagField
+            label="wild"
+            value={entity.skittish.wild}
+            onChange={(wild) => {
+              const { alarm_radius, stroll_pace } = entity.skittish!;
+              set({
+                skittish: {
+                  alarm_radius,
+                  stroll_pace,
+                  ...(wild ? { wild } : {}),
+                },
+              });
+            }}
           />
         </Space>
       )}
