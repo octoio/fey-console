@@ -31,7 +31,7 @@ import {
   SkillMoveMode,
   SkillTargetType,
 } from "@models/skill.types";
-import { ManaFacts, emptyManaFacts } from "@utils/free-skill-check";
+import { ManaFacts, emptyManaFacts, withSkillCost } from "@utils/free-skill-check";
 
 interface SkillEditorState {
   // Skill data
@@ -286,12 +286,12 @@ export const useSkillStore = create<SkillEditorState>()(
         const skillData = get().skillData;
         if (!skillData) return;
 
+        const entity = updateEntityFn(skillData.entity);
         set(
           {
-            skillData: {
-              ...skillData,
-              entity: updateEntityFn(skillData.entity),
-            },
+            skillData: { ...skillData, entity },
+            // The free-skill rule (#478) reads the cost being edited, not the one of the last scan.
+            manaFacts: withSkillCost(get().manaFacts, skillData.id, entity.cost?.mana ?? 0),
           },
           false,
           "updateSkillEntity",
@@ -299,7 +299,11 @@ export const useSkillStore = create<SkillEditorState>()(
       },
 
       setSkillData: (data) => {
-        set({ skillData: data }, false, "setSkillData");
+        set(
+          { skillData: data, manaFacts: withSkillCost(get().manaFacts, data.id, data.entity.cost?.mana ?? 0) },
+          false,
+          "setSkillData",
+        );
         get().skillToNodes();
       },
 
