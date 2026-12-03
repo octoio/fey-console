@@ -31,10 +31,8 @@ export interface AnchorBound extends AnchorBase {
 
 export interface AnchorZone extends AnchorBound {
   type: AnchorType.Zone;
-  detection: "Trigger";
   radius: number; // min 0.1
   color: Color;
-  show_vfx: boolean;
   models?: string[]; // keys of the pack props the zone can stand as; absent = a bare disc
 }
 
@@ -158,10 +156,8 @@ export const createDefaultAnchor = (type: AnchorType): Anchor => {
       return {
         ...base,
         type: AnchorType.Zone,
-        detection: "Trigger",
         radius: 1,
         color: { r: 1, g: 1, b: 1, a: 1 },
-        show_vfx: false,
       };
     case AnchorType.SpawnPoint:
       return { ...base, type: AnchorType.SpawnPoint };

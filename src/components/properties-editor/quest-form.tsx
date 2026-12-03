@@ -3,7 +3,7 @@ import React from "react";
 import { EntityReferenceSelect } from "@components/common/entity-reference-select";
 import { ALL_ACHIEVEMENT_TYPES, AchievementType } from "@models/achievement.types";
 import { EntityType } from "@models/common.types";
-import { ALL_QUEST_ASSIGNEES, ALL_QUEST_ORIGINS, Quest, QuestNode, QuestObjectiveNode, questNodesDepthFirst } from "@models/quest.types";
+import { ALL_QUEST_ORIGINS, Quest, QuestNode, QuestObjectiveNode, questNodesDepthFirst } from "@models/quest.types";
 import { Spawn, TierCompanion } from "@models/spawn.types";
 import { useSkillStore } from "@store/skill.store";
 import { FlagField, NumberField, SelectField, withField } from "./fields";
@@ -145,12 +145,6 @@ export const QuestForm: React.FC<QuestFormProps> = ({ entity, onChange }) => {
           value={entity.origin}
           options={ALL_QUEST_ORIGINS}
           onChange={(origin) => origin && set({ origin })}
-        />
-        <SelectField
-          label="assignee"
-          value={entity.assignee}
-          options={ALL_QUEST_ASSIGNEES}
-          onChange={(assignee) => assignee && set({ assignee })}
         />
         <SelectField
           label="achievement on complete"

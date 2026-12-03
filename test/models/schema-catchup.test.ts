@@ -7,7 +7,6 @@ import {
   type Achievement,
 } from "@models/achievement.types";
 import { AnchorType, createDefaultAnchor } from "@models/anchor.types";
-import { AnimationCue } from "@models/animation.types";
 import {
   CharacterType,
   Faction,
@@ -307,11 +306,6 @@ describe("stage, anchor and animation additions", () => {
       type: "Lever",
       model: "",
     });
-  });
-
-  it("knows the cues of the idle, walk, run, hit, death and shoot slots", () => {
-    for (const cue of ["AttackShoot", "Idle", "Walk", "Run", "Hit", "Death"])
-      expect(Object.values(AnimationCue)).toContain(cue);
   });
 
   it("tracks the generator version of the data", () => {

@@ -13,8 +13,6 @@ export interface Quality {
   metadata: Metadata;
   type: QualityType;
   color: Color;
-  text_color: Color;
-  text_over_color: Color;
 }
 
 export const ALL_QUALITIES: QualityType[] = Object.values(QualityType);

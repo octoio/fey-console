@@ -65,12 +65,6 @@ export const ALL_QUEST_ORIGINS: QuestOrigin[] = [
   "Stage",
 ];
 
-export type QuestAssignee = "Team";
-
-export const ALL_QUEST_ASSIGNEES: QuestAssignee[] = [
-  "Team",
-];
-
 // Conditions: single event-driven checks tracked by the server.
 // Conditions are leaves; the node tree combines them.
 export type QuestConditionType =
@@ -344,7 +338,6 @@ export type QuestNode =
 export interface Quest {
   metadata: Metadata;
   origin: QuestOrigin;
-  assignee: QuestAssignee;
   difficulty: EntityReference; // QuestDifficulty
   stage: EntityReference; // Stage
   root: QuestNode;

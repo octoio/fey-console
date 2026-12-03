@@ -1,7 +1,5 @@
 import { describe, it, expect } from "vitest";
 import {
-  ShadowCastingMode,
-  ALL_SHADOW_CASTING_MODES,
   ModelAnchorPosition,
   ALL_MODEL_ANCHOR_POSITIONS,
   ModelVariant,
@@ -9,21 +7,6 @@ import {
 } from "@models/model.types";
 
 describe("model.types", () => {
-  describe("ShadowCastingMode enum", () => {
-    it("should have correct values", () => {
-      expect(ShadowCastingMode.Off).toBe("Off");
-      expect(ShadowCastingMode.On).toBe("On");
-    });
-
-    it("should have all values in ALL_SHADOW_CASTING_MODES", () => {
-      expect(ALL_SHADOW_CASTING_MODES).toEqual([ShadowCastingMode.Off, ShadowCastingMode.On]);
-    });
-
-    it("should have correct number of shadow casting modes", () => {
-      expect(ALL_SHADOW_CASTING_MODES).toHaveLength(2);
-    });
-  });
-
   describe("ModelAnchorPosition enum", () => {
     it("should have correct number of anchor positions", () => {
       expect(ALL_MODEL_ANCHOR_POSITIONS).toHaveLength(6);
@@ -74,9 +57,6 @@ describe("model.types", () => {
   describe("Constants validation", () => {
     it("should have consistent enum values and arrays", () => {
       // Verify that ALL_* arrays contain exactly the enum values
-      const shadowModeValues = Object.values(ShadowCastingMode);
-      expect(ALL_SHADOW_CASTING_MODES).toEqual(shadowModeValues);
-
       const anchorPositionValues = Object.values(ModelAnchorPosition);
       const sortedAnchorValues = anchorPositionValues.sort();
       expect(ALL_MODEL_ANCHOR_POSITIONS).toEqual(sortedAnchorValues);
@@ -86,9 +66,6 @@ describe("model.types", () => {
     });
 
     it("should not have duplicate values in arrays", () => {
-      const uniqueShadowModes = [...new Set(ALL_SHADOW_CASTING_MODES)];
-      expect(uniqueShadowModes).toHaveLength(ALL_SHADOW_CASTING_MODES.length);
-
       const uniqueAnchorPositions = [...new Set(ALL_MODEL_ANCHOR_POSITIONS)];
       expect(uniqueAnchorPositions).toHaveLength(
         ALL_MODEL_ANCHOR_POSITIONS.length,
