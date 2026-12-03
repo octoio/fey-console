@@ -25,7 +25,7 @@ export const QuestForm: React.FC<QuestFormProps> = ({ entity, onChange }) => {
     const update = (node: QuestNode): QuestNode => {
       if (node.type === "Objective" && node.id === nodeId) return { ...node, condition };
       if (node.type === "Sequence" || node.type === "Parallel") return { ...node, children: node.children.map(update) };
-      if (node.type === "Timer" || node.type === "Protect") return { ...node, child: update(node.child) };
+      if (node.type === "Protect") return { ...node, child: update(node.child) };
       return node;
     };
     set({ root: update(entity.root) });
