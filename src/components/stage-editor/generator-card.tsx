@@ -173,7 +173,6 @@ export const GeneratorCard: React.FC<GeneratorCardProps> = ({
         <Space wrap>
           <Field label="Party size" value={spec.party_size} min={1} onChange={(party_size) => set({ party_size })} />
           <Field label="Corridor width" value={spec.corridor_width} min={1} step={0.5} onChange={(corridor_width) => set({ corridor_width })} />
-          <Field label="Wall torch spacing" value={spec.wall_torch_spacing} min={1} step={1} onChange={(wall_torch_spacing) => set({ wall_torch_spacing })} />
           <Field label="Max attempts" value={spec.max_attempts} min={1} onChange={(max_attempts) => set({ max_attempts })} />
           <Field label="Candidates" value={spec.candidates} min={1} onChange={(candidates) => set({ candidates })} />
         </Space>

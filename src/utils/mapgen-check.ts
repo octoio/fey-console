@@ -138,8 +138,6 @@ const dataProblems = ({ spec, out }: Ctx) => {
   if (spec.version < 1) out.push("version must be at least 1");
   if (spec.requirements.length < 1) out.push("at least one requirement");
   if ((spec.corridor_width ?? 1) < 1) out.push("corridor width must be at least 1");
-  if (spec.wall_torch_spacing !== undefined && spec.wall_torch_spacing < 1)
-    out.push("wall torch spacing must be at least 1");
   if ((spec.max_attempts ?? 1) < 1) out.push("max attempts must be at least 1");
   if ((spec.candidates ?? 1) < 1) out.push("candidates must be at least 1");
   if ((spec.party_size ?? 1) < 0) out.push("party size must be at least 1");

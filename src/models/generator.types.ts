@@ -173,7 +173,6 @@ export interface GeneratorSpec {
   pinned?: PinnedPrefab[];
   party_size?: number;
   corridor_width?: number;
-  wall_torch_spacing?: number;
   fill: RoomRole;
   max_attempts?: number;
   candidates?: number;
