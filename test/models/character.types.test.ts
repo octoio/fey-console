@@ -48,7 +48,7 @@ describe("character.types body_radius", () => {
     expect(absent.body_radius).toBeUndefined();
   });
 
-  it.skipIf(!hasShippedData)(shippedTitle("is at least 0.1 where the game data states it, including the barn doors, sheep, hen, Plague Rat and Spider Nest"), () => {
+  it.skipIf(!hasShippedData)(shippedTitle("is at least 0.1 where the game data states it, including the barn doors, the farm and forest animals, Plague Rat and Spider Nest"), () => {
     const dir = join(SHIPPED_JSON_DIR!, "character");
     const stated: Record<string, number> = {};
     for (const file of readdirSync(dir).filter((f) => f.endsWith(".character.json"))) {
@@ -60,8 +60,13 @@ describe("character.types body_radius", () => {
     }
     expect(stated).toEqual({
       BarnDoors: 2,
+      Deer: 0.6,
+      Goat: 0.45,
       Hen: 0.3,
+      Pig: 0.45,
       PlagueRat: 0.6,
+      Rabbit: 0.25,
+      Rooster: 0.25,
       Sheep: 0.5,
       SpiderNest: 0.3,
       VillageCat: 0.25,

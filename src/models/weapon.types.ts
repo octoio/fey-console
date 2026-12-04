@@ -13,7 +13,6 @@ export enum WeaponCategory {
   OneHandSword = "OneHandSword",
   TwoHandSword = "TwoHandSword",
   Dagger = "Dagger",
-  Fist = "Fist",
   Bow = "Bow",
   Staff = "Staff",
   Wand = "Wand",

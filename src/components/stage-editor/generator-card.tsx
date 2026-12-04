@@ -176,6 +176,13 @@ export const GeneratorCard: React.FC<GeneratorCardProps> = ({
           <Field label="Corridor body class (optional)" value={spec.corridor_body_class} min={0.1} step={0.05} onChange={(corridor_body_class) => set({ corridor_body_class })} />
           <Field label="Max attempts" value={spec.max_attempts} min={1} onChange={(max_attempts) => set({ max_attempts })} />
           <Field label="Candidates" value={spec.candidates} min={1} onChange={(candidates) => set({ candidates })} />
+          <Field
+            label="Wild open toward camera"
+            value={spec.wildlife?.open_clearance}
+            min={0.5}
+            step={0.5}
+            onChange={(v) => set({ wildlife: v === undefined ? undefined : { open_clearance: v } })}
+          />
         </Space>
 
         <Space wrap>
