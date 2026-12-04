@@ -52,6 +52,7 @@ export enum SkillActionNodeType {
   Move = "Move",
   Requirement = "Requirement",
   Interrupt = "Interrupt",
+  Cleanse = "Cleanse",
   CallDrain = "CallDrain",
 }
 
@@ -163,6 +164,17 @@ export type SkillActionInterruptNode = SkillActionNode & {
   target_mechanic: EffectTargetMechanicInternal;
   target: EffectTarget;
   on_interrupt?: StatusEffect;
+};
+
+/**
+ * Removes every harmful status from each character the mechanic and team pick: a status the world
+ * put on, or a character hostile to the bearer, control and damage over time alike. What the bearer
+ * or its allies put on stays. Aimed at allies or the caster only (fey-data refuses an enemy target).
+ */
+export type SkillActionCleanseNode = SkillActionNode & {
+  type: SkillActionNodeType.Cleanse;
+  target_mechanic: EffectTargetMechanicInternal;
+  target: EffectTarget;
 };
 
 /**
