@@ -351,6 +351,23 @@ describe("useSkillStore", () => {
       expect(newNode?.data).not.toHaveProperty("on_interrupt");
     });
 
+    it("should add a cleanse node aimed at the selected ally", () => {
+      const { result } = renderHook(() => useSkillStore());
+
+      act(() => {
+        result.current.addNode(SkillActionNodeType.Cleanse, null);
+      });
+
+      const newNode = result.current.nodes.find(
+        (n) => n.type === SkillActionNodeType.Cleanse,
+      );
+      expect(newNode).toBeDefined();
+      expect(newNode?.data.target_mechanic).toEqual({
+        type: EffectTargetMechanicType.Selected,
+      });
+      expect(newNode?.data.target).toBe(EffectTarget.Ally);
+    });
+
     it("should add node with parent and create edge", () => {
       const { result } = renderHook(() => useSkillStore());
       const initialNodeCount = result.current.nodes.length;
