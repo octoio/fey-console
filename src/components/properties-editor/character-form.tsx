@@ -11,6 +11,8 @@ import {
   Skittish,
 } from "@models/character.types";
 import { EntityType } from "@models/common.types";
+import { useSkillStore } from "@store/skill.store";
+import { characterFreeSkillProblems } from "@utils/free-skill-check";
 import { FlagField, NumberField, SelectField, TextField, withField } from "./fields";
 
 const { Text } = Typography;
@@ -38,6 +40,7 @@ interface CharacterFormProps {
 export const CharacterForm: React.FC<CharacterFormProps> = ({ entity, onChange }) => {
   const set = (patch: Partial<Character>) => onChange(withField(entity, patch));
   const problem = autoAttackProblem(entity);
+  const freeSkills = characterFreeSkillProblems(entity, useSkillStore((state) => state.manaFacts));
   return (
     <Space direction="vertical" style={{ width: "100%" }}>
       <Space wrap>
@@ -107,6 +110,9 @@ export const CharacterForm: React.FC<CharacterFormProps> = ({ entity, onChange }
           onChange={(auto_attack) => set({ auto_attack: auto_attack.key ? auto_attack : undefined })}
         />
         {problem && <Alert type="error" showIcon message={problem} />}
+        {freeSkills.map((message) => (
+          <Alert key={message} type="error" showIcon message={message} />
+        ))}
       </Space>
       {entity.skittish && (
         <Space wrap>

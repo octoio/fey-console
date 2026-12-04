@@ -15,6 +15,7 @@ import {
   getDefaultEntityReferences,
   EntityReferences,
 } from "@models/common.types";
+import { useSkillStore } from "@store/skill.store";
 import { scanFolderForEntities, FileInfo } from "@utils/entity-scanner";
 
 // Lazy load the heavy SkillEditor component
@@ -81,6 +82,7 @@ const AppContent: React.FC = () => {
       setLoading(true);
       const result = await scanFolderForEntities(folderPath, dirHandle);
       setEntityReferences(result.entities);
+      useSkillStore.getState().setManaFacts(result.manaFacts);
       setFiles(result.files);
       setLoading(false);
 
