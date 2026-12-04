@@ -55,6 +55,11 @@ vi.mock("@components/common/styled-components", () => ({
 
 // Mock antd components
 vi.mock("antd", () => ({
+  Input: {
+    TextArea: (props: React.ComponentProps<"textarea">) => (
+      <textarea {...props} />
+    ),
+  },
   Checkbox: ({
     checked,
     onChange,
@@ -121,37 +126,6 @@ vi.mock("@components/node-common", () => ({
   NodeInteractive: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="node-interactive">{children}</div>
   ),
-  NodeEntityReferences: ({
-    entityType,
-    title,
-    values,
-    onChange,
-  }: {
-    entityType: string;
-    title: string;
-    values: Array<{ key: string; name: string }>;
-    onChange: (newValues: Array<{ key: string; name: string }>) => void;
-  }) => (
-    <div data-testid="node-entity-references" data-entity-type={entityType}>
-      <label htmlFor="animations-select">{title}</label>
-      <select
-        id="animations-select"
-        value={values.length > 0 ? values[0].key : ""}
-        onChange={(e) => {
-          const newValue = e.target.value
-            ? [{ key: e.target.value, name: `${e.target.value} Name` }]
-            : [];
-          onChange(newValue);
-        }}
-        data-testid="animations-selector"
-      >
-        <option value="">Select...</option>
-        <option value="anim1">Animation 1</option>
-        <option value="anim2">Animation 2</option>
-        <option value="walk">Walk Animation</option>
-      </select>
-    </div>
-  ),
 }));
 
 const createNodeProps = (id: string, data: Record<string, unknown>) => ({
@@ -188,24 +162,28 @@ describe("AnimationNode Tests", () => {
       expect(screen.getByTestId("animation-node")).toBeInTheDocument();
       expect(screen.getByTestId("show-progress-checkbox")).toBeInTheDocument();
       expect(screen.getByTestId("duration-input")).toBeInTheDocument();
-      expect(screen.getByTestId("node-entity-references")).toBeInTheDocument();
+      expect(
+        screen.getByRole("textbox", { name: "Animation clip keys" }),
+      ).toBeInTheDocument();
     });
 
     it("should render with existing animation data", () => {
       const props = createNodeProps("test-animation-node-1", {
         show_progress: true,
         duration: 2.5,
-        animations: [{ key: "anim1", name: "Animation 1" }],
+        animations: ["anim1", "anim2"],
       });
       render(<AnimationNode {...props} />);
 
       const checkbox = screen.getByTestId("show-progress-checkbox");
       const durationInput = screen.getByTestId("duration-input");
-      const animationsSelector = screen.getByTestId("animations-selector");
+      const animationsSelector = screen.getByRole("textbox", {
+        name: "Animation clip keys",
+      });
 
       expect(checkbox).toBeChecked();
       expect(durationInput).toHaveValue(2.5);
-      expect(animationsSelector).toHaveValue("anim1");
+      expect(animationsSelector).toHaveValue("anim1\nanim2");
     });
 
     it("should render with empty animation data", () => {
@@ -214,7 +192,9 @@ describe("AnimationNode Tests", () => {
 
       const checkbox = screen.getByTestId("show-progress-checkbox");
       const durationInput = screen.getByTestId("duration-input");
-      const animationsSelector = screen.getByTestId("animations-selector");
+      const animationsSelector = screen.getByRole("textbox", {
+        name: "Animation clip keys",
+      });
 
       expect(checkbox).not.toBeChecked();
       expect(durationInput).toHaveValue(null);
@@ -293,46 +273,54 @@ describe("AnimationNode Tests", () => {
     });
   });
 
-  describe("Animation Selection", () => {
-    it("should handle animation selection", async () => {
-      const user = userEvent.setup();
+  describe("Animation clip keys", () => {
+    it("saves keys in order and skips blank lines", () => {
       const props = createNodeProps("test-animation-node-1", {
         animations: [],
       });
       render(<AnimationNode {...props} />);
 
-      const animationsSelector = screen.getByTestId("animations-selector");
-      await user.selectOptions(animationsSelector, "anim1");
+      const animationsSelector = screen.getByRole("textbox", {
+        name: "Animation clip keys",
+      });
+      fireEvent.change(animationsSelector, {
+        target: { value: "walk\n\nanim1\nwalk" },
+      });
+      fireEvent.blur(animationsSelector);
 
       expect(mockUpdateNodeData).toHaveBeenCalledWith({
-        animations: [{ key: "anim1", name: "anim1 Name" }],
+        animations: ["walk", "anim1", "walk"],
       });
     });
 
-    it("should handle changing animation selection", async () => {
-      const user = userEvent.setup();
+    it("replaces the existing keys", () => {
       const props = createNodeProps("test-animation-node-1", {
-        animations: [{ key: "anim1", name: "Animation 1" }],
+        animations: ["anim1"],
       });
       render(<AnimationNode {...props} />);
 
-      const animationsSelector = screen.getByTestId("animations-selector");
-      await user.selectOptions(animationsSelector, "anim2");
+      const animationsSelector = screen.getByRole("textbox", {
+        name: "Animation clip keys",
+      });
+      fireEvent.change(animationsSelector, { target: { value: "anim2" } });
+      fireEvent.blur(animationsSelector);
 
       expect(mockUpdateNodeData).toHaveBeenCalledWith({
-        animations: [{ key: "anim2", name: "anim2 Name" }],
+        animations: ["anim2"],
       });
     });
 
-    it("should handle clearing animation selection", async () => {
-      const user = userEvent.setup();
+    it("clears the keys", () => {
       const props = createNodeProps("test-animation-node-1", {
-        animations: [{ key: "anim1", name: "Animation 1" }],
+        animations: ["anim1", "anim2"],
       });
       render(<AnimationNode {...props} />);
 
-      const animationsSelector = screen.getByTestId("animations-selector");
-      await user.selectOptions(animationsSelector, "");
+      const animationsSelector = screen.getByRole("textbox", {
+        name: "Animation clip keys",
+      });
+      fireEvent.change(animationsSelector, { target: { value: "" } });
+      fireEvent.blur(animationsSelector);
 
       expect(mockUpdateNodeData).toHaveBeenCalledWith({ animations: [] });
     });
@@ -345,7 +333,9 @@ describe("AnimationNode Tests", () => {
       });
       render(<AnimationNode {...props} />);
 
-      const selector = screen.getByTestId("animations-selector");
+      const selector = screen.getByRole("textbox", {
+        name: "Animation clip keys",
+      });
       expect(selector).toHaveValue("");
     });
 
@@ -392,7 +382,9 @@ describe("AnimationNode Tests", () => {
 
       const checkbox = screen.getByTestId("show-progress-checkbox");
       const durationInput = screen.getByTestId("duration-input");
-      const animationsSelector = screen.getByTestId("animations-selector");
+      const animationsSelector = screen.getByRole("textbox", {
+        name: "Animation clip keys",
+      });
 
       // Clear mock calls to start fresh
       mockUpdateNodeData.mockClear();
@@ -400,13 +392,14 @@ describe("AnimationNode Tests", () => {
       // Make multiple changes
       await user.click(checkbox);
       fireEvent.change(durationInput, { target: { value: "2.5" } });
-      await user.selectOptions(animationsSelector, "anim2");
+      fireEvent.change(animationsSelector, { target: { value: "anim2" } });
+      fireEvent.blur(animationsSelector);
 
       // Verify all specific updates were called
       expect(mockUpdateNodeData).toHaveBeenCalledWith({ show_progress: true });
       expect(mockUpdateNodeData).toHaveBeenCalledWith({ duration: 2.5 });
       expect(mockUpdateNodeData).toHaveBeenCalledWith({
-        animations: [{ key: "anim2", name: "anim2 Name" }],
+        animations: ["anim2"],
       });
       // Check that we got all expected calls
       expect(mockUpdateNodeData.mock.calls.length).toBe(3);
@@ -416,7 +409,7 @@ describe("AnimationNode Tests", () => {
       const props1 = createNodeProps("animation-node-1", {
         show_progress: true,
         duration: 1.5,
-        animations: [{ key: "anim1", name: "Animation 1" }],
+        animations: ["anim1", "anim2"],
       });
       const props2 = createNodeProps("animation-node-2", {
         show_progress: false,

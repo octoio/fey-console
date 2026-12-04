@@ -82,7 +82,7 @@ export type SkillActionAnimationNode = SkillActionNode & {
   type: SkillActionNodeType.Animation;
   show_progress: boolean;
   duration: number;
-  animations: EntityReference[];
+  animations: string[];
 };
 
 export type SkillActionSoundNode = SkillActionNode & {
