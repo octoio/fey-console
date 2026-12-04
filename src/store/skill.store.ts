@@ -544,6 +544,12 @@ export const useSkillStore = create<SkillEditorState>()(
             };
             newNode.data.target = EffectTarget.Enemy;
             break;
+          case SkillActionNodeType.Cleanse:
+            newNode.data.target_mechanic = {
+              type: EffectTargetMechanicType.Selected,
+            };
+            newNode.data.target = EffectTarget.Ally;
+            break;
           case SkillActionNodeType.Requirement:
             newNode.data.requirements = {
               operator: RequirementOperator.All,
