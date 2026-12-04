@@ -50,7 +50,6 @@ export enum EntityType {
   Equipment = "Equipment",
   Image = "Image",
   Status = "Status",
-  Cursor = "Cursor",
   Stat = "Stat",
   Quality = "Quality",
   AudioClip = "AudioClip",
