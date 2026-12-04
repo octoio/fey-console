@@ -268,6 +268,23 @@ describe("CharacterForm skittish", { timeout: 30000 }, () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "skittish" }));
     expect("skittish" in saved(onChange)).toBe(false);
   });
+
+  it("ticks wild beside the other skittish fields and unticking drops the key (fey-rs #11)", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <CharacterForm entity={character({ skittish: { alarm_radius: 10, stroll_pace: 0.25 } })} onChange={onChange} />,
+    );
+    fireEvent.click(screen.getByRole("checkbox", { name: "wild" }));
+    expect(saved(onChange).skittish).toEqual({ alarm_radius: 10, stroll_pace: 0.25, wild: true });
+    rerender(
+      <CharacterForm
+        entity={character({ skittish: { alarm_radius: 10, stroll_pace: 0.25, wild: true } })}
+        onChange={onChange}
+      />,
+    );
+    fireEvent.click(screen.getByRole("checkbox", { name: "wild" }));
+    expect("wild" in saved(onChange).skittish!).toBe(false);
+  });
 });
 
 describe("CharacterForm auto attack", { timeout: 30000 }, () => {
