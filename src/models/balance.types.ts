@@ -1,4 +1,8 @@
+import { Faction } from "./character.types";
 import { Metadata } from "./common.types";
+
+export type FactionRelationKind = "Hostile" | "Friendly";
+export interface FactionRelation { a: Faction; b: Faction; relation: FactionRelationKind }
 
 /**
  * The global balance knobs: one entity, key Global. Every multiplier scales a whole quantity of one
@@ -8,6 +12,7 @@ import { Metadata } from "./common.types";
  */
 export interface Balance {
   metadata: Metadata;
+  faction_relations: FactionRelation[];
   party_health: number;
   party_damage: number;
   party_mana: number;
