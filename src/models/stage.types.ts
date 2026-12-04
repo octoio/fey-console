@@ -28,6 +28,7 @@ export enum StageTheme {
   Crypt = "Crypt",
   Swamp = "Swamp",
   Sewer = "Sewer",
+  Maze = "Maze",
 }
 
 export const ALL_STAGE_THEMES: StageTheme[] = Object.values(StageTheme);
