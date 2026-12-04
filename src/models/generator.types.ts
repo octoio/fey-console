@@ -159,6 +159,17 @@ export interface WildlifeRules {
   open_clearance: number; // > 0
 }
 
+// A Crypt laid out as a maze (#541): a square grid of corridor-wide passages, chambers of chamber x chamber cells.
+export interface MazeRules {
+  cells: number; // odd, at least 2 x chamber + 5: the grid is cells x cells
+  chamber: number; // odd, at least 3: a chamber's side in cells
+  loops: number; // 0..0.5: the share of the closed walls between nearby rooms that open again
+  loop_span: number; // at least 2: a loop opens only between rooms at most this many tree steps apart
+}
+
+// TheMaze's rules: the default when a maze is added
+export const createDefaultMazeRules = (): MazeRules => ({ cells: 17, chamber: 3, loops: 0.15, loop_span: 10 });
+
 export const createDefaultGroundEffect = (): GroundEffect => ({
   status: { id: "", key: "", owner: "Octoio", type: EntityType.Status, version: 1 },
   who: GroundEffectWho.Walkers,
@@ -189,6 +200,7 @@ export interface GeneratorSpec {
   sewer?: WaterRules; // turns a Crypt into a sewer
   water?: WaterRules; // the water of a Forest or a Swamp
   wildlife?: WildlifeRules; // a Forest only
+  maze?: MazeRules; // turns a Crypt into a maze (no sewer, no gates)
 }
 
 export interface AnchorBinding {

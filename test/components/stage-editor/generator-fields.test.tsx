@@ -85,6 +85,23 @@ describe("GeneratorCard field levels", { timeout: 30000 }, () => {
     expect(onChange.mock.calls.at(-1)?.[0].wildlife).toBeUndefined();
   });
 
+  it("adds a maze with TheMaze's rules, edits its numbers and removes the record", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<GeneratorCard spec={inline} prefabKind={() => undefined} onChange={onChange} onRemove={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add maze" }));
+    const maze = onChange.mock.calls.at(-1)?.[0].maze;
+    expect(maze).toEqual({ cells: 17, chamber: 3, loops: 0.15, loop_span: 10 });
+    rerender(<GeneratorCard spec={{ ...inline, maze }} prefabKind={() => undefined} onChange={onChange} onRemove={vi.fn()} />);
+    expect(value("Maze cells")).toBe("17");
+    expect(value("Maze loops")).toBe("0.15");
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Maze cells" }), { target: { value: "21" } });
+    expect(onChange.mock.calls.at(-1)?.[0].maze).toEqual({ ...maze, cells: 21 });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Maze loop span" }), { target: { value: "6" } });
+    expect(onChange.mock.calls.at(-1)?.[0].maze).toEqual({ ...maze, loop_span: 6 });
+    fireEvent.click(screen.getByRole("button", { name: "Remove maze" }));
+    expect(onChange.mock.calls.at(-1)?.[0].maze).toBeUndefined();
+  });
+
   it.skipIf(!shipped)(shippedTitle("shows the shipped crypt Ambush min_spacing 2"), () => {
     render(<GeneratorCard spec={shipped!} prefabKind={() => undefined} onChange={vi.fn()} onRemove={vi.fn()} />);
     const i = shipped!.requirements.findIndex((r) => r.role === "Ambush");
