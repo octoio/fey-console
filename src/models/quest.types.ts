@@ -302,7 +302,7 @@ export interface QuestProtectNode extends QuestNodeBase {
   type: "Protect";
   title: string; // min 1
   character: EntityReference; // Character
-  fallen: string;
+  fallen: string; // min 1
   at_least?: number;
   gold_each?: number;
   child: QuestNode;
