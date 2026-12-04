@@ -199,12 +199,16 @@ export interface QuestActionStartEscalation {
 // monsters at the party and rests `gap` seconds. A drain has `batches` batches, then it is spent.
 // `cap` counts every living monster of the `spawn` kind on the stage: a resting drain does not wake
 // while that many live; a call ignores it. The drains of `call_anchor` (another template) wake for
-// no passing player, only for a CallDrain skill node, which opens them first.
+// no passing player, only for a CallDrain skill node, which opens them first. `flanker`: at every
+// pour of a drain a player woke that brought a monster, one of it surfaces in the water behind the
+// party (the pouring drain is the front); it does not count against `cap`, and a call's pour
+// brings none.
 export interface QuestActionStartDrains {
   type: "StartDrains";
   anchor: EntityReference; // Anchor
   call_anchor?: EntityReference; // Anchor
   spawn: EntityReference; // Character
+  flanker?: EntityReference; // Character
   batch: IntRange; // 1..100
   batches: IntRange; // 1..100
   gap: number; // min 1
