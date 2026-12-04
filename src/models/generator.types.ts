@@ -165,10 +165,17 @@ export interface MazeRules {
   chamber: number; // odd, at least 3: a chamber's side in cells
   loops: number; // 0..0.5: the share of the closed walls between nearby rooms that open again
   loop_span: number; // at least 2: a loop opens only between rooms at most this many tree steps apart
+  dead_ends: IntRange; // min <= max: passage cells with one opening the finished maze holds
 }
 
 // TheMaze's rules: the default when a maze is added
-export const createDefaultMazeRules = (): MazeRules => ({ cells: 17, chamber: 3, loops: 0.15, loop_span: 10 });
+export const createDefaultMazeRules = (): MazeRules => ({
+  cells: 17,
+  chamber: 3,
+  loops: 0.15,
+  loop_span: 10,
+  dead_ends: { min: 15, max: 25 },
+});
 
 export const createDefaultGroundEffect = (): GroundEffect => ({
   status: { id: "", key: "", owner: "Octoio", type: EntityType.Status, version: 1 },

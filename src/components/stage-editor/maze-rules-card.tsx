@@ -9,7 +9,9 @@ interface MazeRulesCardProps {
   onChange: (rules: MazeRules | undefined) => void; // undefined: the record is gone
 }
 
-const FIELDS: { key: keyof MazeRules; label: string; min: number; max?: number; step: number }[] = [
+type MazeNumberKey = Exclude<keyof MazeRules, "dead_ends">;
+
+const FIELDS: { key: MazeNumberKey; label: string; min: number; max?: number; step: number }[] = [
   { key: "cells", label: "Maze cells", min: 11, step: 2 },
   { key: "chamber", label: "Maze chamber", min: 3, step: 2 },
   { key: "loops", label: "Maze loops", min: 0, max: 0.5, step: 0.05 },
@@ -47,6 +49,19 @@ export const MazeRulesCard: React.FC<MazeRulesCardProps> = ({ rules, onChange })
             aria-label={f.label}
             value={rules[f.key]}
             onChange={(v) => onChange({ ...rules, [f.key]: v ?? f.min })}
+          />
+        ))}
+        {(["min", "max"] as const).map((end) => (
+          <InputNumber
+            key={`dead_ends.${end}`}
+            size="small"
+            style={{ width: 150 }}
+            min={0}
+            step={1}
+            prefix={<Text type="secondary">{`dead ends ${end}`}</Text>}
+            aria-label={`Maze dead ends ${end}`}
+            value={rules.dead_ends[end]}
+            onChange={(v) => onChange({ ...rules, dead_ends: { ...rules.dead_ends, [end]: v ?? 0 } })}
           />
         ))}
       </Space>
