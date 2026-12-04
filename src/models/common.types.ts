@@ -51,7 +51,6 @@ export enum EntityType {
   Sound = "Sound",
   DropTable = "DropTable",
   Character = "Character",
-  AnimationSource = "AnimationSource",
   Projectile = "Projectile",
   Quest = "Quest",
   QuestDifficulty = "QuestDifficulty",
