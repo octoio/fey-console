@@ -144,4 +144,5 @@ export type Status = {
   vfx?: StatusVfx;
   /** true: the status stays on a character that dies and is revived. Only a StatChange status. */
   keeps_through_death?: boolean;
+  cannot_be_cleansed?: boolean;
 };
