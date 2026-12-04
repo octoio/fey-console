@@ -9,11 +9,9 @@ export enum AnimationCue {
   AttackUnarmed = "AttackUnarmed",
   AttackStab = "AttackStab",
   AttackSlash = "AttackSlash",
-  AttackThrust = "AttackThrust",
   AttackCrush = "AttackCrush",
   AttackWand = "AttackWand",
   AttackShield = "AttackShield",
-  AttackDual = "AttackDual",
   AttackTwoHandSlash = "AttackTwoHandSlash",
   AttackTwoHandChop = "AttackTwoHandChop",
   AttackTwoHandThrust = "AttackTwoHandThrust",
@@ -23,7 +21,6 @@ export enum AnimationCue {
   CastSummon = "CastSummon",
   CastAttack = "CastAttack",
   CastChannel = "CastChannel",
-  HitBlocked = "HitBlocked",
 }
 
 export const ALL_ANIMATION_CUES: AnimationCue[] = Object.values(AnimationCue);
