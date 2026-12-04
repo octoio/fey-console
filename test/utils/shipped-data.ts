@@ -1,24 +1,32 @@
 import { existsSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 
-// Where the tests find sibling checkouts (the game data in fey-rs, the schemas in fey-data). Tried in
-// order: an env variable, the sibling next to this checkout, then the one a level further up (this
-// checkout is a branch worktree `<workspace>/<branch>/fey-console` and the siblings sit in `<workspace>`).
+// Where the tests find sibling checkouts (the game data in fey-rs, the schemas in fey-data), the
+// rule of #536. Tried in order: an env variable, then the sibling of this checkout, which is the
+// first of `../<repo>` (the classic layout), `../../<repo>/<this checkout's folder name>` (the
+// worktree of the same name) and `../../../<repo>` (the main checkout) that exists.
 // The repo is public and may be cloned alone, so nothing found means the dependent tests skip, but the
 // skip says where it looked.
-const root = resolve(__dirname, "../..");
+const checkoutRoot = resolve(__dirname, "../..");
 
-const locate = (envVar: string | undefined, rel: string) => {
-  const candidates = [envVar, join(root, "..", rel), join(root, "../..", rel)].filter(
-    (p): p is string => !!p,
-  );
-  return { found: candidates.find(existsSync), candidates };
+export const siblingCandidates = (root: string, repo: string, rest: string): string[] => [
+  join(root, "..", repo, rest),
+  join(root, "../..", repo, basename(root), rest),
+  join(root, "../../..", repo, rest),
+];
+
+const locate = (envPath: string | undefined, candidates: string[]) => {
+  const tried = [envPath, ...candidates].filter((p): p is string => !!p);
+  return { found: tried.find(existsSync), candidates: tried };
 };
 
-const json = locate(process.env.FEY_JSON_DIR, "fey-rs/data/json");
+const json = locate(
+  process.env.FEY_JSON_DIR,
+  siblingCandidates(checkoutRoot, "fey-rs", "data/json"),
+);
 const generatorAtd = locate(
   process.env.FEY_DATA_DIR && join(process.env.FEY_DATA_DIR, "lib/data/generator.atd"),
-  "fey-data/lib/data/generator.atd",
+  siblingCandidates(checkoutRoot, "fey-data", "lib/data/generator.atd"),
 );
 
 export const SHIPPED_JSON_DIR: string | undefined = json.found;
