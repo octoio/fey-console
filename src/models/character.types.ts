@@ -27,6 +27,7 @@ export enum Faction {
   Slimes = "Slimes",
   Crypt = "Crypt",
   Neutral = "Neutral",
+  Bandits = "Bandits",
   Folk = "Folk",
 }
 
