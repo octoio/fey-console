@@ -1,4 +1,4 @@
-import { Button, Card, Empty, Input, Select, Space, Tag, Typography } from "antd";
+import { Button, Card, Empty, Select, Space, Tag, Typography } from "antd";
 import React from "react";
 import { dropUndefined } from "@models/generator.types";
 import {
@@ -45,14 +45,6 @@ const GroundZoneCard: React.FC<GroundZoneCardProps> = ({
     >
       <Space direction="vertical" style={{ width: "100%" }}>
         <Space wrap>
-          <Input
-            size="small"
-            style={{ width: 180 }}
-            prefix={<Text type="secondary">id</Text>}
-            value={zone.id ?? ""}
-            aria-label={`${label} id`}
-            onChange={(event) => set({ id: event.target.value || undefined })}
-          />
           <Select
             size="small"
             style={{ width: 120 }}

@@ -1,30 +1,17 @@
 import { EntityReference, Transform } from "./common.types";
 
 /**
- * Defines shadow casting modes for 3D models
- */
-export enum ShadowCastingMode {
-  Off = "Off",
-  On = "On",
-}
-
-export const ALL_SHADOW_CASTING_MODES: ShadowCastingMode[] =
-  Object.values(ShadowCastingMode);
-
-/**
  * Represents a 3D model with its properties
  */
 export type Model = {
   path: string;
   transform: Transform;
-  shadow_casting_mode: ShadowCastingMode;
 };
 
 /**
  * Defines possible attachment points on a model
  */
 export enum ModelAnchorPosition {
-  None = "None",
   BackAnchor = "BackAnchor",
   MainHandAnchor = "MainHandAnchor",
   OffHandAnchor = "OffHandAnchor",

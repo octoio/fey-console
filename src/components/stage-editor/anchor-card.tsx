@@ -259,8 +259,6 @@ export const AnchorCard: React.FC<AnchorCardProps> = ({
         {anchor.type === AnchorType.Zone && (
           <Space direction="vertical" style={{ width: "100%" }}>
             <Space wrap>
-              <Text strong>detection</Text>
-              <Text>Trigger</Text>
               <Text strong>radius</Text>
               <InputNumber
                 size="small"
@@ -272,14 +270,6 @@ export const AnchorCard: React.FC<AnchorCardProps> = ({
                   updateAnchor({ ...anchor, radius: radius ?? 0.1 })
                 }
               />
-              <Checkbox
-                checked={anchor.show_vfx}
-                onChange={(event) =>
-                  updateAnchor({ ...anchor, show_vfx: event.target.checked })
-                }
-              >
-                show vfx
-              </Checkbox>
             </Space>
             <ColorInput
               label="color"

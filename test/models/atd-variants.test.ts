@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ALL_ACHIEVEMENT_TYPES } from "@models/achievement.types";
 import { ALL_GENERATOR_KINDS } from "@models/generator.types";
-import { ALL_QUEST_ASSIGNEES, ALL_QUEST_DIFFICULTY_TYPES, ALL_QUEST_ORIGINS } from "@models/quest.types";
+import { ALL_QUEST_DIFFICULTY_TYPES, ALL_QUEST_ORIGINS } from "@models/quest.types";
 import { ALL_GATE_OPENINGS, ALL_STAGE_THEMES } from "@models/stage.types";
 import { GENERATOR_ATD, generatorAtdTitle, hasGeneratorAtd } from "@test-utils/shipped-data";
 
@@ -37,10 +37,6 @@ describe.skipIf(!hasGeneratorAtd)("enums offer exactly the ATD variants", () => 
 
   it(generatorAtdTitle("quest_origin"), () => {
     expect([...ALL_QUEST_ORIGINS].sort()).toEqual(variants(atd("quest.atd"), "quest_origin").sort());
-  });
-
-  it(generatorAtdTitle("quest_assignee"), () => {
-    expect([...ALL_QUEST_ASSIGNEES].sort()).toEqual(variants(atd("quest.atd"), "quest_assignee").sort());
   });
 
   it(generatorAtdTitle("quest_difficulty_type"), () => {

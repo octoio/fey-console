@@ -44,7 +44,7 @@ export const ALL_WEAPON_SHEATHE_LOCATIONS: WeaponSheatheLocation[] =
 
 export type Weapon = {
   metadata: Metadata;
-  /** Look layer shown for the weapon (a model hung on a socket); socket absent: the socket of `hand`. */
+  /** Look layer shown for the weapon (a model hung on the weapon class's hand socket). */
   visual?: VisualLayer;
   category: WeaponCategory;
   /** Equip slot the weapon occupies; explicit data, not derived from the category. */

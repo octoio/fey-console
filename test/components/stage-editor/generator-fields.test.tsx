@@ -32,7 +32,6 @@ const inline: GeneratorSpec = {
     branch_len: { min: 1, max: 2 },
   },
   fill: "Combat",
-  seed_policy: "PerRun",
 } as GeneratorSpec;
 
 const shipped = existsSync(stagePath)

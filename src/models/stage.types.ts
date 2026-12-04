@@ -1,4 +1,4 @@
-import { Color, EntityReference, Metadata } from "./common.types";
+import { EntityReference, Metadata } from "./common.types";
 import { GeneratorSpec, GroundEffect } from "./generator.types";
 
 // Obstacle (stage.atd): solid level geometry. The kind is presentation only; the shape decides
@@ -74,7 +74,6 @@ export const ALL_GROUND_KINDS: GroundKind[] = Object.values(GroundKind);
 // A patch of ground: a circle (radius) or an oriented box (half_x, half_z, yaw), like an obstacle.
 // Where zones overlap the last one in the list wins; a point no zone covers is dry.
 export interface GroundZone {
-  id?: string; // unique on the stage; what a gate's drains names
   kind: GroundKind;
   shape: ObstacleShape;
   x: number;
@@ -86,26 +85,18 @@ export interface GroundZone {
   effects?: GroundEffect[]; // what the zone does to the characters in it
 }
 
-// How a gate opens. Interact: a character uses its lever anchor. FromSide: like Interact, only from
-// the side (side_x, side_z) points to. Quest: only a quest action (OpenGate) opens it.
+// How a data-defined gate opens.
 export enum GateOpening {
-  Interact = "Interact",
-  FromSide = "FromSide",
   Quest = "Quest",
 }
 
 export const ALL_GATE_OPENINGS: GateOpening[] = Object.values(GateOpening);
 
-// An obstacle that can leave the level during a stage. It starts closed unless starts_open.
+// An obstacle that can leave the level during a stage when a quest opens it.
 export interface Gate {
   id: string; // unique on the stage; what a quest names
   obstacle: Obstacle;
-  starts_open?: boolean;
   opening: GateOpening;
-  lever?: EntityReference; // Anchor
-  side_x?: number;
-  side_z?: number;
-  drains?: string[]; // ids of the ground zones that are gone once the gate opens
   open_prop?: string; // a pack prop that stands where the obstacle stood once the gate is open
 }
 
@@ -127,14 +118,13 @@ export const createDefaultGroundZone = (): GroundZone => ({
 export const createDefaultGate = (): Gate => ({
   id: "",
   obstacle: createDefaultObstacle(ObstacleShape.Box),
-  opening: GateOpening.Interact,
+  opening: GateOpening.Quest,
 });
 
 // Stage entity (stage.atd): an art scene plus the anchors (gameplay markers) it owns.
 export interface Stage {
   metadata: Metadata;
   scene_name: string;
-  theme_color: Color;
   theme: StageTheme;
   thumbnail_reference?: EntityReference; // Image
   anchors: EntityReference[]; // Anchor
@@ -158,7 +148,6 @@ export type StageEntityDefinition = {
 export const createDefaultStage = (): Stage => ({
   metadata: { title: "", description: "" },
   scene_name: "",
-  theme_color: { r: 1, g: 1, b: 1, a: 1 },
   theme: StageTheme.Forest,
   anchors: [],
 });

@@ -65,12 +65,6 @@ export const ALL_QUEST_ORIGINS: QuestOrigin[] = [
   "Stage",
 ];
 
-export type QuestAssignee = "Team";
-
-export const ALL_QUEST_ASSIGNEES: QuestAssignee[] = [
-  "Team",
-];
-
 // Conditions: single event-driven checks tracked by the server.
 // Conditions are leaves; the node tree combines them.
 export type QuestConditionType =
@@ -280,13 +274,10 @@ export type QuestAction =
 export type QuestNodeType =
   | "Sequence"
   | "Parallel"
-  | "Timer"
   | "Objective"
   | "Action"
   | "Protect"
   | "Wait";
-
-export type QuestTimerTimeoutType = "Fail";
 
 export interface QuestNodeBase {
   type: QuestNodeType;
@@ -302,13 +293,6 @@ export interface QuestSequenceNode extends QuestNodeBase {
 export interface QuestParallelNode extends QuestNodeBase {
   type: "Parallel";
   children: QuestNode[]; // min 1
-}
-
-export interface QuestTimerNode extends QuestNodeBase {
-  type: "Timer";
-  duration: number; // min 0.1
-  child: QuestNode;
-  on_timeout: QuestTimerTimeoutType;
 }
 
 // The party protects `character`: while `child` runs, if no character of that definition lives the
@@ -346,7 +330,6 @@ export interface QuestActionNode extends QuestNodeBase {
 export type QuestNode =
   | QuestSequenceNode
   | QuestParallelNode
-  | QuestTimerNode
   | QuestProtectNode
   | QuestWaitNode
   | QuestObjectiveNode
@@ -355,7 +338,6 @@ export type QuestNode =
 export interface Quest {
   metadata: Metadata;
   origin: QuestOrigin;
-  assignee: QuestAssignee;
   difficulty: EntityReference; // QuestDifficulty
   stage: EntityReference; // Stage
   root: QuestNode;
@@ -382,7 +364,6 @@ export const questNodeChildren = (node: QuestNode): QuestNode[] => {
     case "Sequence":
     case "Parallel":
       return node.children;
-    case "Timer":
     case "Protect":
       return [node.child];
     default:

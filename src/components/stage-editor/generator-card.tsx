@@ -18,7 +18,6 @@ import {
   ALL_PATH_RULES,
   ALL_ROOM_ROLES,
   ALL_ROOM_SIZES,
-  ALL_SEED_POLICIES,
   createDefaultRequirement,
   dropUndefined,
   GeneratorSpec,
@@ -172,7 +171,6 @@ export const GeneratorCard: React.FC<GeneratorCardProps> = ({
           <Text type="secondary">fill role</Text>
         </Space>
         <Space wrap>
-          <Select size="small" style={{ width: 110 }} aria-label="Seed policy" value={spec.seed_policy} options={ALL_SEED_POLICIES.map((k) => ({ value: k, label: k }))} onChange={(seed_policy) => set({ seed_policy })} />
           <Field label="Party size" value={spec.party_size} min={1} onChange={(party_size) => set({ party_size })} />
           <Field label="Corridor width" value={spec.corridor_width} min={1} step={0.5} onChange={(corridor_width) => set({ corridor_width })} />
           <Field label="Max attempts" value={spec.max_attempts} min={1} onChange={(max_attempts) => set({ max_attempts })} />

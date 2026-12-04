@@ -36,36 +36,17 @@ const sampleTree = (): QuestNode => ({
       name: "race",
       children: [
         objective(3),
-        {
-          type: "Timer",
-          id: 4,
-          name: "clock",
-          duration: 30,
-          on_timeout: "Fail",
-          child: objective(5),
-        },
+        objective(4),
       ],
     },
-    action(6),
+    action(5),
   ],
 });
 
 describe("questNodeChildren", () => {
   it("returns children of control nodes", () => {
     const root = sampleTree();
-    expect(questNodeChildren(root).map((node) => node.id)).toEqual([1, 2, 6]);
-  });
-
-  it("returns the single child of a timer node", () => {
-    const timer: QuestNode = {
-      type: "Timer",
-      id: 9,
-      name: "clock",
-      duration: 5,
-      on_timeout: "Fail",
-      child: objective(10),
-    };
-    expect(questNodeChildren(timer).map((node) => node.id)).toEqual([10]);
+    expect(questNodeChildren(root).map((node) => node.id)).toEqual([1, 2, 5]);
   });
 
   it("returns nothing for leaf nodes", () => {
@@ -77,7 +58,7 @@ describe("questNodeChildren", () => {
 describe("questNodesDepthFirst", () => {
   it("visits every node in pre-order", () => {
     expect(questNodesDepthFirst(sampleTree()).map((node) => node.id)).toEqual([
-      0, 1, 2, 3, 4, 5, 6,
+      0, 1, 2, 3, 4, 5,
     ]);
   });
 
@@ -116,7 +97,7 @@ describe("collectDuplicateQuestNodeIds", () => {
 
 describe("nextQuestNodeId", () => {
   it("returns the smallest unused id", () => {
-    expect(nextQuestNodeId(sampleTree())).toBe(7);
+    expect(nextQuestNodeId(sampleTree())).toBe(6);
   });
 
   it("fills gaps in the id sequence", () => {

@@ -1,5 +1,6 @@
-import { Space } from "antd";
+import { Alert, Space, Typography } from "antd";
 import React from "react";
+import { EntityReferenceSelect } from "@components/common/entity-reference-select";
 import {
   ALL_CHARACTER_TYPES,
   ALL_FACTIONS,
@@ -9,10 +10,24 @@ import {
   MonsterRank,
   Skittish,
 } from "@models/character.types";
+import { EntityType } from "@models/common.types";
 import { FlagField, NumberField, SelectField, TextField, withField } from "./fields";
+
+const { Text } = Typography;
 
 /** What ticking "skittish" starts from; the numbers are then edited beside it. */
 const DEFAULT_SKITTISH: Skittish = { alarm_radius: 6, stroll_pace: 0.4 };
+
+/** What fey-data says of the auto attack (auto_attack_error_messages in validate.ml): a structure or an animal
+ * names none, every other character names one. Undefined when the character is valid. */
+const autoAttackProblem = (entity: Character): string | undefined => {
+  const neverAttacks = entity.structure === true || entity.skittish !== undefined;
+  if (neverAttacks && entity.auto_attack)
+    return `A structure or an animal never attacks, so it names no auto attack (it names ${entity.auto_attack.key})`;
+  if (!neverAttacks && !entity.auto_attack)
+    return "Names no auto attack; only a structure or an animal (skittish) goes without one";
+  return undefined;
+};
 
 interface CharacterFormProps {
   entity: Character;
@@ -22,6 +37,7 @@ interface CharacterFormProps {
 // Only the top-level plain fields; every nested structure is saved as read.
 export const CharacterForm: React.FC<CharacterFormProps> = ({ entity, onChange }) => {
   const set = (patch: Partial<Character>) => onChange(withField(entity, patch));
+  const problem = autoAttackProblem(entity);
   return (
     <Space direction="vertical" style={{ width: "100%" }}>
       <Space wrap>
@@ -70,6 +86,7 @@ export const CharacterForm: React.FC<CharacterFormProps> = ({ entity, onChange }
       </Space>
       <Space wrap>
         <FlagField label="hunts healers" value={entity.hunts_healers} onChange={(hunts_healers) => set({ hunts_healers })} />
+        <FlagField label="hit and run" value={entity.hit_and_run} onChange={(hit_and_run) => set({ hit_and_run })} />
         <FlagField label="swims" value={entity.swims} onChange={(swims) => set({ swims })} />
         <FlagField label="lurks" value={entity.lurks} onChange={(lurks) => set({ lurks })} />
         <FlagField label="structure" value={entity.structure} onChange={(structure) => set({ structure })} />
@@ -79,6 +96,17 @@ export const CharacterForm: React.FC<CharacterFormProps> = ({ entity, onChange }
           value={entity.skittish ? true : undefined}
           onChange={(on) => set({ skittish: on && DEFAULT_SKITTISH })}
         />
+      </Space>
+      <Space direction="vertical">
+        <Text strong>auto attack</Text>
+        <EntityReferenceSelect
+          entityType={EntityType.Skill}
+          value={entity.auto_attack?.key}
+          placeholder="none"
+          // Clearing the key leaves no auto attack: the field is removed
+          onChange={(auto_attack) => set({ auto_attack: auto_attack.key ? auto_attack : undefined })}
+        />
+        {problem && <Alert type="error" showIcon message={problem} />}
       </Space>
       {entity.skittish && (
         <Space wrap>

@@ -1,21 +1,31 @@
-import { describe, it, expect, vi } from "vitest";
+import React from "react";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { CharacterForm } from "@components/properties-editor/character-form";
 import { DifficultyForm } from "@components/properties-editor/difficulty-form";
 import { QuestForm } from "@components/properties-editor/quest-form";
 import { StatForm } from "@components/properties-editor/stat-form";
 import { Character, CharacterType } from "@models/character.types";
+import { EntityType, getDefaultEntityReferences } from "@models/common.types";
 import { Quest, QuestDifficulty } from "@models/quest.types";
 import { Stat, StatType } from "@models/stat.types";
+import { useSkillStore } from "@store/skill.store";
 import { fireEvent, render, screen } from "@testing-library/react";
 
 // The reference picker needs the entity store
 vi.mock("@components/common/entity-reference-select", () => ({
-  EntityReferenceSelect: ({ value }: { value?: string }) => <input aria-label="reference key" readOnly value={value ?? ""} />,
+  EntityReferenceSelect: ({ value, onChange }: { value?: string; onChange: (r: { key?: string }) => void }) => (
+    <>
+      <input aria-label="reference key" readOnly value={value ?? ""} />
+      <button aria-label="clear reference" onClick={() => onChange({ key: undefined })} />
+    </>
+  ),
 }));
 
 // What an editor change saves: the JSON text, so a key left undefined counts as absent
 const saved = (onChange: ReturnType<typeof vi.fn>) =>
   JSON.parse(JSON.stringify(onChange.mock.calls.at(-1)?.[0]));
+
+afterEach(() => useSkillStore.getState().setEntityReferences(getDefaultEntityReferences()));
 
 const color = { r: 1, g: 0, b: 0, a: 1 };
 const difficulty = (tier?: QuestDifficulty["tier"]): QuestDifficulty => ({
@@ -72,7 +82,6 @@ const quest = (extra: Partial<Quest> = {}): Quest =>
   ({
     metadata: { title: "Q", description: "" },
     origin: "QuestBoard",
-    assignee: "Team",
     difficulty: { key: "Normal" },
     stage: { key: "Forest" },
     root: { type: "Sequence", id: 0, name: "root", children: [] },
@@ -116,6 +125,79 @@ describe("QuestForm ends_run", { timeout: 30000 }, () => {
   it("keeps the tree structure read-only", () => {
     render(<QuestForm entity={quest()} onChange={vi.fn()} />);
     expect(screen.getByText(/structure stays read-only/)).toBeInTheDocument();
+  });
+
+  it("edits tier adds on a scripted spawn", () => {
+    const onChange = vi.fn();
+    const root = {
+      type: "Action", id: 12, name: "forest pack",
+      action: { type: "Spawn", spawn: {
+        spawn_count: 2,
+        character: { owner: "Octoio", type: "Character", key: "GreenSlime", version: 1, id: "Octoio:Character:GreenSlime:1" },
+        anchor: { owner: "Octoio", type: "Anchor", key: "TheForestSlimeSpawn2", version: 1, id: "Octoio:Anchor:TheForestSlimeSpawn2:1" },
+        target_adventurer_on_spawn: false,
+      } },
+    } as unknown as Quest["root"];
+    render(<QuestForm entity={quest({ root })} onChange={onChange} />);
+    fireEvent.click(screen.getByRole("checkbox", { name: "forest pack" }));
+    expect(saved(onChange).root.action.spawn.tier_adds).toBe(true);
+  });
+
+  it("adds a tier companion and edits its count and health factor", () => {
+    const references = getDefaultEntityReferences();
+    references[EntityType.QuestDifficulty] = [{ owner: "Octoio", type: EntityType.QuestDifficulty, key: "Nightmare", version: 1, id: "Octoio:QuestDifficulty:Nightmare:1" }];
+    references[EntityType.Character] = [{ owner: "Octoio", type: EntityType.Character, key: "BullMireCroc", version: 1, id: "Octoio:Character:BullMireCroc:1" }];
+    useSkillStore.getState().setEntityReferences(references);
+    const onChange = vi.fn();
+    const root = {
+      type: "Action", id: 12, name: "croc",
+      action: { type: "Spawn", spawn: {
+        spawn_count: 1, character: { key: "OldMireCroc" }, anchor: { key: "MireBossSpawn" }, target_adventurer_on_spawn: true,
+      } },
+    } as unknown as Quest["root"];
+    const Form = () => {
+      const [entity, setEntity] = React.useState(quest({ root }));
+      return <QuestForm entity={entity} onChange={(next) => { onChange(next); setEntity(next); }} />;
+    };
+    render(<Form />);
+    fireEvent.click(screen.getByRole("button", { name: "Add tier companion" }));
+    fireEvent.change(screen.getByLabelText("croc companion 1 count"), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText("croc companion 1 health factor"), { target: { value: "0.5" } });
+    expect(saved(onChange).root.action.spawn.tier_companions).toEqual([{ tier: { owner: "Octoio", type: "QuestDifficulty", key: "Nightmare", version: 1, id: "Octoio:QuestDifficulty:Nightmare:1" }, character: { owner: "Octoio", type: "Character", key: "BullMireCroc", version: 1, id: "Octoio:Character:BullMireCroc:1" }, count: 2, health_factor: 0.5 }]);
+  });
+
+  it("removes a tier companion and drops the empty list", () => {
+    const references = getDefaultEntityReferences();
+    references[EntityType.QuestDifficulty] = [{ owner: "Octoio", type: EntityType.QuestDifficulty, key: "Nightmare", version: 1, id: "Octoio:QuestDifficulty:Nightmare:1" }];
+    references[EntityType.Character] = [{ owner: "Octoio", type: EntityType.Character, key: "BullMireCroc", version: 1, id: "Octoio:Character:BullMireCroc:1" }];
+    useSkillStore.getState().setEntityReferences(references);
+    const onChange = vi.fn();
+    const root = {
+      type: "Action", id: 12, name: "croc",
+      action: { type: "Spawn", spawn: {
+        spawn_count: 1, character: { key: "OldMireCroc" }, anchor: { key: "MireBossSpawn" }, target_adventurer_on_spawn: true,
+        tier_companions: [{ tier: { key: "Nightmare" }, character: { key: "BullMireCroc" }, count: 2, health_factor: 0.5 }],
+      } },
+    } as unknown as Quest["root"];
+    render(<QuestForm entity={quest({ root })} onChange={onChange} />);
+    fireEvent.click(screen.getByRole("button", { name: "Remove tier companion" }));
+    expect("tier_companions" in saved(onChange).root.action.spawn).toBe(false);
+  });
+
+  it("does not add an invalid companion when references are unavailable", () => {
+    useSkillStore.getState().setEntityReferences(getDefaultEntityReferences());
+    const onChange = vi.fn();
+    const root = {
+      type: "Action", id: 12, name: "croc",
+      action: { type: "Spawn", spawn: {
+        spawn_count: 1, character: { key: "OldMireCroc" }, anchor: { key: "MireBossSpawn" }, target_adventurer_on_spawn: true,
+      } },
+    } as unknown as Quest["root"];
+    render(<QuestForm entity={quest({ root })} onChange={onChange} />);
+    const add = screen.getByRole("button", { name: "Add tier companion" });
+    expect(add).toBeDisabled();
+    fireEvent.click(add);
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it("edits a RemainingAtMost objective threshold", () => {
@@ -185,6 +267,35 @@ describe("CharacterForm skittish", { timeout: 30000 }, () => {
     expect(saved(onChange).skittish).toEqual({ alarm_radius: 7, stroll_pace: 0.5 });
     fireEvent.click(screen.getByRole("checkbox", { name: "skittish" }));
     expect("skittish" in saved(onChange)).toBe(false);
+  });
+});
+
+describe("CharacterForm auto attack", { timeout: 30000 }, () => {
+  const gore = { owner: "Octoio", type: "Skill", key: "Gore", version: 1, id: "Octoio:Skill:Gore:1" };
+  const skittish = { alarm_radius: 5, stroll_pace: 0.5 };
+
+  it("clearing it removes the key", () => {
+    const onChange = vi.fn();
+    render(<CharacterForm entity={character({ auto_attack: gore, structure: true } as Partial<Character>)} onChange={onChange} />);
+    fireEvent.click(screen.getByLabelText("clear reference"));
+    expect("auto_attack" in saved(onChange)).toBe(false);
+  });
+
+  it("a monster with one and an animal or a structure without one show no message", () => {
+    render(<CharacterForm entity={character({ auto_attack: gore } as Partial<Character>)} onChange={vi.fn()} />);
+    render(<CharacterForm entity={character({ skittish })} onChange={vi.fn()} />);
+    render(<CharacterForm entity={character({ structure: true })} onChange={vi.fn()} />);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("a monster without one is shown the validation message", () => {
+    render(<CharacterForm entity={character()} onChange={vi.fn()} />);
+    expect(screen.getByRole("alert").textContent).toContain("Names no auto attack");
+  });
+
+  it("an animal with one is shown the validation message", () => {
+    render(<CharacterForm entity={character({ auto_attack: gore, skittish } as Partial<Character>)} onChange={vi.fn()} />);
+    expect(screen.getByRole("alert").textContent).toContain("names no auto attack (it names Gore)");
   });
 });
 

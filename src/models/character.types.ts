@@ -1,4 +1,4 @@
-import { Color, EntityReference, Metadata, Vector3 } from "./common.types";
+import { EntityReference, Metadata, Vector3 } from "./common.types";
 import { StatusEffect } from "./effect.types";
 import { LevelGrowth, XpChart } from "./progression.types";
 import { StatSheet } from "./stat.types";
@@ -41,20 +41,7 @@ export enum MonsterRank {
 
 export const ALL_MONSTER_RANKS: MonsterRank[] = Object.values(MonsterRank);
 
-export enum CharacterVariantColorType {
-  Primary = "Primary",
-}
-
-export const ALL_CHARACTER_VARIANT_COLOR_TYPES: CharacterVariantColorType[] =
-  Object.values(CharacterVariantColorType).sort();
-
-export type CharacterVariantColor = {
-  type: CharacterVariantColorType;
-  color: Color;
-};
-
 export type CharacterVariant = {
-  colors: CharacterVariantColor[];
   scale: Vector3;
 };
 
@@ -91,9 +78,9 @@ export type Character = {
   visual_layers?: VisualLayer[];
   /** The side the character fights for (default Neutral: attacked by nobody, attacks nobody). */
   faction?: Faction;
-  pivot_offset: Vector3;
   vision_range: number;
-  auto_attack: EntityReference;
+  /** The skill it attacks with unarmed. Absent only for what never attacks: a structure or a skittish animal (fey-data refuses any other character without one, and those two with one). */
+  auto_attack?: EntityReference;
   skills: EntityReference[];
   stat_sheet: StatSheet;
   drop_table: EntityReference;
@@ -112,6 +99,8 @@ export type Character = {
   rank?: MonsterRank;
   /** true: goes for hostile healers instead of the threat holder. */
   hunts_healers?: boolean;
+  /** true: a melee monster fights hit and run (strikes, backs off out of melee reach until its attack is ready). */
+  hit_and_run?: boolean;
   /** true: not slowed by water ground. */
   swims?: boolean;
   /** true: cannot be targeted or seen until it acts (starts a cast, or an area effect hits it). */
