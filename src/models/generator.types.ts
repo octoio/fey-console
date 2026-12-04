@@ -174,6 +174,7 @@ export interface GeneratorSpec {
   party_size?: number;
   corridor_width?: number;
   corridor_body_class?: number;
+  wall_torch_spacing?: number;
   fill: RoomRole;
   max_attempts?: number;
   candidates?: number;
