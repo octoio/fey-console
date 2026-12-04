@@ -154,6 +154,11 @@ export interface WaterRules {
   effects: GroundEffect[]; // min 1
 }
 
+// Where a Forest keeps its wild animals: their spawn point and home disc keep this much open ground from every tree.
+export interface WildlifeRules {
+  open_clearance: number; // > 0
+}
+
 export const createDefaultGroundEffect = (): GroundEffect => ({
   status: { id: "", key: "", owner: "Octoio", type: EntityType.Status, version: 1 },
   who: GroundEffectWho.Walkers,
@@ -182,6 +187,7 @@ export interface GeneratorSpec {
   gates?: GateRules;
   sewer?: WaterRules; // turns a Crypt into a sewer
   water?: WaterRules; // the water of a Forest or a Swamp
+  wildlife?: WildlifeRules; // a Forest only
 }
 
 export interface AnchorBinding {

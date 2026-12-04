@@ -74,6 +74,17 @@ describe("GeneratorCard field levels", { timeout: 30000 }, () => {
     expect(r.placement.max_enemies).toBeUndefined();
   });
 
+  it("edits the open clearance in the wildlife record and drops the record when cleared", () => {
+    const onChange = vi.fn();
+    const forest = { ...inline, generator: "Forest", wildlife: { open_clearance: 16.5 } } as GeneratorSpec;
+    render(<GeneratorCard spec={forest} prefabKind={() => undefined} onChange={onChange} onRemove={vi.fn()} />);
+    expect(value("Open clearance")).toBe("16.5");
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Open clearance" }), { target: { value: "12" } });
+    expect(onChange.mock.calls.at(-1)?.[0].wildlife).toEqual({ open_clearance: 12 });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Open clearance" }), { target: { value: "" } });
+    expect(onChange.mock.calls.at(-1)?.[0].wildlife).toBeUndefined();
+  });
+
   it.skipIf(!shipped)(shippedTitle("shows the shipped crypt Ambush min_spacing 2"), () => {
     render(<GeneratorCard spec={shipped!} prefabKind={() => undefined} onChange={vi.fn()} onRemove={vi.fn()} />);
     const i = shipped!.requirements.findIndex((r) => r.role === "Ambush");

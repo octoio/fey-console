@@ -175,6 +175,13 @@ export const GeneratorCard: React.FC<GeneratorCardProps> = ({
           <Field label="Corridor width" value={spec.corridor_width} min={1} step={0.5} onChange={(corridor_width) => set({ corridor_width })} />
           <Field label="Max attempts" value={spec.max_attempts} min={1} onChange={(max_attempts) => set({ max_attempts })} />
           <Field label="Candidates" value={spec.candidates} min={1} onChange={(candidates) => set({ candidates })} />
+          <Field
+            label="Open clearance"
+            value={spec.wildlife?.open_clearance}
+            min={0.5}
+            step={0.5}
+            onChange={(v) => set({ wildlife: v === undefined ? undefined : { open_clearance: v } })}
+          />
         </Space>
 
         <Space wrap>
