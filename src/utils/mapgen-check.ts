@@ -138,8 +138,6 @@ const dataProblems = ({ spec, out }: Ctx) => {
   if (spec.version < 1) out.push("version must be at least 1");
   if (spec.requirements.length < 1) out.push("at least one requirement");
   if ((spec.corridor_width ?? 1) < 1) out.push("corridor width must be at least 1");
-  if (spec.corridor_body_class !== undefined && ![0.5, 0.75, 1, 1.5, 2.25, 3.5].includes(spec.corridor_body_class))
-    out.push("corridor body class must be a navigation class");
   if (spec.wall_torch_spacing !== undefined && spec.wall_torch_spacing < 1)
     out.push("wall torch spacing must be at least 1");
   if ((spec.max_attempts ?? 1) < 1) out.push("max attempts must be at least 1");
