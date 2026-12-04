@@ -67,6 +67,7 @@ describe("character.types body_radius", () => {
       PlagueRat: 0.6,
       Rabbit: 0.25,
       Rooster: 0.25,
+      SewerRat: 0.3,
       Sheep: 0.5,
       SpiderNest: 0.3,
       VillageCat: 0.25,
