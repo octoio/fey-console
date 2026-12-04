@@ -154,7 +154,7 @@ export interface WaterRules {
   effects: GroundEffect[]; // min 1
 }
 
-// Where a Forest keeps its wild animals: their spawn point and home disc keep this much open ground from every tree.
+// Where a Forest keeps its wild animals: the open ground a wild animal's home keeps toward the camera (the length of its camera strip).
 export interface WildlifeRules {
   open_clearance: number; // > 0
 }

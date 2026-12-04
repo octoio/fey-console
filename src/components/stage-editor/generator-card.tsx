@@ -176,7 +176,7 @@ export const GeneratorCard: React.FC<GeneratorCardProps> = ({
           <Field label="Max attempts" value={spec.max_attempts} min={1} onChange={(max_attempts) => set({ max_attempts })} />
           <Field label="Candidates" value={spec.candidates} min={1} onChange={(candidates) => set({ candidates })} />
           <Field
-            label="Open clearance"
+            label="Wild open toward camera"
             value={spec.wildlife?.open_clearance}
             min={0.5}
             step={0.5}

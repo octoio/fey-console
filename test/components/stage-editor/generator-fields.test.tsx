@@ -78,10 +78,10 @@ describe("GeneratorCard field levels", { timeout: 30000 }, () => {
     const onChange = vi.fn();
     const forest = { ...inline, generator: "Forest", wildlife: { open_clearance: 16.5 } } as GeneratorSpec;
     render(<GeneratorCard spec={forest} prefabKind={() => undefined} onChange={onChange} onRemove={vi.fn()} />);
-    expect(value("Open clearance")).toBe("16.5");
-    fireEvent.change(screen.getByRole("spinbutton", { name: "Open clearance" }), { target: { value: "12" } });
+    expect(value("Wild open toward camera")).toBe("16.5");
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Wild open toward camera" }), { target: { value: "12" } });
     expect(onChange.mock.calls.at(-1)?.[0].wildlife).toEqual({ open_clearance: 12 });
-    fireEvent.change(screen.getByRole("spinbutton", { name: "Open clearance" }), { target: { value: "" } });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Wild open toward camera" }), { target: { value: "" } });
     expect(onChange.mock.calls.at(-1)?.[0].wildlife).toBeUndefined();
   });
 
