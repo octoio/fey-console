@@ -323,6 +323,28 @@ describe("CharacterForm skittish", { timeout: 30000 }, () => {
   });
 });
 
+describe("CharacterForm carried prop (fey-rs #479)", { timeout: 30000 }, () => {
+  it("naming a prop adds it at the feet and clearing the name removes the key", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<CharacterForm entity={character()} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText("carried prop"), { target: { value: "VCart" } });
+    expect(saved(onChange).carried_prop).toEqual({ prop: "VCart", x: 0, z: 0 });
+    rerender(<CharacterForm entity={character({ carried_prop: { prop: "VCart", x: 0, z: 0 } })} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText("carried prop"), { target: { value: "" } });
+    expect("carried_prop" in saved(onChange)).toBe(false);
+  });
+
+  it("edits its place and clearing the yaw drops that key", () => {
+    const onChange = vi.fn();
+    const carried_prop = { prop: "VCart", x: 0, z: 2.4, yaw: -90 };
+    render(<CharacterForm entity={character({ carried_prop })} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText("carried z"), { target: { value: "3" } });
+    expect(saved(onChange).carried_prop).toEqual({ prop: "VCart", x: 0, z: 3, yaw: -90 });
+    fireEvent.change(screen.getByLabelText("carried yaw"), { target: { value: "" } });
+    expect(saved(onChange).carried_prop).toEqual({ prop: "VCart", x: 0, z: 2.4 });
+  });
+});
+
 describe("CharacterForm auto attack", { timeout: 30000 }, () => {
   const gore = { owner: "Octoio", type: "Skill", key: "Gore", version: 1, id: "Octoio:Skill:Gore:1" };
   const skittish = { alarm_radius: 5, stroll_pace: 0.5 };
