@@ -62,6 +62,7 @@ export enum EntityType {
   Achievement = "Achievement",
   Balance = "Balance",
   PersonalQuest = "PersonalQuest",
+  PackTrait = "PackTrait",
 }
 
 // Update EntityReference to use the enum
