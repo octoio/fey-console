@@ -1,7 +1,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it, expect } from "vitest";
-import { BalanceProgression, BalanceThreat } from "@models/balance.types";
+import {
+  BalanceLoot,
+  BalanceProgression,
+  BalanceThreat,
+} from "@models/balance.types";
 import { SHIPPED_JSON_DIR, hasShippedData } from "@test-utils/shipped-data";
 import { balanceTuningProblems } from "@utils/balance-check";
 
@@ -33,12 +37,20 @@ const threat = (over: Partial<BalanceThreat> = {}): BalanceThreat => ({
   ...over,
 });
 
+const loot = (over: Partial<BalanceLoot> = {}): BalanceLoot => ({
+  skill_book_chance: 0.05,
+  pick_options: 3,
+  loot_range: 3,
+  ...over,
+});
+
 describe("balance tuning check (#38), as fey-data's", () => {
   it("accepts the shipped numbers", () => {
     expect(
       balanceTuningProblems("Global", {
         progression: progression(),
         threat: threat(),
+        loot: loot(),
       }),
     ).toEqual([]);
   });
@@ -48,6 +60,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
       balanceTuningProblems("Global", {
         progression: progression({ kill_xp: 0 }),
         threat: threat({ heal: -1 }),
+        loot: loot(),
       }),
     ).toEqual([
       "Balance Global progression: kill_xp is 0, it must be above 0",
@@ -60,6 +73,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
       balanceTuningProblems("Global", {
         progression: progression({ points_per_level: 0 }),
         threat: threat(),
+        loot: loot(),
       }),
     ).toEqual([
       "Balance Global progression: points_per_level is 0, it must be above 0",
@@ -74,6 +88,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
           kill_xp_floor: 1.1,
         }),
         threat: threat(),
+        loot: loot(),
       }),
     ).toEqual([
       "Balance Global progression: kill_xp_level_step is 1.5, it must be above 0 and at most 1",
@@ -85,7 +100,11 @@ describe("balance tuning check (#38), as fey-data's", () => {
     const p = progression();
     p.skill_defaults = { ...p.skill_defaults, cooldown_per_level_max: 1.2 };
     expect(
-      balanceTuningProblems("Global", { progression: p, threat: threat() }),
+      balanceTuningProblems("Global", {
+        progression: p,
+        threat: threat(),
+        loot: loot(),
+      }),
     ).toEqual([
       "Balance Global progression: skill_defaults.cooldown_per_level_max is 1.2, it must be above 0 and at most 1",
     ]);
@@ -95,7 +114,42 @@ describe("balance tuning check (#38), as fey-data's", () => {
     expect(balanceTuningProblems("Global", {})).toEqual([
       "Balance Global: it has no progression",
       "Balance Global: it has no threat",
+      "Balance Global: it has no loot",
     ]);
+  });
+
+  it("refuses a book chance outside [0, 1]", () => {
+    expect(
+      balanceTuningProblems("Global", {
+        progression: progression(),
+        threat: threat(),
+        loot: loot({ skill_book_chance: 1.5 }),
+      }),
+    ).toEqual([
+      "Balance Global loot: skill_book_chance is 1.5, it must be between 0 and 1",
+    ]);
+  });
+
+  it("refuses no pick options", () => {
+    expect(
+      balanceTuningProblems("Global", {
+        progression: progression(),
+        threat: threat(),
+        loot: loot({ pick_options: 0 }),
+      }),
+    ).toEqual([
+      "Balance Global loot: pick_options is 0, it must be at least 1",
+    ]);
+  });
+
+  it("refuses a loot range not above 0", () => {
+    expect(
+      balanceTuningProblems("Global", {
+        progression: progression(),
+        threat: threat(),
+        loot: loot({ loot_range: 0 }),
+      }),
+    ).toEqual(["Balance Global loot: loot_range is 0, it must be above 0"]);
   });
 
   it.skipIf(!hasShippedData)("the shipped Global passes the rule", () => {
