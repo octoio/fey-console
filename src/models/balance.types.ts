@@ -36,6 +36,18 @@ export interface Balance {
   progression: BalanceProgression;
   /** The threat weights and fight timers (#38). */
   threat: BalanceThreat;
+  /** The skill book chance, the cards of a pick and the loot range (#38). */
+  loot: BalanceLoot;
+}
+
+/** What a kill drops, how many cards a pick offers and how close one stands to loot a corpse (#38). */
+export interface BalanceLoot {
+  /** The chance a kill drops a skill book. */
+  skill_book_chance: number;
+  /** The cards of every "pick one" offer: the skills a used book offers, the weapons of a cache, the cards of a personal quest's offer. */
+  pick_options: number;
+  /** How close, on the ground plane, a character must stand to open a corpse. */
+  loot_range: number;
 }
 
 /** How a skill's level scales it when its own experience table does not say (#38). */

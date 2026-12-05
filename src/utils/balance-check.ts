@@ -1,15 +1,21 @@
-import { BalanceProgression, BalanceThreat } from "@models/balance.types";
+import {
+  BalanceLoot,
+  BalanceProgression,
+  BalanceThreat,
+} from "@models/balance.types";
 
 /**
- * The progression and threat rule of the Global balance entity (#38), the same as fey-data's validation of
+ * The progression, threat and loot rule of the Global balance entity (#38), the same as fey-data's validation of
  * `balance.atd`: every number is above 0 (the default XP chart's base at least 1), the kill XP shares and the cap of a
- * skill's cooldown cut per level are at most 1, and fey-data cannot parse a Balance entity without either block.
+ * skill's cooldown cut per level are at most 1, the skill book chance lies in [0, 1], a pick offers at least 1 card,
+ * and fey-data cannot parse a Balance entity without any of the three blocks.
  */
 
 /** What the rule reads of a Balance entity. */
 export interface BalanceTuning {
   progression?: BalanceProgression;
   threat?: BalanceThreat;
+  loot?: BalanceLoot;
 }
 
 const positive = (v: number) => Number.isFinite(v) && v > 0;
@@ -26,7 +32,7 @@ const failing = (
     .filter(([, v]) => !ok(v))
     .map(([field, v]) => `${where}: ${field} is ${v}, it must be ${what}`);
 
-/** What is wrong with the progression and threat numbers of the Balance entity `key`, one message each. */
+/** What is wrong with the progression, threat and loot numbers of the Balance entity `key`, one message each. */
 export const balanceTuningProblems = (
   key: string,
   b: BalanceTuning,
@@ -35,6 +41,7 @@ export const balanceTuningProblems = (
   const missing = [
     ...(b.progression ? [] : [`${where}: it has no progression`]),
     ...(b.threat ? [] : [`${where}: it has no threat`]),
+    ...(b.loot ? [] : [`${where}: it has no loot`]),
   ];
   const p = b.progression;
   const progression = p
@@ -77,5 +84,28 @@ export const balanceTuningProblems = (
   const threat = b.threat
     ? failing(`${where} threat`, { ...b.threat }, positive, "above 0")
     : [];
-  return [...missing, ...progression, ...threat];
+  const l = b.loot;
+  const loot = l
+    ? [
+        ...failing(
+          `${where} loot`,
+          { skill_book_chance: l.skill_book_chance },
+          (v) => Number.isFinite(v) && v >= 0 && v <= 1,
+          "between 0 and 1",
+        ),
+        ...failing(
+          `${where} loot`,
+          { pick_options: l.pick_options },
+          (v) => v >= 1,
+          "at least 1",
+        ),
+        ...failing(
+          `${where} loot`,
+          { loot_range: l.loot_range },
+          positive,
+          "above 0",
+        ),
+      ]
+    : [];
+  return [...missing, ...progression, ...threat, ...loot];
 };
