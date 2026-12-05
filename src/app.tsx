@@ -16,6 +16,7 @@ import {
   EntityReferences,
 } from "@models/common.types";
 import { useSkillStore } from "@store/skill.store";
+import { armourProblems } from "@utils/armour-check";
 import { scanFolderForEntities, FileInfo } from "@utils/entity-scanner";
 
 // Lazy load the heavy SkillEditor component
@@ -83,6 +84,9 @@ const AppContent: React.FC = () => {
       const result = await scanFolderForEntities(folderPath, dirHandle);
       setEntityReferences(result.entities);
       useSkillStore.getState().setManaFacts(result.manaFacts);
+      const armour = armourProblems(result.armourFacts);
+      if (armour.length > 0)
+        notification.warning({ message: "Armour data refused by fey-data", description: armour.join("\n") });
       setFiles(result.files);
       setLoading(false);
 
