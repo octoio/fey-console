@@ -127,10 +127,11 @@ export const armourPieceProblems = (
  * a Balance entity without armour rules is refused, as fey-data cannot parse it. */
 export const armourProblems = (facts: ArmourFacts): string[] => {
   const rules = facts.rules;
-  if (!rules)
+  if (!rules) {
     return facts.balance === undefined
       ? []
       : [`Balance ${facts.balance}: it has no armour rules`];
+  }
   return [
     ...armourRulesProblems(rules),
     ...Object.entries(facts.pieces).flatMap(([key, piece]) =>
