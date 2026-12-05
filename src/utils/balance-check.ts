@@ -1,0 +1,81 @@
+import { BalanceProgression, BalanceThreat } from "@models/balance.types";
+
+/**
+ * The progression and threat rule of the Global balance entity (#38), the same as fey-data's validation of
+ * `balance.atd`: every number is above 0 (the default XP chart's base at least 1), the kill XP shares and the cap of a
+ * skill's cooldown cut per level are at most 1, and fey-data cannot parse a Balance entity without either block.
+ */
+
+/** What the rule reads of a Balance entity. */
+export interface BalanceTuning {
+  progression?: BalanceProgression;
+  threat?: BalanceThreat;
+}
+
+const positive = (v: number) => Number.isFinite(v) && v > 0;
+const share = (v: number) => positive(v) && v <= 1;
+
+/** One message per field of `values` that fails `ok`. */
+const failing = (
+  where: string,
+  values: Record<string, number>,
+  ok: (v: number) => boolean,
+  what: string,
+): string[] =>
+  Object.entries(values)
+    .filter(([, v]) => !ok(v))
+    .map(([field, v]) => `${where}: ${field} is ${v}, it must be ${what}`);
+
+/** What is wrong with the progression and threat numbers of the Balance entity `key`, one message each. */
+export const balanceTuningProblems = (
+  key: string,
+  b: BalanceTuning,
+): string[] => {
+  const where = `Balance ${key}`;
+  const missing = [
+    ...(b.progression ? [] : [`${where}: it has no progression`]),
+    ...(b.threat ? [] : [`${where}: it has no threat`]),
+  ];
+  const p = b.progression;
+  const progression = p
+    ? [
+        ...failing(
+          `${where} progression`,
+          {
+            kill_xp: p.kill_xp,
+            points_per_level: p.points_per_level,
+            health_per_level: p.health_per_level,
+            "default_xp_chart.increment": p.default_xp_chart.increment,
+            "default_xp_chart.growth": p.default_xp_chart.growth,
+            "skill_defaults.power_per_level": p.skill_defaults.power_per_level,
+            "skill_defaults.cooldown_per_level":
+              p.skill_defaults.cooldown_per_level,
+            "skill_defaults.scaling_levels": p.skill_defaults.scaling_levels,
+          },
+          positive,
+          "above 0",
+        ),
+        ...failing(
+          `${where} progression`,
+          { "default_xp_chart.base": p.default_xp_chart.base },
+          (v) => v >= 1,
+          "at least 1",
+        ),
+        ...failing(
+          `${where} progression`,
+          {
+            kill_xp_level_step: p.kill_xp_level_step,
+            kill_xp_floor: p.kill_xp_floor,
+            "skill_defaults.cooldown_per_level_max":
+              p.skill_defaults.cooldown_per_level_max,
+          },
+          share,
+          "above 0 and at most 1",
+        ),
+      ]
+    : [];
+  const threat = b.threat
+    ? failing(`${where} threat`, { ...b.threat }, positive, "above 0")
+    : [];
+  return [...missing, ...progression, ...threat];
+};
