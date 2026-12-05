@@ -17,6 +17,7 @@ import {
 } from "@models/common.types";
 import { useSkillStore } from "@store/skill.store";
 import { armourProblems } from "@utils/armour-check";
+import { balanceTuningProblems } from "@utils/balance-check";
 import { scanFolderForEntities, FileInfo } from "@utils/entity-scanner";
 
 // Lazy load the heavy SkillEditor component
@@ -84,9 +85,15 @@ const AppContent: React.FC = () => {
       const result = await scanFolderForEntities(folderPath, dirHandle);
       setEntityReferences(result.entities);
       useSkillStore.getState().setManaFacts(result.manaFacts);
-      const armour = armourProblems(result.armourFacts);
+      const facts = result.armourFacts;
+      const armour = [
+        ...armourProblems(facts),
+        ...(facts.balance !== undefined && facts.tuning
+          ? balanceTuningProblems(facts.balance, facts.tuning)
+          : []),
+      ];
       if (armour.length > 0)
-        notification.warning({ message: "Armour data refused by fey-data", description: armour.join("\n") });
+        notification.warning({ message: "Balance data refused by fey-data", description: armour.join("\n") });
       if (result.blockProblems.length > 0)
         notification.warning({ message: "Block data refused by fey-data", description: result.blockProblems.join("\n") });
       setFiles(result.files);

@@ -1,11 +1,16 @@
 import { Faction } from "./character.types";
 import { IntRange, Metadata } from "./common.types";
 import { EquipmentCategory, Purpose } from "./equipment.types";
+import { XpChart } from "./progression.types";
 import { StatType } from "./stat.types";
 import { TriggerOn } from "./trigger.types";
 
 export type FactionRelationKind = "Hostile" | "Friendly";
-export interface FactionRelation { a: Faction; b: Faction; relation: FactionRelationKind }
+export interface FactionRelation {
+  a: Faction;
+  b: Faction;
+  relation: FactionRelationKind;
+}
 
 /**
  * The global balance knobs: one entity, key Global. Every multiplier scales a whole quantity of one
@@ -27,6 +32,56 @@ export interface Balance {
   /** The share of a blocked hit's damage that lands, 0 to 1; the batch's balance check sets it. */
   block_taken: number;
   armour: ArmourRules;
+  /** Kill XP, what a level gives and the default curves (#38). */
+  progression: BalanceProgression;
+  /** The threat weights and fight timers (#38). */
+  threat: BalanceThreat;
+}
+
+/** How a skill's level scales it when its own experience table does not say (#38). */
+export interface SkillDefaults {
+  /** The power a skill gains per level above 1 (damage, heals, status magnitudes) when its table names none. */
+  power_per_level: number;
+  /** The cut of a skill's cooldown per level above 1 when its table names none. */
+  cooldown_per_level: number;
+  /** The largest cut per level a skill's table may set for its cooldown (a share, at most 1). */
+  cooldown_per_level_max: number;
+  /** How many levels past level 1 still scale a skill; a higher level scales it no further. */
+  scaling_levels: number;
+}
+
+/** Kill XP, what a level gives and the default curves (#38). */
+export interface BalanceProgression {
+  /** The character XP a kill pays per level of the victim. */
+  kill_xp: number;
+  /** The share of kill XP lost per level the killer is above the victim. */
+  kill_xp_level_step: number;
+  /** The least share of kill XP a kill pays, however high the killer's level. */
+  kill_xp_floor: number;
+  /** The stat points every level a player character gains gives (#186). */
+  points_per_level: number;
+  /** The Health a player character gains with each level by itself, points apart (#518). */
+  health_per_level: number;
+  /** The XP chart of every character and skill that names none of its own. */
+  default_xp_chart: XpChart;
+  /** How a skill's level scales it when its table does not say. */
+  skill_defaults: SkillDefaults;
+}
+
+/** How much threat each kind of hit draws, and how long a fight lasts without activity (#38). */
+export interface BalanceThreat {
+  /** The threat per point of damage dealt. */
+  damage: number;
+  /** The threat per point healed. */
+  heal: number;
+  /** The multiplier of a Threat-type hit (a taunt). */
+  threat: number;
+  /** The threat per point of mana restored. */
+  mana: number;
+  /** The seconds without activity after which a threat table is dropped (the fight ends). */
+  timeout_secs: number;
+  /** The seconds a hit to or from a boss keeps it in that fight (the leash rule). */
+  boss_fight_secs: number;
 }
 
 /** A value for each rarity an armour piece can have. */

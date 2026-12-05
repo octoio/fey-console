@@ -1,5 +1,6 @@
 import { ArmourRules } from "@models/balance.types";
 import { ALL_PURPOSES, Equipment } from "@models/equipment.types";
+import { BalanceTuning } from "@utils/balance-check";
 
 /**
  * The armour rule (#484), the same as fey-data's `armour_error_messages` (validate.ml), with its messages: the Global
@@ -27,6 +28,8 @@ export interface ArmourFacts {
   balance?: string;
   /** The armour rules of the Balance entity; none while the folder has no Balance entity or it has no rules. */
   rules?: ArmourRules;
+  /** The progression and threat blocks of the Balance entity (#38), for `balanceTuningProblems`. */
+  tuning?: BalanceTuning;
   /** Every armour piece, by key. */
   pieces: Record<string, Equipment>;
 }
@@ -42,6 +45,7 @@ export const collectArmourFacts = (
   if (json.type === "Balance") {
     facts.balance = json.key ?? "Global";
     facts.rules = json.entity.armour as ArmourRules | undefined;
+    facts.tuning = json.entity as BalanceTuning;
   } else if (json.type === "Equipment" && json.key)
     facts.pieces[json.key] = json.entity as unknown as Equipment;
 };
