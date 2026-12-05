@@ -36,6 +36,13 @@ export interface QuestTier {
   rarity_tilt?: number;
   guarantee_min_quality?: QualityType;
   gold_multiplier?: number; // >= 0.1
+  /** On this tier a monster pack carries one of `traits` (PackTrait references) with the chance `share` (0 < share <= 1). */
+  pack_traits?: PackTraits;
+}
+
+export interface PackTraits {
+  share: number;
+  traits: EntityReference[]; // PackTrait, not empty, none twice
 }
 
 export interface QuestDifficulty {
