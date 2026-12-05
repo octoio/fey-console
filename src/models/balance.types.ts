@@ -38,6 +38,46 @@ export interface Balance {
   threat: BalanceThreat;
   /** The skill book chance, the cards of a pick and the loot range (#38). */
   loot: BalanceLoot;
+  /** The flask, revive and health globe numbers (#38). */
+  survival: BalanceSurvival;
+}
+
+/** The player's rest and regeneration rules: the flask, the revive of a fallen ally and the health globe (#38). */
+export interface BalanceSurvival {
+  /** The healing flask: charges, heal and cooldown. */
+  flask: SurvivalFlask;
+  /** Reviving a fallen ally: channel time, mana back, health cost. */
+  revive: SurvivalRevive;
+  /** The health globe a kill can leave. */
+  globe: SurvivalGlobe;
+}
+
+/** The healing flask (#38). */
+export interface SurvivalFlask {
+  /** The charges of a full flask. */
+  charges: number;
+  /** The share of its maximum health a drink heals. */
+  heal_fraction: number;
+  /** How long a drink heals over, in seconds. */
+  heal_secs: number;
+  /** How long the flask cools after a drink, in seconds. */
+  cooldown_secs: number;
+}
+
+/** Reviving a fallen ally (#38). */
+export interface SurvivalRevive {
+  /** How long a revive channel takes, in seconds. */
+  channel_secs: number;
+  /** The share of its maximum mana a player revived by an ally comes back with. */
+  mana_fraction: number;
+  /** The share of its maximum health a reviver must have to start a revive, and pays when it completes. */
+  cost_fraction: number;
+}
+
+/** The health globe (#38). */
+export interface SurvivalGlobe {
+  /** How long a health globe lies before it fades, in seconds. */
+  lifetime_secs: number;
 }
 
 /** What a kill drops, how many cards a pick offers and how close one stands to loot a corpse (#38). */

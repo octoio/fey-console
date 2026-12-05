@@ -28,7 +28,7 @@ export interface ArmourFacts {
   balance?: string;
   /** The armour rules of the Balance entity; none while the folder has no Balance entity or it has no rules. */
   rules?: ArmourRules;
-  /** The progression, threat and loot blocks of the Balance entity (#38), for `balanceTuningProblems`. */
+  /** The progression, threat, loot and survival blocks of the Balance entity (#38), for `balanceTuningProblems`. */
   tuning?: BalanceTuning;
   /** Every armour piece, by key. */
   pieces: Record<string, Equipment>;
