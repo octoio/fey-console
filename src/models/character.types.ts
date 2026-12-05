@@ -1,6 +1,7 @@
 import { EntityReference, Metadata, Vector3 } from "./common.types";
 import { StatusEffect } from "./effect.types";
 import { LevelGrowth, XpChart } from "./progression.types";
+import { StageProp } from "./stage.types";
 import { StatSheet } from "./stat.types";
 import { VisualLayer } from "./visual.types";
 
@@ -79,6 +80,10 @@ export type Character = {
   model_family?: string;
   /** Look layers the monster owns. */
   visual_layers?: VisualLayer[];
+  /** A prop the character carries or pushes (the merchant's hand cart), drawn under its body so it moves and turns
+   * with it: `x` and `z` in the character's own frame (`z` forward, `x` to its side), `yaw` turns the prop against the
+   * character. Presentation only: the simulation never reads it and nothing collides with it. */
+  carried_prop?: StageProp;
   /** The side the character fights for (default Neutral: attacked by nobody, attacks nobody). */
   faction?: Faction;
   vision_range: number;
