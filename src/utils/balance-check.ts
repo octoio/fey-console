@@ -1,14 +1,16 @@
 import {
   BalanceLoot,
   BalanceProgression,
+  BalanceSurvival,
   BalanceThreat,
 } from "@models/balance.types";
 
 /**
- * The progression, threat and loot rule of the Global balance entity (#38), the same as fey-data's validation of
- * `balance.atd`: every number is above 0 (the default XP chart's base at least 1), the kill XP shares and the cap of a
- * skill's cooldown cut per level are at most 1, the skill book chance lies in [0, 1], a pick offers at least 1 card,
- * and fey-data cannot parse a Balance entity without any of the three blocks.
+ * The progression, threat, loot and survival rule of the Global balance entity (#38), the same as fey-data's
+ * validation of `balance.atd`: every number is above 0 (the default XP chart's base at least 1), the kill XP shares and
+ * the cap of a skill's cooldown cut per level are at most 1, the skill book chance lies in [0, 1], a pick offers at
+ * least 1 card, a full flask holds at least 1 charge, every survival fraction lies in (0, 1] and every survival
+ * duration is above 0, and fey-data cannot parse a Balance entity without any of the four blocks.
  */
 
 /** What the rule reads of a Balance entity. */
@@ -16,6 +18,7 @@ export interface BalanceTuning {
   progression?: BalanceProgression;
   threat?: BalanceThreat;
   loot?: BalanceLoot;
+  survival?: BalanceSurvival;
 }
 
 const positive = (v: number) => Number.isFinite(v) && v > 0;
@@ -32,7 +35,7 @@ const failing = (
     .filter(([, v]) => !ok(v))
     .map(([field, v]) => `${where}: ${field} is ${v}, it must be ${what}`);
 
-/** What is wrong with the progression, threat and loot numbers of the Balance entity `key`, one message each. */
+/** What is wrong with the progression, threat, loot and survival numbers of the Balance entity `key`, one message each. */
 export const balanceTuningProblems = (
   key: string,
   b: BalanceTuning,
@@ -42,6 +45,7 @@ export const balanceTuningProblems = (
     ...(b.progression ? [] : [`${where}: it has no progression`]),
     ...(b.threat ? [] : [`${where}: it has no threat`]),
     ...(b.loot ? [] : [`${where}: it has no loot`]),
+    ...(b.survival ? [] : [`${where}: it has no survival`]),
   ];
   const p = b.progression;
   const progression = p
@@ -107,5 +111,37 @@ export const balanceTuningProblems = (
         ),
       ]
     : [];
-  return [...missing, ...progression, ...threat, ...loot];
+  const s = b.survival;
+  const survival = s
+    ? [
+        ...failing(
+          `${where} survival`,
+          { "flask.charges": s.flask.charges },
+          (v) => v >= 1,
+          "at least 1",
+        ),
+        ...failing(
+          `${where} survival`,
+          {
+            "flask.heal_fraction": s.flask.heal_fraction,
+            "revive.mana_fraction": s.revive.mana_fraction,
+            "revive.cost_fraction": s.revive.cost_fraction,
+          },
+          share,
+          "above 0 and at most 1",
+        ),
+        ...failing(
+          `${where} survival`,
+          {
+            "flask.heal_secs": s.flask.heal_secs,
+            "flask.cooldown_secs": s.flask.cooldown_secs,
+            "revive.channel_secs": s.revive.channel_secs,
+            "globe.lifetime_secs": s.globe.lifetime_secs,
+          },
+          positive,
+          "above 0",
+        ),
+      ]
+    : [];
+  return [...missing, ...progression, ...threat, ...loot, ...survival];
 };
