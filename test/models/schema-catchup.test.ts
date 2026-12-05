@@ -204,6 +204,7 @@ describe("the farm (fey-rs #408)", () => {
     const wait: QuestNode = { type: "Wait", id: 2, name: "calm", duration: 25 };
     const protect: QuestNode = {
       type: "Protect",
+      fallen: "Guard fell",
       id: 1,
       name: "hold",
       title: "Hold the barn doors",
