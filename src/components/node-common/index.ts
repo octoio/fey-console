@@ -2,7 +2,6 @@ export * from "./base-node";
 export * from "./hit-effect-editor";
 export * from "./node-card";
 export * from "./node-entity-reference";
-export * from "./node-entity-references";
 export * from "./node-field";
 export * from "./node-header";
 export * from "./node-interactive";

@@ -25,6 +25,7 @@ import {
   questNodesDepthFirst,
   type Quest,
   type QuestAction,
+  type QuestActionStartDrains,
   type QuestNode,
 } from "@models/quest.types";
 import {
@@ -129,6 +130,21 @@ describe("drains (fey-rs #412)", () => {
     };
     expect(action.type).toBe("StartDrains");
     expect(node.type).toBe("CallDrain");
+  });
+
+  it("has the StartDrains flanker, a character (fey-rs #421)", () => {
+    const action: QuestActionStartDrains = {
+      type: "StartDrains",
+      anchor: ref(EntityType.Anchor, "TheWarrensDrainSpawn"),
+      spawn: ref(EntityType.Character, "PlagueRat"),
+      flanker: ref(EntityType.Character, "SewerRat"),
+      batch: { min: 8, max: 12 },
+      batches: { min: 1, max: 2 },
+      gap: 60,
+      cap: 24,
+    };
+    expect(action.flanker?.type).toBe(EntityType.Character);
+    expect(action.flanker?.key).toBe("SewerRat");
   });
 
   it("has the StopDrains action, which takes no field", () => {

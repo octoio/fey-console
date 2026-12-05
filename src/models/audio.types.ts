@@ -15,13 +15,3 @@ export type Sound = {
   pack_sample?: string;
 };
 
-export type SoundBank = {
-  hit_miss: EntityReference; // Sound
-  item_received: EntityReference;
-  gold_received: EntityReference;
-  level_up: EntityReference;
-  menu_open: EntityReference;
-  menu_close: EntityReference;
-  equipped: EntityReference;
-  message: EntityReference;
-};

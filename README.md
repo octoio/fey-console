@@ -8,7 +8,7 @@ Fey Console is a TypeScript/React application that provides intuitive interfaces
 
 ## Features
 
-- **Multi-Entity Support**: Handles 22 game entity types (weapons, characters, skills, equipment, audio, animations, etc.)
+- **Multi-Entity Support**: Handles 23 game entity types (weapons, characters, skills, equipment, audio, quests, etc.)
 - **Specialized Skill Editor**: Advanced node-based editor with execution trees for complex skill definitions
 - **Generic Entity Editor**: Clean form-based interface for all other entity types
 - **File Management**: Local file system integration with File System Access API

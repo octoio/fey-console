@@ -130,6 +130,14 @@ export const CharacterForm: React.FC<CharacterFormProps> = ({ entity, onChange }
             step={0.1}
             onChange={(stroll_pace) => set({ skittish: { ...entity.skittish!, stroll_pace: stroll_pace ?? 0.1 } })}
           />
+          <FlagField
+            label="wild"
+            value={entity.skittish.wild}
+            onChange={(wild) => {
+              const { alarm_radius, stroll_pace } = entity.skittish!;
+              set({ skittish: { alarm_radius, stroll_pace, ...(wild ? { wild } : {}) } });
+            }}
+          />
         </Space>
       )}
     </Space>

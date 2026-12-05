@@ -36,6 +36,8 @@ export enum AnchorSlot {
   GatePack = "GatePack",
   ChestGuard = "ChestGuard",
   CallSpawn = "CallSpawn",
+  ForestThicket = "ForestThicket",
+  ForestDeepThicket = "ForestDeepThicket",
 }
 
 export enum RoomSize {
@@ -152,6 +154,11 @@ export interface WaterRules {
   effects: GroundEffect[]; // min 1
 }
 
+// Where a Forest keeps its wild animals: the open ground a wild animal's home keeps toward the camera (the length of its camera strip).
+export interface WildlifeRules {
+  open_clearance: number; // > 0
+}
+
 export const createDefaultGroundEffect = (): GroundEffect => ({
   status: { id: "", key: "", owner: "Octoio", type: EntityType.Status, version: 1 },
   who: GroundEffectWho.Walkers,
@@ -180,6 +187,7 @@ export interface GeneratorSpec {
   gates?: GateRules;
   sewer?: WaterRules; // turns a Crypt into a sewer
   water?: WaterRules; // the water of a Forest or a Swamp
+  wildlife?: WildlifeRules; // a Forest only
 }
 
 export interface AnchorBinding {

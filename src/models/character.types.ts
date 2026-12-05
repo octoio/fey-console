@@ -27,6 +27,7 @@ export enum Faction {
   Slimes = "Slimes",
   Crypt = "Crypt",
   Neutral = "Neutral",
+  Bandits = "Bandits",
   Folk = "Folk",
 }
 
@@ -64,6 +65,8 @@ export type Nest = {
 export type Skittish = {
   alarm_radius: number; // >= 1
   stroll_pace: number; // 0.1..1
+  /** Also flees party members (a deer, a rabbit); absent = false. */
+  wild?: boolean;
 };
 
 export type Character = {

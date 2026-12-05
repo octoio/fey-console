@@ -73,7 +73,8 @@ export type QuestConditionType =
   | "LitAtLeast"
   | "PickQuest"
   | "Teleport"
-  | "Channel";
+  | "Channel"
+  | "Escort";
 
 export interface QuestConditionKillSpecific {
   type: "KillSpecific";
@@ -113,13 +114,26 @@ export interface QuestConditionChannel {
   raises_book: boolean;
 }
 
+// The party escorts the living character of `character` (the first by id when several live). While
+// the objective is active it walks `route` anchor by anchor, only while a living party member stands
+// within `near` units of it and a walkable way to the next anchor exists for its body (a standing
+// barricade or a shut gate holds it). Done when it stands in the zone of the last anchor. It does not
+// fail by itself: wrap it in a Protect of the same character.
+export interface QuestConditionEscort {
+  type: "Escort";
+  character: EntityReference; // Character, not a structure, a nest or ambient
+  route: EntityReference[]; // Anchor, min 1
+  near: number; // min 1
+}
+
 export type QuestCondition =
   | QuestConditionKillSpecific
   | QuestConditionRemainingAtMost
   | QuestConditionLitAtLeast
   | QuestConditionPickQuest
   | QuestConditionTeleport
-  | QuestConditionChannel;
+  | QuestConditionChannel
+  | QuestConditionEscort;
 
 // Actions: fire-and-forget world mutations (no rollback)
 export type QuestActionType =
@@ -132,6 +146,7 @@ export type QuestActionType =
   | "Message"
   | "EnableQuestBoardQuest"
   | "StartEscalation"
+  | "StartReinforcements"
   | "StartDrains"
   | "StopDrains"
   | "SpawnAtRemains"
@@ -194,17 +209,34 @@ export interface QuestActionStartEscalation {
   rewards: boolean;
 }
 
+// From now on a group `spawn` arrives at the spawn's anchor every `interval` seconds, placed and
+// ordered as a Spawn action places it. A due group waits while a living party member stands within
+// the Director's wave distance of the anchor, or while `cap` characters the reinforcements brought
+// live; the next interval counts from the group's arrival. Without `rewards` its monsters give no XP
+// and no loot. It ends with the stage.
+export interface QuestActionStartReinforcements {
+  type: "StartReinforcements";
+  spawn: Spawn;
+  interval: number; // min 10
+  cap: number; // min 1
+  rewards: boolean;
+}
+
 // The drains pour: every anchor `anchor` expands to (a template) is a drain of the stage. A living
 // player near a drain with batches left wakes it; a second later it pours a batch of `batch` `spawn`
 // monsters at the party and rests `gap` seconds. A drain has `batches` batches, then it is spent.
 // `cap` counts every living monster of the `spawn` kind on the stage: a resting drain does not wake
 // while that many live; a call ignores it. The drains of `call_anchor` (another template) wake for
-// no passing player, only for a CallDrain skill node, which opens them first.
+// no passing player, only for a CallDrain skill node, which opens them first. `flanker`: at every
+// pour of a drain a player woke that brought a monster, one of it surfaces in the water behind the
+// party (the pouring drain is the front); it does not count against `cap`, and a call's pour
+// brings none.
 export interface QuestActionStartDrains {
   type: "StartDrains";
   anchor: EntityReference; // Anchor
   call_anchor?: EntityReference; // Anchor
   spawn: EntityReference; // Character
+  flanker?: EntityReference; // Character
   batch: IntRange; // 1..100
   batches: IntRange; // 1..100
   gap: number; // min 1
@@ -261,6 +293,7 @@ export type QuestAction =
   | QuestActionMessage
   | QuestActionEnableQuestBoardQuest
   | QuestActionStartEscalation
+  | QuestActionStartReinforcements
   | QuestActionStartDrains
   | QuestActionStopDrains
   | QuestActionSpawnAtRemains

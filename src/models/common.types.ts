@@ -1,8 +1,3 @@
-export type Vector2 = {
-  x: number;
-  y: number;
-};
-
 export type Vector3 = {
   x: number;
   y: number;
@@ -50,15 +45,12 @@ export enum EntityType {
   Equipment = "Equipment",
   Image = "Image",
   Status = "Status",
-  Cursor = "Cursor",
   Stat = "Stat",
   Quality = "Quality",
   AudioClip = "AudioClip",
   Sound = "Sound",
-  SoundBank = "SoundBank",
   DropTable = "DropTable",
   Character = "Character",
-  AnimationSource = "AnimationSource",
   Projectile = "Projectile",
   Quest = "Quest",
   QuestDifficulty = "QuestDifficulty",
