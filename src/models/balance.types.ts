@@ -1,5 +1,8 @@
 import { Faction } from "./character.types";
-import { Metadata } from "./common.types";
+import { IntRange, Metadata } from "./common.types";
+import { EquipmentCategory, Purpose } from "./equipment.types";
+import { StatType } from "./stat.types";
+import { TriggerOn } from "./trigger.types";
 
 export type FactionRelationKind = "Hostile" | "Friendly";
 export interface FactionRelation { a: Faction; b: Faction; relation: FactionRelationKind }
@@ -21,4 +24,59 @@ export interface Balance {
   monster_mana: number;
   monster_health_growth: number;
   monster_damage_growth: number;
+  armour: ArmourRules;
+}
+
+/** A value for each rarity an armour piece can have. */
+export interface RaritySizes {
+  common: number;
+  uncommon: number;
+  rare: number;
+  epic: number;
+  legendary: number;
+}
+
+/** A count for each rarity an armour piece can have. */
+export interface RarityCounts {
+  common: IntRange;
+  uncommon: IntRange;
+  rare: IntRange;
+  epic: IntRange;
+  legendary: IntRange;
+}
+
+/** The stat every piece of a slot gives, by rarity. */
+export interface SlotJob {
+  slot: EquipmentCategory;
+  stat: StatType;
+  size: RaritySizes;
+}
+
+/** The size of an extra line, by rarity. */
+export interface LineSize {
+  stat: StatType;
+  size: RaritySizes;
+}
+
+/** What a purpose gives: one primary stat drawn from `primary`, extra lines drawn from `lines`, and the events its
+ * pieces' triggers may fire on. */
+export interface PurposeRule {
+  purpose: Purpose;
+  primary: StatType[];
+  lines: StatType[];
+  trigger_events: TriggerOn[];
+}
+
+/**
+ * What an armour piece gives, by its slot, its purpose and its rarity (#484). The slot's job, the little Armor every
+ * piece keeps and the purpose's primary are the piece's fixed lines; its extra lines are drawn from its purpose's lines,
+ * at the sizes of `line_sizes`. Every value is fixed for a rarity (no range).
+ */
+export interface ArmourRules {
+  jobs: SlotJob[];
+  armor: RaritySizes;
+  primary: RaritySizes;
+  extra_lines: RarityCounts;
+  line_sizes: LineSize[];
+  purposes: PurposeRule[];
 }
