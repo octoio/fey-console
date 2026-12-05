@@ -110,6 +110,12 @@ export type StatusEffect = {
   status: EntityReference;
   /** true: remove the status from the targets instead of applying it (durations and scalers must be empty). */
   dispel?: boolean;
+  /**
+   * The most stacks of `status` this effect builds on one target (at least 1): an application that
+   * would go above it refreshes the duration and adds no stack. Absent: only the status's own cap.
+   * Not with `dispel`.
+   */
+  max_stacks?: number;
 };
 
 export const ALL_CHARACTER_TEAMS: CharacterTeam[] =

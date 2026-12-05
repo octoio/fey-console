@@ -73,6 +73,13 @@ export const StatusEffectEditor: React.FC<StatusEffectEditorProps> = ({
     onChange({ ...effect, status: entity });
   };
 
+  // Empty = no cap of this effect's own (the field is left out)
+  const handleMaxStacksChange = (value: number | null) => {
+    const next = { ...effect, max_stacks: value ?? undefined };
+    if (!value) delete next.max_stacks;
+    onChange(next);
+  };
+
   // Columns for the durations table
   const durationColumns = [
     {
@@ -153,6 +160,21 @@ export const StatusEffectEditor: React.FC<StatusEffectEditorProps> = ({
         label="Status"
         placeholder="Select status"
       />
+
+      <NodeInteractive>
+        <label>Max stacks</label>
+        <InputNumber
+          size="small"
+          value={effect.max_stacks ?? null}
+          onChange={handleMaxStacksChange}
+          placeholder="status cap"
+          data-testid="max-stacks"
+          style={{ width: 90 }}
+          min={1}
+          step={1}
+          precision={0}
+        />
+      </NodeInteractive>
 
       <NodeTable<StatusDuration>
         title="Durations"
