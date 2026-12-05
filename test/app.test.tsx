@@ -113,6 +113,7 @@ const createMockScanResult = (files: FileInfo[] = []) => ({
   files,
   manaFacts: emptyManaFacts(),
   armourFacts: emptyArmourFacts(),
+  blockProblems: [],
 });
 
 describe("App Component", () => {
@@ -330,6 +331,7 @@ describe("App Component", () => {
         ],
         manaFacts: emptyManaFacts(),
         armourFacts: emptyArmourFacts(),
+        blockProblems: [],
       };
 
       mockScanFolderForEntities.mockResolvedValue(mockScanResult);

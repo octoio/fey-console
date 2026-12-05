@@ -29,6 +29,8 @@ export interface Balance {
   monster_mana: number;
   monster_health_growth: number;
   monster_damage_growth: number;
+  /** The share of a blocked hit's damage that lands, 0 to 1; the batch's balance check sets it. */
+  block_taken: number;
   armour: ArmourRules;
   /** Kill XP, what a level gives and the default curves (#38). */
   progression: BalanceProgression;

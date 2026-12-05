@@ -94,6 +94,8 @@ const AppContent: React.FC = () => {
       ];
       if (armour.length > 0)
         notification.warning({ message: "Balance data refused by fey-data", description: armour.join("\n") });
+      if (result.blockProblems.length > 0)
+        notification.warning({ message: "Block data refused by fey-data", description: result.blockProblems.join("\n") });
       setFiles(result.files);
       setLoading(false);
 
