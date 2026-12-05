@@ -87,6 +87,8 @@ const AppContent: React.FC = () => {
       const armour = armourProblems(result.armourFacts);
       if (armour.length > 0)
         notification.warning({ message: "Armour data refused by fey-data", description: armour.join("\n") });
+      if (result.blockProblems.length > 0)
+        notification.warning({ message: "Block data refused by fey-data", description: result.blockProblems.join("\n") });
       setFiles(result.files);
       setLoading(false);
 

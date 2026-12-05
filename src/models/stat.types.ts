@@ -30,6 +30,7 @@ export enum StatType {
   LifeSteal = "LifeSteal",
   HealthGlobeChance = "HealthGlobeChance",
   HealthModifier = "HealthModifier",
+  BlockChance = "BlockChance",
 }
 
 /**
@@ -126,4 +127,6 @@ export interface StatSheet {
   health_modifier: number;
   /** The chance a kill drops a health globe (absent = 0). */
   health_globe_chance?: number;
+  /** The chance to block a hit from the front, 0 to 1 (a shield bearer; absent = 0). */
+  block_chance?: number;
 }
