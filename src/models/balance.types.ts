@@ -1,8 +1,16 @@
 import { Faction } from "./character.types";
-import { Metadata } from "./common.types";
+import { IntRange, Metadata } from "./common.types";
+import { EquipmentCategory, Purpose } from "./equipment.types";
+import { XpChart } from "./progression.types";
+import { StatType } from "./stat.types";
+import { TriggerOn } from "./trigger.types";
 
 export type FactionRelationKind = "Hostile" | "Friendly";
-export interface FactionRelation { a: Faction; b: Faction; relation: FactionRelationKind }
+export interface FactionRelation {
+  a: Faction;
+  b: Faction;
+  relation: FactionRelationKind;
+}
 
 /**
  * The global balance knobs: one entity, key Global. Every multiplier scales a whole quantity of one
@@ -21,4 +29,163 @@ export interface Balance {
   monster_mana: number;
   monster_health_growth: number;
   monster_damage_growth: number;
+  /** The share of a blocked hit's damage that lands, 0 to 1; the batch's balance check sets it. */
+  block_taken: number;
+  armour: ArmourRules;
+  /** Kill XP, what a level gives and the default curves (#38). */
+  progression: BalanceProgression;
+  /** The threat weights and fight timers (#38). */
+  threat: BalanceThreat;
+  /** The skill book chance, the cards of a pick and the loot range (#38). */
+  loot: BalanceLoot;
+  /** The flask, revive and health globe numbers (#38). */
+  survival: BalanceSurvival;
+}
+
+/** The player's rest and regeneration rules: the flask, the revive of a fallen ally and the health globe (#38). */
+export interface BalanceSurvival {
+  /** The healing flask: charges, heal and cooldown. */
+  flask: SurvivalFlask;
+  /** Reviving a fallen ally: channel time, mana back, health cost. */
+  revive: SurvivalRevive;
+  /** The health globe a kill can leave. */
+  globe: SurvivalGlobe;
+}
+
+/** The healing flask (#38). */
+export interface SurvivalFlask {
+  /** The charges of a full flask. */
+  charges: number;
+  /** The share of its maximum health a drink heals. */
+  heal_fraction: number;
+  /** How long a drink heals over, in seconds. */
+  heal_secs: number;
+  /** How long the flask cools after a drink, in seconds. */
+  cooldown_secs: number;
+}
+
+/** Reviving a fallen ally (#38). */
+export interface SurvivalRevive {
+  /** How long a revive channel takes, in seconds. */
+  channel_secs: number;
+  /** The share of its maximum mana a player revived by an ally comes back with. */
+  mana_fraction: number;
+  /** The share of its maximum health a reviver must have to start a revive, and pays when it completes. */
+  cost_fraction: number;
+}
+
+/** The health globe (#38). */
+export interface SurvivalGlobe {
+  /** How long a health globe lies before it fades, in seconds. */
+  lifetime_secs: number;
+}
+
+/** What a kill drops, how many cards a pick offers and how close one stands to loot a corpse (#38). */
+export interface BalanceLoot {
+  /** The chance a kill drops a skill book. */
+  skill_book_chance: number;
+  /** The cards of every "pick one" offer: the skills a used book offers, the weapons of a cache, the cards of a personal quest's offer. */
+  pick_options: number;
+  /** How close, on the ground plane, a character must stand to open a corpse. */
+  loot_range: number;
+}
+
+/** How a skill's level scales it when its own experience table does not say (#38). */
+export interface SkillDefaults {
+  /** The power a skill gains per level above 1 (damage, heals, status magnitudes) when its table names none. */
+  power_per_level: number;
+  /** The cut of a skill's cooldown per level above 1 when its table names none. */
+  cooldown_per_level: number;
+  /** The largest cut per level a skill's table may set for its cooldown (a share, at most 1). */
+  cooldown_per_level_max: number;
+  /** How many levels past level 1 still scale a skill; a higher level scales it no further. */
+  scaling_levels: number;
+}
+
+/** Kill XP, what a level gives and the default curves (#38). */
+export interface BalanceProgression {
+  /** The character XP a kill pays per level of the victim. */
+  kill_xp: number;
+  /** The share of kill XP lost per level the killer is above the victim. */
+  kill_xp_level_step: number;
+  /** The least share of kill XP a kill pays, however high the killer's level. */
+  kill_xp_floor: number;
+  /** The stat points every level a player character gains gives (#186). */
+  points_per_level: number;
+  /** The Health a player character gains with each level by itself, points apart (#518). */
+  health_per_level: number;
+  /** The XP chart of every character and skill that names none of its own. */
+  default_xp_chart: XpChart;
+  /** How a skill's level scales it when its table does not say. */
+  skill_defaults: SkillDefaults;
+}
+
+/** How much threat each kind of hit draws, and how long a fight lasts without activity (#38). */
+export interface BalanceThreat {
+  /** The threat per point of damage dealt. */
+  damage: number;
+  /** The threat per point healed. */
+  heal: number;
+  /** The multiplier of a Threat-type hit (a taunt). */
+  threat: number;
+  /** The threat per point of mana restored. */
+  mana: number;
+  /** The seconds without activity after which a threat table is dropped (the fight ends). */
+  timeout_secs: number;
+  /** The seconds a hit to or from a boss keeps it in that fight (the leash rule). */
+  boss_fight_secs: number;
+}
+
+/** A value for each rarity an armour piece can have. */
+export interface RaritySizes {
+  common: number;
+  uncommon: number;
+  rare: number;
+  epic: number;
+  legendary: number;
+}
+
+/** A count for each rarity an armour piece can have. */
+export interface RarityCounts {
+  common: IntRange;
+  uncommon: IntRange;
+  rare: IntRange;
+  epic: IntRange;
+  legendary: IntRange;
+}
+
+/** The stat every piece of a slot gives, by rarity. */
+export interface SlotJob {
+  slot: EquipmentCategory;
+  stat: StatType;
+  size: RaritySizes;
+}
+
+/** The size of an extra line, by rarity. */
+export interface LineSize {
+  stat: StatType;
+  size: RaritySizes;
+}
+
+/** What a purpose gives: one primary stat drawn from `primary`, extra lines drawn from `lines`, and the events its
+ * pieces' triggers may fire on. */
+export interface PurposeRule {
+  purpose: Purpose;
+  primary: StatType[];
+  lines: StatType[];
+  trigger_events: TriggerOn[];
+}
+
+/**
+ * What an armour piece gives, by its slot, its purpose and its rarity (#484). The slot's job, the little Armor every
+ * piece keeps and the purpose's primary are the piece's fixed lines; its extra lines are drawn from its purpose's lines,
+ * at the sizes of `line_sizes`. Every value is fixed for a rarity (no range).
+ */
+export interface ArmourRules {
+  jobs: SlotJob[];
+  armor: RaritySizes;
+  primary: RaritySizes;
+  extra_lines: RarityCounts;
+  line_sizes: LineSize[];
+  purposes: PurposeRule[];
 }

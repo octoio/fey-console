@@ -1,0 +1,246 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, it, expect } from "vitest";
+import {
+  BalanceLoot,
+  BalanceProgression,
+  BalanceSurvival,
+  BalanceThreat,
+} from "@models/balance.types";
+import { SHIPPED_JSON_DIR, hasShippedData } from "@test-utils/shipped-data";
+import { balanceTuningProblems } from "@utils/balance-check";
+
+const progression = (
+  over: Partial<BalanceProgression> = {},
+): BalanceProgression => ({
+  kill_xp: 25,
+  kill_xp_level_step: 0.1,
+  kill_xp_floor: 0.1,
+  points_per_level: 3,
+  health_per_level: 3,
+  default_xp_chart: { base: 100, increment: 50, growth: 1.25 },
+  skill_defaults: {
+    power_per_level: 0.05,
+    cooldown_per_level: 0.01,
+    cooldown_per_level_max: 0.1,
+    scaling_levels: 10,
+  },
+  ...over,
+});
+
+const threat = (over: Partial<BalanceThreat> = {}): BalanceThreat => ({
+  damage: 1,
+  heal: 1.15,
+  threat: 5,
+  mana: 0.1,
+  timeout_secs: 10,
+  boss_fight_secs: 30,
+  ...over,
+});
+
+const loot = (over: Partial<BalanceLoot> = {}): BalanceLoot => ({
+  skill_book_chance: 0.05,
+  pick_options: 3,
+  loot_range: 3,
+  ...over,
+});
+
+const survival = (
+  over: {
+    flask?: Partial<BalanceSurvival["flask"]>;
+    revive?: Partial<BalanceSurvival["revive"]>;
+    globe?: Partial<BalanceSurvival["globe"]>;
+  } = {},
+): BalanceSurvival => ({
+  flask: {
+    charges: 3,
+    heal_fraction: 0.4,
+    heal_secs: 2,
+    cooldown_secs: 10,
+    ...over.flask,
+  },
+  revive: {
+    channel_secs: 6,
+    mana_fraction: 0.4,
+    cost_fraction: 0.5,
+    ...over.revive,
+  },
+  globe: { lifetime_secs: 20, ...over.globe },
+});
+
+describe("balance tuning check (#38), as fey-data's", () => {
+  it("accepts the shipped numbers", () => {
+    expect(
+      balanceTuningProblems("Global", {
+        progression: progression(),
+        threat: threat(),
+        loot: loot(),
+        survival: survival(),
+      }),
+    ).toEqual([]);
+  });
+
+  it("refuses a number not above 0", () => {
+    expect(
+      balanceTuningProblems("Global", {
+        progression: progression({ kill_xp: 0 }),
+        threat: threat({ heal: -1 }),
+        loot: loot(),
+        survival: survival(),
+      }),
+    ).toEqual([
+      "Balance Global progression: kill_xp is 0, it must be above 0",
+      "Balance Global threat: heal is -1, it must be above 0",
+    ]);
+  });
+
+  it("refuses no points per level", () => {
+    expect(
+      balanceTuningProblems("Global", {
+        progression: progression({ points_per_level: 0 }),
+        threat: threat(),
+        loot: loot(),
+        survival: survival(),
+      }),
+    ).toEqual([
+      "Balance Global progression: points_per_level is 0, it must be above 0",
+    ]);
+  });
+
+  it("refuses a share above 1", () => {
+    expect(
+      balanceTuningProblems("Global", {
+        progression: progression({
+          kill_xp_level_step: 1.5,
+          kill_xp_floor: 1.1,
+        }),
+        threat: threat(),
+        loot: loot(),
+        survival: survival(),
+      }),
+    ).toEqual([
+      "Balance Global progression: kill_xp_level_step is 1.5, it must be above 0 and at most 1",
+      "Balance Global progression: kill_xp_floor is 1.1, it must be above 0 and at most 1",
+    ]);
+  });
+
+  it("refuses a cap of the cooldown cut above 1", () => {
+    const p = progression();
+    p.skill_defaults = { ...p.skill_defaults, cooldown_per_level_max: 1.2 };
+    expect(
+      balanceTuningProblems("Global", {
+        progression: p,
+        threat: threat(),
+        loot: loot(),
+        survival: survival(),
+      }),
+    ).toEqual([
+      "Balance Global progression: skill_defaults.cooldown_per_level_max is 1.2, it must be above 0 and at most 1",
+    ]);
+  });
+
+  it("refuses a Balance entity without the blocks, which fey-data cannot parse", () => {
+    expect(balanceTuningProblems("Global", {})).toEqual([
+      "Balance Global: it has no progression",
+      "Balance Global: it has no threat",
+      "Balance Global: it has no loot",
+      "Balance Global: it has no survival",
+    ]);
+  });
+
+  it("refuses a book chance outside [0, 1]", () => {
+    expect(
+      balanceTuningProblems("Global", {
+        progression: progression(),
+        threat: threat(),
+        loot: loot({ skill_book_chance: 1.5 }),
+        survival: survival(),
+      }),
+    ).toEqual([
+      "Balance Global loot: skill_book_chance is 1.5, it must be between 0 and 1",
+    ]);
+  });
+
+  it("refuses no pick options", () => {
+    expect(
+      balanceTuningProblems("Global", {
+        progression: progression(),
+        threat: threat(),
+        loot: loot({ pick_options: 0 }),
+        survival: survival(),
+      }),
+    ).toEqual([
+      "Balance Global loot: pick_options is 0, it must be at least 1",
+    ]);
+  });
+
+  it("refuses a loot range not above 0", () => {
+    expect(
+      balanceTuningProblems("Global", {
+        progression: progression(),
+        threat: threat(),
+        loot: loot({ loot_range: 0 }),
+        survival: survival(),
+      }),
+    ).toEqual(["Balance Global loot: loot_range is 0, it must be above 0"]);
+  });
+
+  it("refuses a flask without a charge", () => {
+    expect(
+      balanceTuningProblems("Global", {
+        progression: progression(),
+        threat: threat(),
+        loot: loot(),
+        survival: survival({ flask: { charges: 0 } }),
+      }),
+    ).toEqual([
+      "Balance Global survival: flask.charges is 0, it must be at least 1",
+    ]);
+  });
+
+  it("refuses a survival fraction outside (0, 1]", () => {
+    expect(
+      balanceTuningProblems("Global", {
+        progression: progression(),
+        threat: threat(),
+        loot: loot(),
+        survival: survival({
+          flask: { heal_fraction: 0 },
+          revive: { cost_fraction: 1.5, mana_fraction: 1 },
+        }),
+      }),
+    ).toEqual([
+      "Balance Global survival: flask.heal_fraction is 0, it must be above 0 and at most 1",
+      "Balance Global survival: revive.cost_fraction is 1.5, it must be above 0 and at most 1",
+    ]);
+  });
+
+  it("refuses a survival duration not above 0", () => {
+    expect(
+      balanceTuningProblems("Global", {
+        progression: progression(),
+        threat: threat(),
+        loot: loot(),
+        survival: survival({
+          flask: { cooldown_secs: -1 },
+          revive: { channel_secs: 0 },
+          globe: { lifetime_secs: 0 },
+        }),
+      }),
+    ).toEqual([
+      "Balance Global survival: flask.cooldown_secs is -1, it must be above 0",
+      "Balance Global survival: revive.channel_secs is 0, it must be above 0",
+      "Balance Global survival: globe.lifetime_secs is 0, it must be above 0",
+    ]);
+  });
+
+  it.skipIf(!hasShippedData)("the shipped Global passes the rule", () => {
+    const json = JSON.parse(
+      readFileSync(
+        join(SHIPPED_JSON_DIR ?? "", "balance", "global.balance.json"),
+        "utf8",
+      ),
+    );
+    expect(balanceTuningProblems(json.key, json.entity)).toEqual([]);
+  });
+});

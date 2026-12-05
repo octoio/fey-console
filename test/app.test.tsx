@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { App } from "@/app";
 import { EntityType, getDefaultEntityReferences } from "@models/common.types";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { emptyArmourFacts } from "@utils/armour-check";
 import * as entityScanner from "@utils/entity-scanner";
 import { FileInfo } from "@utils/entity-scanner";
 import { emptyManaFacts } from "@utils/free-skill-check";
@@ -111,6 +112,8 @@ const createMockScanResult = (files: FileInfo[] = []) => ({
   entities: getDefaultEntityReferences(),
   files,
   manaFacts: emptyManaFacts(),
+  armourFacts: emptyArmourFacts(),
+  blockProblems: [],
 });
 
 describe("App Component", () => {
@@ -327,6 +330,8 @@ describe("App Component", () => {
           { name: "file3.json", path: "file3.json", isEntity: true },
         ],
         manaFacts: emptyManaFacts(),
+        armourFacts: emptyArmourFacts(),
+        blockProblems: [],
       };
 
       mockScanFolderForEntities.mockResolvedValue(mockScanResult);

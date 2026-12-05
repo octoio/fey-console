@@ -5,13 +5,15 @@ export type AchievementType =
   | "None"
   | "SlimeExterminator"
   | "BoarDefender"
-  | "ActTwoCleared";
+  | "ActTwoCleared"
+  | "BanditBreaker";
 
 export const ALL_ACHIEVEMENT_TYPES: AchievementType[] = [
   "None",
   "SlimeExterminator",
   "BoarDefender",
   "ActTwoCleared",
+  "BanditBreaker",
 ];
 
 export enum AchievementOp {

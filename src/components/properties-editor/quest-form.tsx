@@ -3,7 +3,7 @@ import React from "react";
 import { EntityReferenceSelect } from "@components/common/entity-reference-select";
 import { ALL_ACHIEVEMENT_TYPES, AchievementType } from "@models/achievement.types";
 import { EntityType } from "@models/common.types";
-import { ALL_QUEST_ORIGINS, Quest, QuestNode, QuestObjectiveNode, questNodesDepthFirst } from "@models/quest.types";
+import { ALL_QUEST_ORIGINS, Quest, QuestActionNode, QuestActionStartReinforcements, QuestNode, QuestObjectiveNode, questNodesDepthFirst } from "@models/quest.types";
 import { Spawn, TierCompanion } from "@models/spawn.types";
 import { useSkillStore } from "@store/skill.store";
 import { FlagField, NumberField, SelectField, withField } from "./fields";
@@ -21,8 +21,20 @@ export const QuestForm: React.FC<QuestFormProps> = ({ entity, onChange }) => {
   const tierReferences = useSkillStore((state) => state.getEntityReferencesByType(EntityType.QuestDifficulty));
   const anchorReferences = useSkillStore((state) => state.getEntityReferencesByType(EntityType.Anchor));
   const editableObjectives = questNodesDepthFirst(entity.root).filter(
-    (node): node is QuestObjectiveNode => node.type === "Objective" && ["RemainingAtMost", "LitAtLeast"].includes(node.condition.type),
+    (node): node is QuestObjectiveNode => node.type === "Objective" && ["RemainingAtMost", "LitAtLeast", "Escort"].includes(node.condition.type),
   );
+  const reinforcementNodes = questNodesDepthFirst(entity.root).filter(
+    (node): node is QuestActionNode & { action: QuestActionStartReinforcements } => node.type === "Action" && node.action.type === "StartReinforcements",
+  );
+  const updateAction = (nodeId: number, action: QuestActionNode["action"]) => {
+    const update = (node: QuestNode): QuestNode => {
+      if (node.type === "Action" && node.id === nodeId) return { ...node, action };
+      if (node.type === "Sequence" || node.type === "Parallel") return { ...node, children: node.children.map(update) };
+      if (node.type === "Protect") return { ...node, child: update(node.child) };
+      return node;
+    };
+    set({ root: update(entity.root) });
+  };
   const updateCondition = (nodeId: number, condition: QuestObjectiveNode["condition"]) => {
     const update = (node: QuestNode): QuestNode => {
       if (node.type === "Objective" && node.id === nodeId) return { ...node, condition };
@@ -33,7 +45,7 @@ export const QuestForm: React.FC<QuestFormProps> = ({ entity, onChange }) => {
     set({ root: update(entity.root) });
   };
   const spawnNodes = questNodesDepthFirst(entity.root).flatMap((node) => {
-    if (node.type === "Action" && node.action.type === "Spawn") return [{ name: node.name, spawn: node.action.spawn }];
+    if (node.type === "Action" && (node.action.type === "Spawn" || node.action.type === "StartReinforcements")) return [{ name: node.name, spawn: node.action.spawn }];
     if (node.type === "Objective" && node.condition.type === "Channel") {
       return node.condition.spawns.map((spawn, index) => ({ name: `${node.name} channel spawn ${index + 1}`, spawn }));
     }
@@ -42,7 +54,7 @@ export const QuestForm: React.FC<QuestFormProps> = ({ entity, onChange }) => {
   const updateSpawn = (index: number, change: (spawn: Spawn) => Spawn) => {
     let cursor = 0;
     const update = (node: QuestNode): QuestNode => {
-      if (node.type === "Action" && node.action.type === "Spawn") {
+      if (node.type === "Action" && (node.action.type === "Spawn" || node.action.type === "StartReinforcements")) {
         const current = cursor++;
         return current === index ? { ...node, action: { ...node.action, spawn: change(node.action.spawn) } } : node;
       }
@@ -78,7 +90,7 @@ export const QuestForm: React.FC<QuestFormProps> = ({ entity, onChange }) => {
   });
   return (
     <Space direction="vertical" style={{ width: "100%" }}>
-      <Alert type="info" showIcon message="The objective tree structure stays read-only; RemainingAtMost and LitAtLeast conditions can be edited below." />
+      <Alert type="info" showIcon message="The objective tree structure stays read-only; RemainingAtMost, LitAtLeast and Escort conditions and the reinforcements can be edited below." />
       {editableObjectives.map((node) => {
         const condition = node.condition;
         if (condition.type === "LitAtLeast") return (
@@ -95,6 +107,29 @@ export const QuestForm: React.FC<QuestFormProps> = ({ entity, onChange }) => {
               onChange={(amount) => amount !== null && updateCondition(node.id, { ...condition, amount })} />
           </Space>
         );
+        if (condition.type === "Escort") {
+          return (
+            <Space key={node.id} wrap aria-label={`Escort ${node.name}`}>
+              <Text strong>{node.name}</Text>
+              <Select aria-label={`${node.name} character`} value={condition.character.key}
+                options={characterReferences.map((character) => ({ value: character.key, label: character.key }))}
+                onChange={(key: string) => {
+                  const character = characterReferences.find((reference) => reference.key === key);
+                  if (character) updateCondition(node.id, { ...condition, character });
+                }} />
+              <Text>along</Text>
+              <Select mode="multiple" aria-label={`${node.name} route`} value={condition.route.map((anchor) => anchor.key)}
+                options={anchorReferences.map((anchor) => ({ value: anchor.key, label: anchor.key }))}
+                onChange={(keys: string[]) => {
+                  const route = keys.map((key) => anchorReferences.find((reference) => reference.key === key)).filter((reference) => reference !== undefined);
+                  if (route.length > 0) updateCondition(node.id, { ...condition, route });
+                }} />
+              <Text>while a member is within</Text>
+              <InputNumber aria-label={`${node.name} near`} min={1} value={condition.near}
+                onChange={(near) => near !== null && updateCondition(node.id, { ...condition, near })} />
+            </Space>
+          );
+        }
         if (condition.type !== "RemainingAtMost") return null;
         return (
           <Space key={node.id} wrap aria-label={`RemainingAtMost ${node.name}`}>
@@ -116,6 +151,21 @@ export const QuestForm: React.FC<QuestFormProps> = ({ entity, onChange }) => {
               value={condition.at_most}
               onChange={(at_most) => at_most !== null && updateCondition(node.id, { ...condition, at_most })}
             />
+          </Space>
+        );
+      })}
+      {reinforcementNodes.map((node) => {
+        const action = node.action;
+        return (
+          <Space key={node.id} wrap aria-label={`StartReinforcements ${node.name}`}>
+            <Text strong>{node.name}</Text>
+            <Text>{action.spawn.spawn_count} {action.spawn.character.key} every</Text>
+            <InputNumber aria-label={`${node.name} interval`} min={10} value={action.interval}
+              onChange={(interval) => interval !== null && updateAction(node.id, { ...action, interval })} />
+            <Text>seconds, at most</Text>
+            <InputNumber aria-label={`${node.name} cap`} min={1} value={action.cap}
+              onChange={(cap) => cap !== null && updateAction(node.id, { ...action, cap })} />
+            <Checkbox checked={action.rewards} onChange={(event) => updateAction(node.id, { ...action, rewards: event.target.checked })}>rewards</Checkbox>
           </Space>
         );
       })}

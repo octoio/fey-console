@@ -51,7 +51,6 @@ export enum EntityType {
   Sound = "Sound",
   DropTable = "DropTable",
   Character = "Character",
-  AnimationSource = "AnimationSource",
   Projectile = "Projectile",
   Quest = "Quest",
   QuestDifficulty = "QuestDifficulty",
@@ -63,6 +62,7 @@ export enum EntityType {
   Achievement = "Achievement",
   Balance = "Balance",
   PersonalQuest = "PersonalQuest",
+  PackTrait = "PackTrait",
 }
 
 // Update EntityReference to use the enum

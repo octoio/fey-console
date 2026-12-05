@@ -25,6 +25,7 @@ import {
   questNodesDepthFirst,
   type Quest,
   type QuestAction,
+  type QuestActionStartDrains,
   type QuestNode,
 } from "@models/quest.types";
 import {
@@ -131,6 +132,21 @@ describe("drains (fey-rs #412)", () => {
     expect(node.type).toBe("CallDrain");
   });
 
+  it("has the StartDrains flanker, a character (fey-rs #421)", () => {
+    const action: QuestActionStartDrains = {
+      type: "StartDrains",
+      anchor: ref(EntityType.Anchor, "TheWarrensDrainSpawn"),
+      spawn: ref(EntityType.Character, "PlagueRat"),
+      flanker: ref(EntityType.Character, "SewerRat"),
+      batch: { min: 8, max: 12 },
+      batches: { min: 1, max: 2 },
+      gap: 60,
+      cap: 24,
+    };
+    expect(action.flanker?.type).toBe(EntityType.Character);
+    expect(action.flanker?.key).toBe("SewerRat");
+  });
+
   it("has the StopDrains action, which takes no field", () => {
     const action: QuestAction = { type: "StopDrains" };
     expect(action.type).toBe("StopDrains");
@@ -188,6 +204,7 @@ describe("the farm (fey-rs #408)", () => {
     const wait: QuestNode = { type: "Wait", id: 2, name: "calm", duration: 25 };
     const protect: QuestNode = {
       type: "Protect",
+      fallen: "Guard fell",
       id: 1,
       name: "hold",
       title: "Hold the barn doors",

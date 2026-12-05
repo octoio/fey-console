@@ -51,12 +51,12 @@ describe("GroundCard", { timeout: 30000 }, () => {
     expect(circle).not.toHaveProperty("yaw");
   });
 
-  it("offers every ground kind of stage.atd, the farm's Road, Tilled and Mud included, and saves a pick", () => {
-    expect(ALL_GROUND_KINDS).toEqual(["Water", "Dry", "Boardwalk", "Road", "Tilled", "Mud"]);
+  it("offers every ground kind of stage.atd, the farm's Road, Tilled and Mud and the Paved stone included, and saves a pick", () => {
+    expect(ALL_GROUND_KINDS).toEqual(["Water", "Dry", "Boardwalk", "Road", "Tilled", "Mud", "Paved"]);
     const onChange = renderCard([createDefaultGroundZone()]);
     fireEvent.mouseDown(screen.getByRole("combobox", { name: "ground 0 kind" }));
-    fireEvent.click(screen.getByText("Mud"));
-    expect(saved(onChange)[0]).toMatchObject({ kind: "Mud" });
+    fireEvent.click(screen.getByText("Paved"));
+    expect(saved(onChange)[0]).toMatchObject({ kind: "Paved" });
   });
 
   it("adds an effect to a zone", () => {

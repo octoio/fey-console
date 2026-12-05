@@ -1,0 +1,147 @@
+import {
+  BalanceLoot,
+  BalanceProgression,
+  BalanceSurvival,
+  BalanceThreat,
+} from "@models/balance.types";
+
+/**
+ * The progression, threat, loot and survival rule of the Global balance entity (#38), the same as fey-data's
+ * validation of `balance.atd`: every number is above 0 (the default XP chart's base at least 1), the kill XP shares and
+ * the cap of a skill's cooldown cut per level are at most 1, the skill book chance lies in [0, 1], a pick offers at
+ * least 1 card, a full flask holds at least 1 charge, every survival fraction lies in (0, 1] and every survival
+ * duration is above 0, and fey-data cannot parse a Balance entity without any of the four blocks.
+ */
+
+/** What the rule reads of a Balance entity. */
+export interface BalanceTuning {
+  progression?: BalanceProgression;
+  threat?: BalanceThreat;
+  loot?: BalanceLoot;
+  survival?: BalanceSurvival;
+}
+
+const positive = (v: number) => Number.isFinite(v) && v > 0;
+const share = (v: number) => positive(v) && v <= 1;
+
+/** One message per field of `values` that fails `ok`. */
+const failing = (
+  where: string,
+  values: Record<string, number>,
+  ok: (v: number) => boolean,
+  what: string,
+): string[] =>
+  Object.entries(values)
+    .filter(([, v]) => !ok(v))
+    .map(([field, v]) => `${where}: ${field} is ${v}, it must be ${what}`);
+
+/** What is wrong with the progression, threat, loot and survival numbers of the Balance entity `key`, one message each. */
+export const balanceTuningProblems = (
+  key: string,
+  b: BalanceTuning,
+): string[] => {
+  const where = `Balance ${key}`;
+  const missing = [
+    ...(b.progression ? [] : [`${where}: it has no progression`]),
+    ...(b.threat ? [] : [`${where}: it has no threat`]),
+    ...(b.loot ? [] : [`${where}: it has no loot`]),
+    ...(b.survival ? [] : [`${where}: it has no survival`]),
+  ];
+  const p = b.progression;
+  const progression = p
+    ? [
+        ...failing(
+          `${where} progression`,
+          {
+            kill_xp: p.kill_xp,
+            points_per_level: p.points_per_level,
+            health_per_level: p.health_per_level,
+            "default_xp_chart.increment": p.default_xp_chart.increment,
+            "default_xp_chart.growth": p.default_xp_chart.growth,
+            "skill_defaults.power_per_level": p.skill_defaults.power_per_level,
+            "skill_defaults.cooldown_per_level":
+              p.skill_defaults.cooldown_per_level,
+            "skill_defaults.scaling_levels": p.skill_defaults.scaling_levels,
+          },
+          positive,
+          "above 0",
+        ),
+        ...failing(
+          `${where} progression`,
+          { "default_xp_chart.base": p.default_xp_chart.base },
+          (v) => v >= 1,
+          "at least 1",
+        ),
+        ...failing(
+          `${where} progression`,
+          {
+            kill_xp_level_step: p.kill_xp_level_step,
+            kill_xp_floor: p.kill_xp_floor,
+            "skill_defaults.cooldown_per_level_max":
+              p.skill_defaults.cooldown_per_level_max,
+          },
+          share,
+          "above 0 and at most 1",
+        ),
+      ]
+    : [];
+  const threat = b.threat
+    ? failing(`${where} threat`, { ...b.threat }, positive, "above 0")
+    : [];
+  const l = b.loot;
+  const loot = l
+    ? [
+        ...failing(
+          `${where} loot`,
+          { skill_book_chance: l.skill_book_chance },
+          (v) => Number.isFinite(v) && v >= 0 && v <= 1,
+          "between 0 and 1",
+        ),
+        ...failing(
+          `${where} loot`,
+          { pick_options: l.pick_options },
+          (v) => v >= 1,
+          "at least 1",
+        ),
+        ...failing(
+          `${where} loot`,
+          { loot_range: l.loot_range },
+          positive,
+          "above 0",
+        ),
+      ]
+    : [];
+  const s = b.survival;
+  const survival = s
+    ? [
+        ...failing(
+          `${where} survival`,
+          { "flask.charges": s.flask.charges },
+          (v) => v >= 1,
+          "at least 1",
+        ),
+        ...failing(
+          `${where} survival`,
+          {
+            "flask.heal_fraction": s.flask.heal_fraction,
+            "revive.mana_fraction": s.revive.mana_fraction,
+            "revive.cost_fraction": s.revive.cost_fraction,
+          },
+          share,
+          "above 0 and at most 1",
+        ),
+        ...failing(
+          `${where} survival`,
+          {
+            "flask.heal_secs": s.flask.heal_secs,
+            "flask.cooldown_secs": s.flask.cooldown_secs,
+            "revive.channel_secs": s.revive.channel_secs,
+            "globe.lifetime_secs": s.globe.lifetime_secs,
+          },
+          positive,
+          "above 0",
+        ),
+      ]
+    : [];
+  return [...missing, ...progression, ...threat, ...loot, ...survival];
+};

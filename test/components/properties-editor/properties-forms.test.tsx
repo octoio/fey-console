@@ -223,6 +223,42 @@ describe("QuestForm ends_run", { timeout: 30000 }, () => {
     fireEvent.change(screen.getByLabelText("braziers amount"), { target: { value: "1" } });
     expect(saved(onChange).root.condition.amount).toBe(1);
   });
+
+  it("edits an Escort objective's near distance and keeps its route (#479)", () => {
+    const onChange = vi.fn();
+    const route = [1, 2].map((i) => ({ owner: "Octoio", type: "Anchor", key: `LongSpanRoute${i}`, version: 1, id: `Octoio:Anchor:LongSpanRoute${i}:1` }));
+    const condition = { type: "Escort", character: { owner: "Octoio", type: "Character", key: "TheMerchant", version: 1, id: "Octoio:Character:TheMerchant:1" }, route, near: 8 };
+    const root = {
+      type: "Objective", id: 164, name: "escort",
+      metadata: { title: "Walk the merchant across", description: "" }, is_optional: false, condition,
+    } as unknown as Quest["root"];
+    render(<QuestForm entity={quest({ root })} onChange={onChange} />);
+    expect(screen.getByLabelText("Escort escort")).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("escort near"), { target: { value: "10" } });
+    expect(saved(onChange).root.condition).toEqual({ ...condition, near: 10 });
+  });
+
+  it("edits the interval, cap and rewards of reinforcements and lists their spawn for tier adds (#479)", () => {
+    const onChange = vi.fn();
+    const root = {
+      type: "Action", id: 150, name: "shore",
+      action: { type: "StartReinforcements", interval: 60, cap: 8, rewards: false, spawn: {
+        spawn_count: 1,
+        character: { owner: "Octoio", type: "Character", key: "BanditCutthroat", version: 1, id: "Octoio:Character:BanditCutthroat:1" },
+        anchor: { owner: "Octoio", type: "Anchor", key: "LongSpanShore", version: 1, id: "Octoio:Anchor:LongSpanShore:1" },
+        target_adventurer_on_spawn: false,
+      } },
+    } as unknown as Quest["root"];
+    render(<QuestForm entity={quest({ root })} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText("shore interval"), { target: { value: "45" } });
+    expect(saved(onChange).root.action.interval).toBe(45);
+    fireEvent.change(screen.getByLabelText("shore cap"), { target: { value: "4" } });
+    expect(saved(onChange).root.action.cap).toBe(4);
+    fireEvent.click(screen.getByRole("checkbox", { name: "rewards" }));
+    expect(saved(onChange).root.action.rewards).toBe(true);
+    fireEvent.click(screen.getByRole("checkbox", { name: "shore" }));
+    expect(saved(onChange).root.action.spawn.tier_adds).toBe(true);
+  });
 });
 
 const character = (extra: Partial<Character> = {}): Character =>
@@ -284,6 +320,28 @@ describe("CharacterForm skittish", { timeout: 30000 }, () => {
     );
     fireEvent.click(screen.getByRole("checkbox", { name: "wild" }));
     expect("wild" in saved(onChange).skittish!).toBe(false);
+  });
+});
+
+describe("CharacterForm carried prop (fey-rs #479)", { timeout: 30000 }, () => {
+  it("naming a prop adds it at the feet and clearing the name removes the key", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<CharacterForm entity={character()} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText("carried prop"), { target: { value: "VCart" } });
+    expect(saved(onChange).carried_prop).toEqual({ prop: "VCart", x: 0, z: 0 });
+    rerender(<CharacterForm entity={character({ carried_prop: { prop: "VCart", x: 0, z: 0 } })} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText("carried prop"), { target: { value: "" } });
+    expect("carried_prop" in saved(onChange)).toBe(false);
+  });
+
+  it("edits its place and clearing the yaw drops that key", () => {
+    const onChange = vi.fn();
+    const carried_prop = { prop: "VCart", x: 0, z: 2.4, yaw: -90 };
+    render(<CharacterForm entity={character({ carried_prop })} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText("carried z"), { target: { value: "3" } });
+    expect(saved(onChange).carried_prop).toEqual({ prop: "VCart", x: 0, z: 3, yaw: -90 });
+    fireEvent.change(screen.getByLabelText("carried yaw"), { target: { value: "" } });
+    expect(saved(onChange).carried_prop).toEqual({ prop: "VCart", x: 0, z: 2.4 });
   });
 });
 

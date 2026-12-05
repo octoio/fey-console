@@ -1,5 +1,4 @@
-import { StatAffix } from "./affix.types";
-import { EntityReference, IntRange, Metadata } from "./common.types";
+import { EntityReference, Metadata } from "./common.types";
 import { QualityType } from "./quality.types";
 import { Trigger } from "./trigger.types";
 import { VisualLayer } from "./visual.types";
@@ -24,14 +23,27 @@ export enum EquipmentCategory {
 export const ALL_EQUIPMENT_CATEGORIES: EquipmentCategory[] =
   Object.values(EquipmentCategory);
 
+/** What an armour piece is for (#484): the purpose it drops as decides its primary stat and its extra lines. */
+export enum Purpose {
+  /** Holding the monsters. */
+  Guardian = "Guardian",
+  /** Healing. */
+  Mender = "Mender",
+  /** Weapon damage. */
+  Striker = "Striker",
+  /** Spell damage. */
+  Arcanist = "Arcanist",
+}
+
+export const ALL_PURPOSES: Purpose[] = Object.values(Purpose);
+
 export type Equipment = {
   metadata: Metadata;
   category: EquipmentCategory;
   quality: QualityType;
   icon_reference: EntityReference; // Image
-  base_stat_affixes: StatAffix[];
-  random_stat_affix_count: IntRange; // 0..100
-  random_stat_affixes: StatAffix[];
+  /** The purposes a piece can drop as; one is drawn when it is rolled; a named piece lists one. */
+  purposes: Purpose[];
   /** Fire on something happening to the wearer while the item is worn. */
   triggers?: Trigger[];
   /** Character level needed to equip it (absent: any; min 2). */

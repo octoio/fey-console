@@ -22,6 +22,7 @@ describe.skipIf(!hasShippedData)(shippedTitle("the Rat Warrens"), () => {
     );
     expect(drains?.call_anchor?.key).toBe("TheWarrensCallDrain");
     expect(drains?.batch).toEqual({ min: 8, max: 12 });
+    expect(drains?.flanker?.key).toBe("SewerRat");
   });
 
   it("stops its drains after the kill objective and before the message", () => {
