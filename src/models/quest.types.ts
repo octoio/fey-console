@@ -280,7 +280,7 @@ export interface QuestActionRehome {
 }
 
 // The looks of the light the client knows; its look table says what each one is
-export type LightLook = "Sunset" | "Dusk" | "Lamplit";
+export type LightLook = "Sunset" | "Dusk" | "Lamplit" | "Night";
 
 // The light of the stage goes to `look` over `seconds` (0 = at once), from the look it is at now. A
 // player who joins later sees the light the stage is at.
@@ -342,6 +342,9 @@ export interface QuestProtectNode extends QuestNodeBase {
   type: "Protect";
   title: string; // min 1
   character: EntityReference; // Character
+  fallen: string; // min 1
+  at_least?: number;
+  gold_each?: number;
   child: QuestNode;
   optional?: boolean;
   bonus_achievement?: AchievementType;
