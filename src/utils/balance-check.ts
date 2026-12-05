@@ -1,4 +1,5 @@
 import {
+  BalanceCombat,
   BalanceLoot,
   BalanceProgression,
   BalanceSurvival,
@@ -6,11 +7,13 @@ import {
 } from "@models/balance.types";
 
 /**
- * The progression, threat, loot and survival rule of the Global balance entity (#38), the same as fey-data's
+ * The progression, threat, loot, survival and combat rule of the Global balance entity (#38), the same as fey-data's
  * validation of `balance.atd`: every number is above 0 (the default XP chart's base at least 1), the kill XP shares and
  * the cap of a skill's cooldown cut per level are at most 1, the skill book chance lies in [0, 1], a pick offers at
  * least 1 card, a full flask holds at least 1 charge, every survival fraction lies in (0, 1] and every survival
- * duration is above 0, and fey-data cannot parse a Balance entity without any of the four blocks.
+ * duration is above 0; the mitigation cap and the level damage limit lie in (0, 1), the lowest attack speed lies above
+ * 0 and below the highest, and the diminishing steps are not empty, each in [0, 1], none larger than the one before
+ * it; fey-data cannot parse a Balance entity without any of the five blocks.
  */
 
 /** What the rule reads of a Balance entity. */
@@ -19,10 +22,12 @@ export interface BalanceTuning {
   threat?: BalanceThreat;
   loot?: BalanceLoot;
   survival?: BalanceSurvival;
+  combat?: BalanceCombat;
 }
 
 const positive = (v: number) => Number.isFinite(v) && v > 0;
 const share = (v: number) => positive(v) && v <= 1;
+const openShare = (v: number) => positive(v) && v < 1;
 
 /** One message per field of `values` that fails `ok`. */
 const failing = (
@@ -35,7 +40,49 @@ const failing = (
     .filter(([, v]) => !ok(v))
     .map(([field, v]) => `${where}: ${field} is ${v}, it must be ${what}`);
 
-/** What is wrong with the progression, threat, loot and survival numbers of the Balance entity `key`, one message each. */
+/** What is wrong with the combat block: one message per field, the attack speed and the steps as a whole. */
+const combatProblems = (where: string, c: BalanceCombat): string[] => {
+  const speed = c.attack_speed;
+  const steps = c.diminishing.steps;
+  const stepsOk =
+    steps.length > 0 &&
+    steps.every((s, i) => s >= 0 && s <= 1 && (i === 0 || s <= steps[i - 1]));
+  return [
+    ...failing(
+      where,
+      {
+        "mitigation.cap": c.mitigation.cap,
+        "level_difference.damage_limit": c.level_difference.damage_limit,
+      },
+      openShare,
+      "above 0 and below 1",
+    ),
+    ...failing(
+      where,
+      {
+        "mitigation.decay": c.mitigation.decay,
+        "level_difference.damage_step": c.level_difference.damage_step,
+        "diminishing.window_secs": c.diminishing.window_secs,
+      },
+      positive,
+      "above 0",
+    ),
+    ...(positive(speed.min) &&
+    Number.isFinite(speed.max) &&
+    speed.min < speed.max
+      ? []
+      : [
+          `${where}: attack_speed.min is ${speed.min} and max ${speed.max}, min must be above 0 and below max`,
+        ]),
+    ...(stepsOk
+      ? []
+      : [
+          `${where}: diminishing.steps is [${steps.join(", ")}], it must not be empty, each step in [0, 1], none larger than the one before`,
+        ]),
+  ];
+};
+
+/** What is wrong with the progression, threat, loot, survival and combat numbers of the Balance entity `key`, one message each. */
 export const balanceTuningProblems = (
   key: string,
   b: BalanceTuning,
@@ -46,6 +93,7 @@ export const balanceTuningProblems = (
     ...(b.threat ? [] : [`${where}: it has no threat`]),
     ...(b.loot ? [] : [`${where}: it has no loot`]),
     ...(b.survival ? [] : [`${where}: it has no survival`]),
+    ...(b.combat ? [] : [`${where}: it has no combat`]),
   ];
   const p = b.progression;
   const progression = p
@@ -143,5 +191,13 @@ export const balanceTuningProblems = (
         ),
       ]
     : [];
-  return [...missing, ...progression, ...threat, ...loot, ...survival];
+  const combat = b.combat ? combatProblems(`${where} combat`, b.combat) : [];
+  return [
+    ...missing,
+    ...progression,
+    ...threat,
+    ...loot,
+    ...survival,
+    ...combat,
+  ];
 };

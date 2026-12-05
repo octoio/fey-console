@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it, expect } from "vitest";
 import {
+  BalanceCombat,
   BalanceLoot,
   BalanceProgression,
   BalanceSurvival,
@@ -68,6 +69,37 @@ const survival = (
   globe: { lifetime_secs: 20, ...over.globe },
 });
 
+const combat = (
+  over: {
+    mitigation?: Partial<BalanceCombat["mitigation"]>;
+    level_difference?: Partial<BalanceCombat["level_difference"]>;
+    attack_speed?: Partial<BalanceCombat["attack_speed"]>;
+    diminishing?: Partial<BalanceCombat["diminishing"]>;
+  } = {},
+): BalanceCombat => ({
+  mitigation: { cap: 0.7, decay: 0.01, ...over.mitigation },
+  level_difference: {
+    damage_step: 0.03,
+    damage_limit: 0.3,
+    ...over.level_difference,
+  },
+  attack_speed: { min: 0.25, max: 4, ...over.attack_speed },
+  diminishing: {
+    window_secs: 15,
+    steps: [1, 0.5, 0.25],
+    ...over.diminishing,
+  },
+});
+
+const withCombat = (c: BalanceCombat) =>
+  balanceTuningProblems("Global", {
+    progression: progression(),
+    threat: threat(),
+    loot: loot(),
+    survival: survival(),
+    combat: c,
+  });
+
 describe("balance tuning check (#38), as fey-data's", () => {
   it("accepts the shipped numbers", () => {
     expect(
@@ -76,6 +108,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat(),
         loot: loot(),
         survival: survival(),
+        combat: combat(),
       }),
     ).toEqual([]);
   });
@@ -87,6 +120,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat({ heal: -1 }),
         loot: loot(),
         survival: survival(),
+        combat: combat(),
       }),
     ).toEqual([
       "Balance Global progression: kill_xp is 0, it must be above 0",
@@ -101,6 +135,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat(),
         loot: loot(),
         survival: survival(),
+        combat: combat(),
       }),
     ).toEqual([
       "Balance Global progression: points_per_level is 0, it must be above 0",
@@ -117,6 +152,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat(),
         loot: loot(),
         survival: survival(),
+        combat: combat(),
       }),
     ).toEqual([
       "Balance Global progression: kill_xp_level_step is 1.5, it must be above 0 and at most 1",
@@ -133,6 +169,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat(),
         loot: loot(),
         survival: survival(),
+        combat: combat(),
       }),
     ).toEqual([
       "Balance Global progression: skill_defaults.cooldown_per_level_max is 1.2, it must be above 0 and at most 1",
@@ -145,6 +182,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
       "Balance Global: it has no threat",
       "Balance Global: it has no loot",
       "Balance Global: it has no survival",
+      "Balance Global: it has no combat",
     ]);
   });
 
@@ -155,6 +193,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat(),
         loot: loot({ skill_book_chance: 1.5 }),
         survival: survival(),
+        combat: combat(),
       }),
     ).toEqual([
       "Balance Global loot: skill_book_chance is 1.5, it must be between 0 and 1",
@@ -168,6 +207,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat(),
         loot: loot({ pick_options: 0 }),
         survival: survival(),
+        combat: combat(),
       }),
     ).toEqual([
       "Balance Global loot: pick_options is 0, it must be at least 1",
@@ -181,6 +221,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat(),
         loot: loot({ loot_range: 0 }),
         survival: survival(),
+        combat: combat(),
       }),
     ).toEqual(["Balance Global loot: loot_range is 0, it must be above 0"]);
   });
@@ -192,6 +233,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat(),
         loot: loot(),
         survival: survival({ flask: { charges: 0 } }),
+        combat: combat(),
       }),
     ).toEqual([
       "Balance Global survival: flask.charges is 0, it must be at least 1",
@@ -208,6 +250,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
           flask: { heal_fraction: 0 },
           revive: { cost_fraction: 1.5, mana_fraction: 1 },
         }),
+        combat: combat(),
       }),
     ).toEqual([
       "Balance Global survival: flask.heal_fraction is 0, it must be above 0 and at most 1",
@@ -226,12 +269,71 @@ describe("balance tuning check (#38), as fey-data's", () => {
           revive: { channel_secs: 0 },
           globe: { lifetime_secs: 0 },
         }),
+        combat: combat(),
       }),
     ).toEqual([
       "Balance Global survival: flask.cooldown_secs is -1, it must be above 0",
       "Balance Global survival: revive.channel_secs is 0, it must be above 0",
       "Balance Global survival: globe.lifetime_secs is 0, it must be above 0",
     ]);
+  });
+
+  it("refuses a combat cap outside (0, 1)", () => {
+    expect(
+      withCombat(
+        combat({
+          mitigation: { cap: 1 },
+          level_difference: { damage_limit: 0 },
+        }),
+      ),
+    ).toEqual([
+      "Balance Global combat: mitigation.cap is 1, it must be above 0 and below 1",
+      "Balance Global combat: level_difference.damage_limit is 0, it must be above 0 and below 1",
+    ]);
+  });
+
+  it("refuses a combat rate not above 0", () => {
+    expect(
+      withCombat(
+        combat({
+          mitigation: { decay: 0 },
+          level_difference: { damage_step: -0.03 },
+        }),
+      ),
+    ).toEqual([
+      "Balance Global combat: mitigation.decay is 0, it must be above 0",
+      "Balance Global combat: level_difference.damage_step is -0.03, it must be above 0",
+    ]);
+  });
+
+  it("refuses attack speed limits out of order", () => {
+    for (const [min, max] of [
+      [0, 4],
+      [2, 2],
+      [4, 0.25],
+    ]) {
+      expect(withCombat(combat({ attack_speed: { min, max } }))).toEqual([
+        `Balance Global combat: attack_speed.min is ${min} and max ${max}, min must be above 0 and below max`,
+      ]);
+    }
+  });
+
+  it("refuses a diminishing window not above 0", () => {
+    expect(withCombat(combat({ diminishing: { window_secs: 0 } }))).toEqual([
+      "Balance Global combat: diminishing.window_secs is 0, it must be above 0",
+    ]);
+  });
+
+  it("refuses bad diminishing steps", () => {
+    for (const steps of [[], [1.5, 0.5], [1, -0.5], [1, 0.25, 0.5]]) {
+      expect(withCombat(combat({ diminishing: { steps } }))).toEqual([
+        `Balance Global combat: diminishing.steps is [${steps.join(", ")}], it must not be empty, each step in [0, 1], none larger than the one before`,
+      ]);
+    }
+    expect(withCombat(combat({ diminishing: { steps: [1] } }))).toEqual([]);
+    expect(
+      withCombat(combat({ diminishing: { steps: [1, 0.5, 0.25, 0] } })),
+    ).toEqual([]);
   });
 
   it.skipIf(!hasShippedData)("the shipped Global passes the rule", () => {
