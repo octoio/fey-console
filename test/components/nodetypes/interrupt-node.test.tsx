@@ -56,6 +56,22 @@ vi.mock("@components/node-common", () => ({
   NodeInteractive: ({ children }: { children: React.ReactNode }) => (
     <div>{children}</div>
   ),
+  NodeEntityReference: ({
+    label,
+    value,
+    onChange,
+  }: {
+    label: string;
+    value: string;
+    onChange: (e: { key: string; type: string }) => void;
+  }) => (
+    <input
+      aria-label={label}
+      data-testid="blocked-by"
+      value={value}
+      onChange={(e) => onChange({ key: e.target.value, type: "Status" })}
+    />
+  ),
   StatusEffectEditor: ({
     statusEffect,
   }: {
@@ -131,6 +147,27 @@ describe("InterruptNode", () => {
     fireEvent.click(screen.getByRole("checkbox"));
     expect(mockUpdateNodeData).toHaveBeenCalledWith({
       on_interrupt: undefined,
+    });
+  });
+
+  it("sets blocked_by to the chosen status and drops it when cleared", () => {
+    render(<InterruptNode {...props({ target: "Enemy" })} />);
+    fireEvent.change(screen.getByTestId("blocked-by"), {
+      target: { value: "Rattled" },
+    });
+    expect(mockUpdateNodeData).toHaveBeenCalledWith({
+      blocked_by: { key: "Rattled", type: "Status" },
+    });
+    render(
+      <InterruptNode
+        {...props({ target: "Enemy", blocked_by: { key: "Rattled" } })}
+      />,
+    );
+    fireEvent.change(screen.getAllByTestId("blocked-by")[1], {
+      target: { value: "" },
+    });
+    expect(mockUpdateNodeData).toHaveBeenLastCalledWith({
+      blocked_by: undefined,
     });
   });
 });

@@ -417,6 +417,37 @@ describe("StatusEffectEditor", () => {
     });
   });
 
+  describe("Max stacks", () => {
+    it("sets max_stacks and leaves it out when emptied", () => {
+      render(
+        <StatusEffectEditor
+          statusEffect={mockStatusEffect}
+          onChange={mockOnChange}
+        />,
+      );
+      fireEvent.change(screen.getByTestId("max-stacks"), {
+        target: { value: "3" },
+      });
+      expect(mockOnChange).toHaveBeenCalledWith({
+        ...mockStatusEffect,
+        max_stacks: 3,
+      });
+    });
+
+    it("drops max_stacks when cleared", () => {
+      render(
+        <StatusEffectEditor
+          statusEffect={{ ...mockStatusEffect, max_stacks: 3 }}
+          onChange={mockOnChange}
+        />,
+      );
+      fireEvent.change(screen.getByTestId("max-stacks"), {
+        target: { value: "" },
+      });
+      expect(mockOnChange).toHaveBeenCalledWith(mockStatusEffect);
+    });
+  });
+
   describe("Duration Management", () => {
     it("renders duration table with correct data", () => {
       render(
