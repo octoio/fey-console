@@ -40,6 +40,58 @@ export interface Balance {
   loot: BalanceLoot;
   /** The flask, revive and health globe numbers (#38). */
   survival: BalanceSurvival;
+  /** The mitigation, level difference, attack speed and crowd-control numbers (#38). */
+  combat: BalanceCombat;
+}
+
+/**
+ * How armour and resistance mitigate a hit, how a level difference changes damage, the attack speed limits and the
+ * diminishing returns of crowd control (#38).
+ */
+export interface BalanceCombat {
+  /** The mitigation curve of armour and resistance. */
+  mitigation: CombatMitigation;
+  /** How a level difference between attacker and target changes damage. */
+  level_difference: CombatLevelDifference;
+  /** The AttackSpeed limits. */
+  attack_speed: CombatAttackSpeed;
+  /** The diminishing returns of crowd control. */
+  diminishing: CombatDiminishing;
+}
+
+/** The mitigation curve of armour and resistance (#38). */
+export interface CombatMitigation {
+  /** The largest share of a hit that resistance removes (or adds, for a negative resistance), in (0, 1). */
+  cap: number;
+  /** How fast the mitigation curve rises towards its cap per point of resistance. */
+  decay: number;
+}
+
+/** How a level difference changes damage (#38). */
+export interface CombatLevelDifference {
+  /** The share of damage gained per level the attacker is above the target (lost per level below). */
+  damage_step: number;
+  /** The level-difference damage factor stays within 1 plus or minus this share, in (0, 1). */
+  damage_limit: number;
+}
+
+/** The AttackSpeed limits (#38): the auto-attack interval is the cooldown divided by AttackSpeed. */
+export interface CombatAttackSpeed {
+  /** The lowest AttackSpeed that counts, above 0 and below max. */
+  min: number;
+  /** The highest AttackSpeed that counts. */
+  max: number;
+}
+
+/** The diminishing returns of crowd control (#38). */
+export interface CombatDiminishing {
+  /** How long, in seconds, a character must go without one kind of crowd control to take it at full length again. */
+  window_secs: number;
+  /**
+   * The share of its duration the 1st, 2nd, ... application of one kind of crowd control within the window keeps;
+   * an application past the list is resisted. Not empty, each in [0, 1], none larger than the one before it.
+   */
+  steps: number[];
 }
 
 /** The player's rest and regeneration rules: the flask, the revive of a fallen ally and the health globe (#38). */
