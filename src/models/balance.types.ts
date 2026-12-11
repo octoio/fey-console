@@ -24,6 +24,8 @@ export interface Balance {
   party_health: number;
   party_damage: number;
   party_mana: number;
+  /** How fast a party member's skill Mana costs grow with the caster's level from level 4 on: listed x (1 + growth x max(0, level - 3)); 0 = the listed cost. Monsters pay the listed cost. */
+  party_mana_cost_growth: number;
   monster_health: number;
   monster_damage: number;
   monster_mana: number;
