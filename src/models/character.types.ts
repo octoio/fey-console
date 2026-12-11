@@ -101,6 +101,8 @@ export type Character = {
   xp_chart?: XpChart;
   /** Starting level (default 1). Stats change only through level_growth; scales the XP a kill pays and the damage rule against the opponent's level. */
   level?: number;
+  /** How fast this monster's damage grows with its level, a factor on the global growth (`monster_damage_growth` of the balance); absent = 1, 0 to 3. */
+  damage_growth?: number;
   /** Per-level stat growth and level cap. */
   level_growth?: LevelGrowth;
   /** Normal (default), Elite or Boss. */
