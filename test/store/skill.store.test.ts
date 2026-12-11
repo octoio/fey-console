@@ -6,7 +6,6 @@ import { RequirementOperator } from "@models/requirement.types";
 import {
   SkillActionNodeType,
   SkillTargetType,
-  SkillIndicatorPosition,
   SkillActionNode,
   SkillEntityDefinition,
 } from "@models/skill.types";
@@ -48,7 +47,6 @@ describe("useSkillStore", () => {
             key: "DefaultIcon",
             version: 1,
           },
-          indicators: [],
           cast_distance: {
             max: 1,
           },
@@ -470,29 +468,6 @@ describe("useSkillStore", () => {
         newIconRef,
       );
     });
-
-    it("should set indicators", () => {
-      const { result } = renderHook(() => useSkillStore());
-      const indicators = [
-        {
-          model_reference: {
-            id: "test-model",
-            type: EntityType.Model,
-            owner: "Test",
-            key: "TestModel",
-            version: 1,
-          },
-          position: SkillIndicatorPosition.Character,
-          scale: { x: 1, y: 1, z: 1 },
-        },
-      ];
-
-      act(() => {
-        result.current.setIndicators(indicators);
-      });
-
-      expect(result.current.skillData?.entity.indicators).toEqual(indicators);
-    });
   });
 
   describe("Import/Export", () => {
@@ -549,7 +524,6 @@ describe("useSkillStore", () => {
             key: "ImportedIcon",
             version: 1,
           },
-          indicators: [],
           cast_distance: { max: 5 },
         },
       };
@@ -800,7 +774,6 @@ describe("useSkillStore", () => {
             key: "NewIcon",
             version: 1,
           },
-          indicators: [],
           cast_distance: { max: 8 },
         },
       };

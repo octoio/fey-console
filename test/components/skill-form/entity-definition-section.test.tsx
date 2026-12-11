@@ -48,7 +48,6 @@ describe("EntityDefinitionSection", () => {
         key: "test-icon",
         version: 1,
       },
-      indicators: [],
       cast_distance: {
         max: 5.0,
       },

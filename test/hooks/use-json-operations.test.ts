@@ -30,7 +30,6 @@ describe("useJsonOperations Hook", () => {
       updateNode: vi.fn(),
       removeNode: vi.fn(),
       setIconReference: vi.fn(),
-      setIndicators: vi.fn(),
       nodes: [],
       edges: [],
       onNodesChange: vi.fn(),
