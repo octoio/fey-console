@@ -12,6 +12,7 @@ import {
 } from "antd";
 import React, { useEffect, useState } from "react";
 import { EntityReferenceSelect } from "@components/common/entity-reference-select";
+import { FlagField } from "@components/properties-editor/fields";
 import {
   AnchorEntityDefinition,
   AnchorType,
@@ -327,6 +328,13 @@ export const StageEditor: React.FC<StageEditorProps> = ({
                   }))}
                 />
               </Space>
+              <FlagField
+                label="walls block sight"
+                value={stage.walls_block_sight}
+                onChange={(walls_block_sight) =>
+                  updateStage({ ...stage, walls_block_sight })
+                }
+              />
 
               <Text strong>Thumbnail (optional)</Text>
               <EntityReferenceSelect
