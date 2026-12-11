@@ -188,18 +188,6 @@ export type SkillActionCallDrainNode = SkillActionNode & {
   type: SkillActionNodeType.CallDrain;
 };
 
-export enum SkillIndicatorPosition {
-  Character = "Character",
-  Mouse = "Mouse",
-  FromCharacterToMouse = "FromCharacterToMouse",
-}
-
-export type SkillIndicator = {
-  model_reference: EntityReference;
-  position: SkillIndicatorPosition;
-  scale: Vector3;
-};
-
 /**
  * A channelled skill: the caster stands still and the skill works until the mana cannot pay the next
  * pulse, the caster moves, casts, is stunned or cancels. `cost.mana` is the start cost. Its tree is the
@@ -224,7 +212,6 @@ export type Skill = {
   target_type: SkillTargetType;
   execution_root: SkillActionNode;
   cast_distance: CastDistance;
-  indicators: SkillIndicator[];
   /** Skill XP earned on use and how the level scales the skill; absent = no XP. */
   experience?: SkillExperience;
   /** true: the caster may walk while casting and the cast runs on (movement skills); absent = a move input before the cast window ends cancels the cast. */
@@ -266,9 +253,6 @@ export const ALL_SKILL_ACTION_NODE_TYPES: SkillActionNodeType[] =
 
 export const ALL_SKILL_MOVE_MODES: SkillMoveMode[] =
   Object.values(SkillMoveMode).sort();
-
-export const ALL_SKILL_INDICATOR_POSITIONS: SkillIndicatorPosition[] =
-  Object.values(SkillIndicatorPosition).sort();
 
 export const ALL_PROJECTILE_SPAWN_POSITION_TYPES: ProjectileSpawnPositionType[] =
   Object.values(ProjectileSpawnPositionType).sort();

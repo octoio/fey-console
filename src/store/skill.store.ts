@@ -27,7 +27,6 @@ import {
   SkillCategory,
   SkillChannel,
   SkillEntityDefinition,
-  SkillIndicator,
   SkillMoveMode,
   SkillTargetType,
 } from "@models/skill.types";
@@ -88,7 +87,6 @@ interface SkillEditorState {
   setNodes: (updatedNodes: Node[]) => void;
 
   setIconReference: (iconReference: EntityReference) => void;
-  setIndicators: (indicators: SkillIndicator[]) => void;
 
   updateEntityDefinition: (definition: SkillEntityDefinition) => void;
 
@@ -128,7 +126,6 @@ const defaultSkill: SkillEntityDefinition = {
       key: "DefaultIcon",
       version: 1,
     },
-    indicators: [],
     cast_distance: {
       max: 1,
     },
@@ -742,13 +739,6 @@ export const useSkillStore = create<SkillEditorState>()(
         get().updateSkillEntity((entity) => ({
           ...entity,
           icon_reference: iconReference,
-        }));
-      },
-
-      setIndicators: (indicators) => {
-        get().updateSkillEntity((entity) => ({
-          ...entity,
-          indicators,
         }));
       },
 
