@@ -26,6 +26,7 @@ import {
 } from "@models/generator.types";
 import { hintsFor, PrefabKindLookup, specProblems } from "@utils/mapgen-check";
 import { GeneratorSchematic } from "./generator-schematic";
+import { MazeRulesCard } from "./maze-rules-card";
 import { WaterRulesCard } from "./water-rules-card";
 
 const { Text } = Typography;
@@ -270,6 +271,7 @@ export const GeneratorCard: React.FC<GeneratorCardProps> = ({
 
         <WaterRulesCard label="sewer" rules={spec.sewer} onChange={(sewer) => set({ sewer })} />
         <WaterRulesCard label="water" rules={spec.water} onChange={(water) => set({ water })} />
+        <MazeRulesCard rules={spec.maze} onChange={(maze) => set({ maze })} />
 
         <Card size="small" title="Requirements schematic (not the generator)">
           <GeneratorSchematic spec={spec} />

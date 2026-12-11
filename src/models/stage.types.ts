@@ -28,6 +28,7 @@ export enum StageTheme {
   Crypt = "Crypt",
   Swamp = "Swamp",
   Sewer = "Sewer",
+  Maze = "Maze",
 }
 
 export const ALL_STAGE_THEMES: StageTheme[] = Object.values(StageTheme);
@@ -137,6 +138,7 @@ export interface Stage {
   ground?: GroundZone[]; // ground that is not plain dry floor (optional)
   gates?: Gate[]; // obstacles that can open during the stage (optional)
   generator?: GeneratorSpec; // map generator spec (generator.atd); every anchor then needs a binding
+  walls_block_sight?: boolean; // the walls block what the party sees (the maze); absent = distance only
 }
 
 export type StageEntityDefinition = {
