@@ -6,7 +6,6 @@ import { RequirementOperator } from "@models/requirement.types";
 import {
   SkillActionNodeType,
   SkillTargetType,
-  SkillIndicatorPosition,
   SkillActionNode,
   SkillEntityDefinition,
 } from "@models/skill.types";
@@ -48,7 +47,6 @@ describe("useSkillStore", () => {
             key: "DefaultIcon",
             version: 1,
           },
-          indicators: [],
           cast_distance: {
             max: 1,
           },
@@ -351,6 +349,23 @@ describe("useSkillStore", () => {
       expect(newNode?.data).not.toHaveProperty("on_interrupt");
     });
 
+    it("should add a cleanse node aimed at the selected ally", () => {
+      const { result } = renderHook(() => useSkillStore());
+
+      act(() => {
+        result.current.addNode(SkillActionNodeType.Cleanse, null);
+      });
+
+      const newNode = result.current.nodes.find(
+        (n) => n.type === SkillActionNodeType.Cleanse,
+      );
+      expect(newNode).toBeDefined();
+      expect(newNode?.data.target_mechanic).toEqual({
+        type: EffectTargetMechanicType.Selected,
+      });
+      expect(newNode?.data.target).toBe(EffectTarget.Ally);
+    });
+
     it("should add node with parent and create edge", () => {
       const { result } = renderHook(() => useSkillStore());
       const initialNodeCount = result.current.nodes.length;
@@ -453,29 +468,6 @@ describe("useSkillStore", () => {
         newIconRef,
       );
     });
-
-    it("should set indicators", () => {
-      const { result } = renderHook(() => useSkillStore());
-      const indicators = [
-        {
-          model_reference: {
-            id: "test-model",
-            type: EntityType.Model,
-            owner: "Test",
-            key: "TestModel",
-            version: 1,
-          },
-          position: SkillIndicatorPosition.Character,
-          scale: { x: 1, y: 1, z: 1 },
-        },
-      ];
-
-      act(() => {
-        result.current.setIndicators(indicators);
-      });
-
-      expect(result.current.skillData?.entity.indicators).toEqual(indicators);
-    });
   });
 
   describe("Import/Export", () => {
@@ -532,7 +524,6 @@ describe("useSkillStore", () => {
             key: "ImportedIcon",
             version: 1,
           },
-          indicators: [],
           cast_distance: { max: 5 },
         },
       };
@@ -783,7 +774,6 @@ describe("useSkillStore", () => {
             key: "NewIcon",
             version: 1,
           },
-          indicators: [],
           cast_distance: { max: 8 },
         },
       };

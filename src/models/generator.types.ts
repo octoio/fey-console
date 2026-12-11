@@ -36,6 +36,8 @@ export enum AnchorSlot {
   GatePack = "GatePack",
   ChestGuard = "ChestGuard",
   CallSpawn = "CallSpawn",
+  ForestThicket = "ForestThicket",
+  ForestDeepThicket = "ForestDeepThicket",
 }
 
 export enum RoomSize {
@@ -152,6 +154,29 @@ export interface WaterRules {
   effects: GroundEffect[]; // min 1
 }
 
+// Where a Forest keeps its wild animals: the open ground a wild animal's home keeps toward the camera (the length of its camera strip).
+export interface WildlifeRules {
+  open_clearance: number; // > 0
+}
+
+// A Crypt laid out as a maze (#541): a square grid of corridor-wide passages, chambers of chamber x chamber cells.
+export interface MazeRules {
+  cells: number; // odd, at least 2 x chamber + 5: the grid is cells x cells
+  chamber: number; // odd, at least 3: a chamber's side in cells
+  loops: number; // 0..0.5: the share of the closed walls between nearby rooms that open again
+  loop_span: number; // at least 2: a loop opens only between rooms at most this many tree steps apart
+  dead_ends: IntRange; // min <= max: passage cells with one opening the finished maze holds
+}
+
+// TheMaze's rules: the default when a maze is added
+export const createDefaultMazeRules = (): MazeRules => ({
+  cells: 17,
+  chamber: 3,
+  loops: 0.15,
+  loop_span: 10,
+  dead_ends: { min: 15, max: 25 },
+});
+
 export const createDefaultGroundEffect = (): GroundEffect => ({
   status: { id: "", key: "", owner: "Octoio", type: EntityType.Status, version: 1 },
   who: GroundEffectWho.Walkers,
@@ -173,6 +198,7 @@ export interface GeneratorSpec {
   pinned?: PinnedPrefab[];
   party_size?: number;
   corridor_width?: number;
+  corridor_body_class?: number;
   fill: RoomRole;
   max_attempts?: number;
   candidates?: number;
@@ -180,6 +206,8 @@ export interface GeneratorSpec {
   gates?: GateRules;
   sewer?: WaterRules; // turns a Crypt into a sewer
   water?: WaterRules; // the water of a Forest or a Swamp
+  wildlife?: WildlifeRules; // a Forest only
+  maze?: MazeRules; // turns a Crypt into a maze (no sewer, no gates)
 }
 
 export interface AnchorBinding {

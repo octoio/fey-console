@@ -1,14 +1,12 @@
-import { Checkbox, CheckboxChangeEvent } from "antd";
+import { Checkbox, CheckboxChangeEvent, Input } from "antd";
 import { NodeProps } from "reactflow";
 import { FullWidthInputNumber } from "@components/common/styled-components";
 import {
   createNodeComponent,
   NODE_COLORS,
   NodeField,
-  NodeEntityReferences,
   NodeInteractive,
 } from "@components/node-common";
-import { EntityType } from "@models/common.types";
 import { SkillActionNodeType } from "@models/skill.types";
 import {
   createNodeDataHandler,
@@ -62,12 +60,24 @@ export const AnimationNode = createNodeComponent({
           </NodeInteractive>
         </NodeField>
 
-        <NodeEntityReferences
-          entityType={EntityType.AnimationSource}
-          title="Animations"
-          values={animationsHandler.data}
-          onChange={animationsHandler.onChange}
-        />
+        <NodeField label="Animation clip keys (one per line)">
+          <NodeInteractive>
+            <Input.TextArea
+              key={JSON.stringify(animationsHandler.data)}
+              aria-label="Animation clip keys"
+              defaultValue={animationsHandler.data.join("\n")}
+              onBlur={(event) => {
+                const keys = event.currentTarget.value
+                  .split("\n")
+                  .map((key) => key.trim())
+                  .filter(Boolean);
+                if (keys.join("\n") !== animationsHandler.data.join("\n")) {
+                  animationsHandler.onChange(keys);
+                }
+              }}
+            />
+          </NodeInteractive>
+        </NodeField>
       </>
     );
   },

@@ -79,6 +79,22 @@ describe("LitAtLeast", () => {
   });
 });
 
+describe("Escort and StartReinforcements (#479)", () => {
+  it("represent the route, the near distance and the shore groups", () => {
+    const ref = (type: EntityType, key: string) => ({ owner: "Octoio", type, key, version: 1, id: `Octoio:${type}:${key}:1` });
+    const tree: QuestNode = {
+      type: "Sequence", id: 0, name: "root", children: [
+        { type: "Action", id: 150, name: "shore", action: { type: "StartReinforcements", interval: 60, cap: 8, rewards: false,
+          spawn: { spawn_count: 1, character: ref(EntityType.Character, "BanditBowman"), anchor: ref(EntityType.Anchor, "LongSpanShore"), target_adventurer_on_spawn: false, assault: ref(EntityType.Character, "TheMerchant") } } },
+        { type: "Objective", id: 164, name: "escort", metadata: { title: "Walk the merchant across", description: "" }, is_optional: false,
+          condition: { type: "Escort", character: ref(EntityType.Character, "TheMerchant"), route: [ref(EntityType.Anchor, "LongSpanRoute1")], near: 8 } },
+      ],
+    };
+    expect(questNodesDepthFirst(tree).map((node) => node.id)).toEqual([0, 150, 164]);
+    expect(JSON.parse(JSON.stringify(tree))).toEqual(tree);
+  });
+});
+
 describe("collectDuplicateQuestNodeIds", () => {
   it("finds no duplicates in a valid tree", () => {
     expect(collectDuplicateQuestNodeIds(sampleTree())).toEqual([]);

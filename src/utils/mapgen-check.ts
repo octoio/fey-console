@@ -141,6 +141,10 @@ const dataProblems = ({ spec, out }: Ctx) => {
   if ((spec.max_attempts ?? 1) < 1) out.push("max attempts must be at least 1");
   if ((spec.candidates ?? 1) < 1) out.push("candidates must be at least 1");
   if ((spec.party_size ?? 1) < 0) out.push("party size must be at least 1");
+  if (spec.wildlife) {
+    if (spec.generator !== GeneratorKind.Forest) out.push("only a Forest generator has wildlife rules");
+    if (!(spec.wildlife.open_clearance > 0)) out.push("open clearance must be positive");
+  }
 };
 
 export const specProblems = (

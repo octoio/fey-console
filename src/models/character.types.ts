@@ -1,6 +1,7 @@
 import { EntityReference, Metadata, Vector3 } from "./common.types";
 import { StatusEffect } from "./effect.types";
 import { LevelGrowth, XpChart } from "./progression.types";
+import { StageProp } from "./stage.types";
 import { StatSheet } from "./stat.types";
 import { VisualLayer } from "./visual.types";
 
@@ -27,6 +28,7 @@ export enum Faction {
   Slimes = "Slimes",
   Crypt = "Crypt",
   Neutral = "Neutral",
+  Bandits = "Bandits",
   Folk = "Folk",
 }
 
@@ -64,6 +66,8 @@ export type Nest = {
 export type Skittish = {
   alarm_radius: number; // >= 1
   stroll_pace: number; // 0.1..1
+  /** Also flees party members (a deer, a rabbit); absent = false. */
+  wild?: boolean;
 };
 
 export type Character = {
@@ -76,6 +80,10 @@ export type Character = {
   model_family?: string;
   /** Look layers the monster owns. */
   visual_layers?: VisualLayer[];
+  /** A prop the character carries or pushes (the merchant's hand cart), drawn under its body so it moves and turns
+   * with it: `x` and `z` in the character's own frame (`z` forward, `x` to its side), `yaw` turns the prop against the
+   * character. Presentation only: the simulation never reads it and nothing collides with it. */
+  carried_prop?: StageProp;
   /** The side the character fights for (default Neutral: attacked by nobody, attacks nobody). */
   faction?: Faction;
   vision_range: number;
@@ -93,6 +101,10 @@ export type Character = {
   xp_chart?: XpChart;
   /** Starting level (default 1). Stats change only through level_growth; scales the XP a kill pays and the damage rule against the opponent's level. */
   level?: number;
+  /** How fast this monster's damage grows with its level, a factor on the global growth (`monster_damage_growth` of the balance); absent = 1, 0 to 3. */
+  damage_growth?: number;
+  /** How fast this monster's Health grows with its level, a factor on the global growth (`monster_health_growth` of the balance); absent = 1, 0 to 3. */
+  health_growth?: number;
   /** Per-level stat growth and level cap. */
   level_growth?: LevelGrowth;
   /** Normal (default), Elite or Boss. */

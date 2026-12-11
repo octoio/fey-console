@@ -148,6 +148,15 @@ describe("specProblems", () => {
     expect(p).toContain("at least one requirement");
     expect(p).toContain("party size 0");
   });
+
+  it("keeps wildlife rules to a Forest, with a positive open clearance", () => {
+    const forest = spec({ generator: GeneratorKind.Forest, wildlife: { open_clearance: 16.5 } });
+    expect(specProblems(forest).filter((p) => p.includes("wildlife") || p.includes("clearance"))).toEqual([]);
+    expect(specProblems(spec({ wildlife: { open_clearance: 16.5 } }))).toContain(
+      "only a Forest generator has wildlife rules",
+    );
+    expect(specProblems({ ...forest, wildlife: { open_clearance: 0 } })).toContain("open clearance must be positive");
+  });
 });
 
 describe("hintsFor", () => {

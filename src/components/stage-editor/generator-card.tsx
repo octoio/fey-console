@@ -26,6 +26,7 @@ import {
 } from "@models/generator.types";
 import { hintsFor, PrefabKindLookup, specProblems } from "@utils/mapgen-check";
 import { GeneratorSchematic } from "./generator-schematic";
+import { MazeRulesCard } from "./maze-rules-card";
 import { WaterRulesCard } from "./water-rules-card";
 
 const { Text } = Typography;
@@ -173,8 +174,16 @@ export const GeneratorCard: React.FC<GeneratorCardProps> = ({
         <Space wrap>
           <Field label="Party size" value={spec.party_size} min={1} onChange={(party_size) => set({ party_size })} />
           <Field label="Corridor width" value={spec.corridor_width} min={1} step={0.5} onChange={(corridor_width) => set({ corridor_width })} />
+          <Field label="Corridor body class (optional)" value={spec.corridor_body_class} min={0.1} step={0.05} onChange={(corridor_body_class) => set({ corridor_body_class })} />
           <Field label="Max attempts" value={spec.max_attempts} min={1} onChange={(max_attempts) => set({ max_attempts })} />
           <Field label="Candidates" value={spec.candidates} min={1} onChange={(candidates) => set({ candidates })} />
+          <Field
+            label="Wild open toward camera"
+            value={spec.wildlife?.open_clearance}
+            min={0.5}
+            step={0.5}
+            onChange={(v) => set({ wildlife: v === undefined ? undefined : { open_clearance: v } })}
+          />
         </Space>
 
         <Space wrap>
@@ -262,6 +271,7 @@ export const GeneratorCard: React.FC<GeneratorCardProps> = ({
 
         <WaterRulesCard label="sewer" rules={spec.sewer} onChange={(sewer) => set({ sewer })} />
         <WaterRulesCard label="water" rules={spec.water} onChange={(water) => set({ water })} />
+        <MazeRulesCard rules={spec.maze} onChange={(maze) => set({ maze })} />
 
         <Card size="small" title="Requirements schematic (not the generator)">
           <GeneratorSchematic spec={spec} />

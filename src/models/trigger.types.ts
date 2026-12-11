@@ -27,6 +27,8 @@ export enum TriggerOn {
   CastFinish = "CastFinish",
   /** The owner healed past max health; the amount is the overheal. */
   Overheal = "Overheal",
+  /** The owner blocked a hit; other = the attacker; the amount is the damage the block took off. */
+  Block = "Block",
 }
 
 export const ALL_TRIGGER_ONS: TriggerOn[] = Object.values(TriggerOn).sort();

@@ -1,4 +1,4 @@
-import { Form, Select, Tag } from "antd";
+import { Alert, Form, Select, Tag } from "antd";
 import React from "react";
 import {
   StyledCard,
@@ -11,14 +11,19 @@ import {
   SkillTargetType,
 } from "@models/skill.types";
 import { useSkillStore } from "@store/skill.store";
+import { learnableFreeSkillProblem, triggerFreeSkillProblems } from "@utils/free-skill-check";
 
 const { Option } = Select;
 
 export const SkillPropertiesSection: React.FC = () => {
-  const { skillData, updateBasicInfo, updateCost } = useSkillStore();
+  const { skillData, updateBasicInfo, updateCost, manaFacts } = useSkillStore();
 
   if (!skillData) return null;
   const { entity } = skillData;
+  const freeProblems = [
+    learnableFreeSkillProblem(skillData.id, skillData.key, entity, manaFacts),
+    ...triggerFreeSkillProblems(skillData.id, skillData.key, entity, manaFacts),
+  ].filter((p): p is string => Boolean(p));
 
   const handleCategoriesChange = (value: SkillCategory[]) => {
     try {
@@ -113,6 +118,9 @@ export const SkillPropertiesSection: React.FC = () => {
           onChange={handleManaChange}
           aria-label="Mana Cost"
         />
+        {freeProblems.map((problem) => (
+          <Alert key={problem} type="error" showIcon message={problem} />
+        ))}
       </Form.Item>
 
       <Form.Item label="Cooldown (seconds)">

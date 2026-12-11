@@ -28,6 +28,7 @@ export enum StageTheme {
   Crypt = "Crypt",
   Swamp = "Swamp",
   Sewer = "Sewer",
+  Maze = "Maze",
 }
 
 export const ALL_STAGE_THEMES: StageTheme[] = Object.values(StageTheme);
@@ -60,6 +61,8 @@ export interface StageProp {
 // Which ground a ground zone is. Water slows everyone inside it (unless the character swims);
 // Boardwalk is walked like Dry with its own look and footstep sound; Road (a packed dirt road or yard),
 // Tilled (a ploughed field) and Mud (trampled mud) are walked like Dry too and only change the painting and the sound.
+// Paved (the stone flags of a bridge, a square or a yard) is walked exactly like Dry: it changes only how the ground
+// is painted and how it sounds.
 export enum GroundKind {
   Water = "Water",
   Dry = "Dry",
@@ -67,6 +70,7 @@ export enum GroundKind {
   Road = "Road",
   Tilled = "Tilled",
   Mud = "Mud",
+  Paved = "Paved",
 }
 
 export const ALL_GROUND_KINDS: GroundKind[] = Object.values(GroundKind);
@@ -134,6 +138,7 @@ export interface Stage {
   ground?: GroundZone[]; // ground that is not plain dry floor (optional)
   gates?: Gate[]; // obstacles that can open during the stage (optional)
   generator?: GeneratorSpec; // map generator spec (generator.atd); every anchor then needs a binding
+  walls_block_sight?: boolean; // the walls block what the party sees (the maze); absent = distance only
 }
 
 export type StageEntityDefinition = {

@@ -47,12 +47,6 @@ vi.mock("@components/skill-form/icon-reference-section", () => ({
   )),
 }));
 
-vi.mock("@components/skill-form/indicators-section", () => ({
-  IndicatorsSection: vi.fn(() => (
-    <div data-testid="indicators-section">Indicators Section</div>
-  )),
-}));
-
 vi.mock("@components/skill-form/skill-properties-section", () => ({
   SkillPropertiesSection: vi.fn(() => (
     <div data-testid="skill-properties-section">Skill Properties Section</div>
@@ -112,7 +106,6 @@ const mockSkillData: SkillEntityDefinition = {
       key: "TestIcon",
       version: 1,
     },
-    indicators: [],
     cast_distance: {
       max: 10,
     },
@@ -213,12 +206,11 @@ describe("SkillPropertiesForm Component", () => {
       expect(screen.getByTestId("cast-distance-section")).toBeInTheDocument();
       expect(screen.getByTestId("channel-section")).toBeInTheDocument();
       expect(screen.getByTestId("icon-reference-section")).toBeInTheDocument();
-      expect(screen.getByTestId("indicators-section")).toBeInTheDocument();
 
       // Verify order by checking the form content
       const form = screen.getByTestId("ant-form");
       const sections = form.children;
-      expect(sections).toHaveLength(7);
+      expect(sections).toHaveLength(6);
     });
 
     it("should render EntityDefinitionSection first", () => {
@@ -230,14 +222,6 @@ describe("SkillPropertiesForm Component", () => {
         "data-testid",
         "entity-definition-section",
       );
-    });
-
-    it("should render IndicatorsSection last", () => {
-      render(<SkillPropertiesForm />);
-
-      const form = screen.getByTestId("ant-form");
-      const lastSection = form.children[form.children.length - 1];
-      expect(lastSection).toHaveAttribute("data-testid", "indicators-section");
     });
   });
 

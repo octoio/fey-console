@@ -324,6 +324,34 @@ describe("StageEditor", () => {
     ]);
   });
 
+  it("writes walls_block_sight when checked and drops the field when unchecked", async () => {
+    renderEditor([]);
+
+    fireEvent.change(
+      screen.getByPlaceholderText("New stage key (e.g. TheSwamp)"),
+      { target: { value: "TheMaze" } },
+    );
+    fireEvent.click(screen.getByText("Create Stage"));
+    await waitFor(() => {
+      expect(screen.getByText("Stage: TheMaze")).toBeInTheDocument();
+    });
+    const box = screen.getByRole("checkbox", { name: "walls block sight" });
+    expect(box).not.toBeChecked();
+    fireEvent.click(box);
+    fireEvent.click(screen.getByText("Save Stage & Anchors"));
+    await waitFor(() => {
+      expect(mockWriteFile).toHaveBeenCalledTimes(1);
+    });
+    expect(JSON.parse(mockWriteFile.mock.calls[0][2] as string).entity.walls_block_sight).toBe(true);
+    fireEvent.click(box);
+    fireEvent.click(screen.getByText("Save Stage & Anchors"));
+    await waitFor(() => {
+      expect(mockWriteFile).toHaveBeenCalledTimes(2);
+    });
+    const saved = JSON.parse(mockWriteFile.mock.calls[1][2] as string);
+    expect("walls_block_sight" in saved.entity).toBe(false);
+  });
+
   it("removes the last obstacle and drops the field", async () => {
     renderEditor([]);
 

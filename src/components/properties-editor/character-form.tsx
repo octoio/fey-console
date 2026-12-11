@@ -11,6 +11,10 @@ import {
   Skittish,
 } from "@models/character.types";
 import { EntityType } from "@models/common.types";
+import { dropUndefined } from "@models/generator.types";
+import { StageProp } from "@models/stage.types";
+import { useSkillStore } from "@store/skill.store";
+import { characterFreeSkillProblems } from "@utils/free-skill-check";
 import { FlagField, NumberField, SelectField, TextField, withField } from "./fields";
 
 const { Text } = Typography;
@@ -29,6 +33,39 @@ const autoAttackProblem = (entity: Character): string | undefined => {
   return undefined;
 };
 
+/** The carried prop's row: naming a prop adds it at the character's feet, clearing the name removes it; its place
+ * (x, z, yaw) and scale are edited beside it, an optional one cleared drops its key. */
+const CarriedPropFields: React.FC<{
+  value: StageProp | undefined;
+  onChange: (value: StageProp | undefined) => void;
+}> = ({ value, onChange }) => {
+  const set = (patch: Partial<StageProp>) => value && onChange(dropUndefined({ ...value, ...patch }));
+  return (
+    <Space wrap>
+      <TextField
+        label="carried prop"
+        value={value?.prop}
+        onChange={(prop) => onChange(prop ? { ...(value ?? { x: 0, z: 0 }), prop } : undefined)}
+      />
+      {value && (
+        <>
+          <NumberField label="carried x" value={value.x} onChange={(x) => set({ x: x ?? 0 })} />
+          <NumberField label="carried z" value={value.z} onChange={(z) => set({ z: z ?? 0 })} />
+          <NumberField label="carried yaw" value={value.yaw} onChange={(yaw) => set({ yaw })} />
+          <NumberField
+            label="carried scale"
+            value={value.scale}
+            min={0.1}
+            max={10}
+            step={0.1}
+            onChange={(scale) => set({ scale })}
+          />
+        </>
+      )}
+    </Space>
+  );
+};
+
 interface CharacterFormProps {
   entity: Character;
   onChange: (entity: Character) => void;
@@ -38,6 +75,7 @@ interface CharacterFormProps {
 export const CharacterForm: React.FC<CharacterFormProps> = ({ entity, onChange }) => {
   const set = (patch: Partial<Character>) => onChange(withField(entity, patch));
   const problem = autoAttackProblem(entity);
+  const freeSkills = characterFreeSkillProblems(entity, useSkillStore((state) => state.manaFacts));
   return (
     <Space direction="vertical" style={{ width: "100%" }}>
       <Space wrap>
@@ -63,8 +101,25 @@ export const CharacterForm: React.FC<CharacterFormProps> = ({ entity, onChange }
         />
         <TextField label="model family" value={entity.model_family} onChange={(model_family) => set({ model_family })} />
       </Space>
+      <CarriedPropFields value={entity.carried_prop} onChange={(carried_prop) => set({ carried_prop })} />
       <Space wrap>
         <NumberField label="level" value={entity.level} min={1} onChange={(level) => set({ level })} />
+        <NumberField
+          label="damage growth"
+          value={entity.damage_growth}
+          min={0}
+          max={3}
+          step={0.1}
+          onChange={(damage_growth) => set({ damage_growth })}
+        />
+        <NumberField
+          label="health growth"
+          value={entity.health_growth}
+          min={0}
+          max={3}
+          step={0.1}
+          onChange={(health_growth) => set({ health_growth })}
+        />
         <NumberField
           label="vision range"
           value={entity.vision_range}
@@ -107,6 +162,9 @@ export const CharacterForm: React.FC<CharacterFormProps> = ({ entity, onChange }
           onChange={(auto_attack) => set({ auto_attack: auto_attack.key ? auto_attack : undefined })}
         />
         {problem && <Alert type="error" showIcon message={problem} />}
+        {freeSkills.map((message) => (
+          <Alert key={message} type="error" showIcon message={message} />
+        ))}
       </Space>
       {entity.skittish && (
         <Space wrap>
@@ -123,6 +181,14 @@ export const CharacterForm: React.FC<CharacterFormProps> = ({ entity, onChange }
             max={1}
             step={0.1}
             onChange={(stroll_pace) => set({ skittish: { ...entity.skittish!, stroll_pace: stroll_pace ?? 0.1 } })}
+          />
+          <FlagField
+            label="wild"
+            value={entity.skittish.wild}
+            onChange={(wild) => {
+              const { alarm_radius, stroll_pace } = entity.skittish!;
+              set({ skittish: { alarm_radius, stroll_pace, ...(wild ? { wild } : {}) } });
+            }}
           />
         </Space>
       )}
