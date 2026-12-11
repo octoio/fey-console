@@ -113,6 +113,14 @@ export const CharacterForm: React.FC<CharacterFormProps> = ({ entity, onChange }
           onChange={(damage_growth) => set({ damage_growth })}
         />
         <NumberField
+          label="health growth"
+          value={entity.health_growth}
+          min={0}
+          max={3}
+          step={0.1}
+          onChange={(health_growth) => set({ health_growth })}
+        />
+        <NumberField
           label="vision range"
           value={entity.vision_range}
           min={0}

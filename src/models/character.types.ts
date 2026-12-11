@@ -103,6 +103,8 @@ export type Character = {
   level?: number;
   /** How fast this monster's damage grows with its level, a factor on the global growth (`monster_damage_growth` of the balance); absent = 1, 0 to 3. */
   damage_growth?: number;
+  /** How fast this monster's Health grows with its level, a factor on the global growth (`monster_health_growth` of the balance); absent = 1, 0 to 3. */
+  health_growth?: number;
   /** Per-level stat growth and level cap. */
   level_growth?: LevelGrowth;
   /** Normal (default), Elite or Boss. */
