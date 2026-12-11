@@ -10,7 +10,6 @@ import { CastDistanceSection } from "./skill-form/cast-distance-section";
 import { ChannelSection } from "./skill-form/channel-section";
 import { EntityDefinitionSection } from "./skill-form/entity-definition-section";
 import { IconReferenceSection } from "./skill-form/icon-reference-section";
-import { IndicatorsSection } from "./skill-form/indicators-section";
 import { SkillPropertiesSection } from "./skill-form/skill-properties-section";
 
 export const SkillPropertiesForm: React.FC = () => {
@@ -33,7 +32,6 @@ export const SkillPropertiesForm: React.FC = () => {
         <CastDistanceSection />
         <ChannelSection />
         <IconReferenceSection />
-        <IndicatorsSection />
       </Form>
     </FormContainer>
   );

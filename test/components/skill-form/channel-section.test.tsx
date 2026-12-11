@@ -46,7 +46,6 @@ const skill = (withChannel: boolean): SkillEntityDefinition => ({
       key: "test-icon",
       version: 1,
     },
-    indicators: [],
     cast_distance: { max: 0 },
     ...(withChannel ? { channel } : {}),
   },

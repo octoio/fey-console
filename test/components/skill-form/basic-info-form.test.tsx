@@ -49,7 +49,6 @@ describe("BasicInfoForm", () => {
         key: "test-icon",
         version: 1,
       },
-      indicators: [],
       cast_distance: {
         max: 1,
       },

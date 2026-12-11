@@ -157,13 +157,15 @@ export type SkillActionRequirementNode = SkillActionNode & {
 /**
  * Cancels the running cast of each character the mechanic and team pick (the mechanic must be
  * Selected, which stands for the interrupted character). `on_interrupt` is a status applied to
- * each character whose cast was really cancelled.
+ * each character whose cast was really cancelled. `blocked_by`: a character that carries this
+ * status is not interrupted and gets no `on_interrupt`.
  */
 export type SkillActionInterruptNode = SkillActionNode & {
   type: SkillActionNodeType.Interrupt;
   target_mechanic: EffectTargetMechanicInternal;
   target: EffectTarget;
   on_interrupt?: StatusEffect;
+  blocked_by?: EntityReference;
 };
 
 /**
@@ -184,18 +186,6 @@ export type SkillActionCleanseNode = SkillActionNode & {
  */
 export type SkillActionCallDrainNode = SkillActionNode & {
   type: SkillActionNodeType.CallDrain;
-};
-
-export enum SkillIndicatorPosition {
-  Character = "Character",
-  Mouse = "Mouse",
-  FromCharacterToMouse = "FromCharacterToMouse",
-}
-
-export type SkillIndicator = {
-  model_reference: EntityReference;
-  position: SkillIndicatorPosition;
-  scale: Vector3;
 };
 
 /**
@@ -222,7 +212,6 @@ export type Skill = {
   target_type: SkillTargetType;
   execution_root: SkillActionNode;
   cast_distance: CastDistance;
-  indicators: SkillIndicator[];
   /** Skill XP earned on use and how the level scales the skill; absent = no XP. */
   experience?: SkillExperience;
   /** true: the caster may walk while casting and the cast runs on (movement skills); absent = a move input before the cast window ends cancels the cast. */
@@ -264,9 +253,6 @@ export const ALL_SKILL_ACTION_NODE_TYPES: SkillActionNodeType[] =
 
 export const ALL_SKILL_MOVE_MODES: SkillMoveMode[] =
   Object.values(SkillMoveMode).sort();
-
-export const ALL_SKILL_INDICATOR_POSITIONS: SkillIndicatorPosition[] =
-  Object.values(SkillIndicatorPosition).sort();
 
 export const ALL_PROJECTILE_SPAWN_POSITION_TYPES: ProjectileSpawnPositionType[] =
   Object.values(ProjectileSpawnPositionType).sort();
