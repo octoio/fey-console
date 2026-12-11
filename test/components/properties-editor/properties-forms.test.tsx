@@ -287,6 +287,22 @@ describe("CharacterForm level", { timeout: 30000 }, () => {
   });
 });
 
+describe("CharacterForm damage growth", { timeout: 30000 }, () => {
+  it("sets the damage growth", () => {
+    const onChange = vi.fn();
+    render(<CharacterForm entity={character()} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText("damage growth"), { target: { value: "1.5" } });
+    expect(saved(onChange).damage_growth).toBe(1.5);
+  });
+
+  it("clearing the damage growth removes the key", () => {
+    const onChange = vi.fn();
+    render(<CharacterForm entity={character({ damage_growth: 2 })} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText("damage growth"), { target: { value: "" } });
+    expect("damage_growth" in saved(onChange)).toBe(false);
+  });
+});
+
 describe("CharacterForm skittish", { timeout: 30000 }, () => {
   it("ticking it adds the block and unticking removes it", () => {
     const onChange = vi.fn();
