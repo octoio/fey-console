@@ -179,7 +179,7 @@ export interface MazeTraps {
   effects: GroundEffect[]; // min 1
 }
 
-// TheMaze's rules: the default when a maze is added
+// TheMaze's rules without its traps: the default when a maze is added (traps are added on their own, "Add traps")
 export const createDefaultMazeRules = (): MazeRules => ({
   cells: 17,
   chamber: 3,
