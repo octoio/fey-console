@@ -19,10 +19,10 @@ describe("health modifier and statuses kept through death (fey-rs#356)", () => {
 
   it.runIf(hasShippedData)(shippedTitle("every character sheet carries a health modifier"), () => {
     // The pale ones of the maze carry more Health than their original (fey-rs#541); the wolf,
-    // one grade above its original, half as much again so its fight lasts a Hard one's
-    // (fey-rs#545).
+    // one grade above its original, half as much again so its fight lasts a Hard one's, and the
+    // bear 1.35 so a party without a healer never beats it (fey-rs#545).
     const pale: Record<string, number> = {
-      palebear: 1.25,
+      palebear: 1.35,
       palerat: 1.25,
       paleslime: 1.25,
       palewolf: 1.5,
