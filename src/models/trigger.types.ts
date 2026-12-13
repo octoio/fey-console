@@ -58,6 +58,9 @@ export type TriggerEffect = {
 export type Trigger = {
   /** Unique among the triggers of one owner; shows up in the balance metrics. */
   key: string;
+  /** The player sentence an item card prints for this trigger: what happens, in one line, no numbers.
+   * Required on a weapon's or an equipment piece's triggers, refused on a status's, a skill's or a prefix's (fey-data). */
+  text?: string;
   on: TriggerOn;
   kind?: DamageKind;
   relation?: TriggerRelation;
