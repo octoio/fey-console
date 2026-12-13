@@ -41,6 +41,7 @@ const delirium = (over: Partial<BalanceDelirium> = {}): BalanceDelirium => ({
   },
   chance_per_point: 0.15,
   max_chance: 0.75,
+  strong_points: 3,
   shrine: {
     gold_base: 30,
     gold_per_quest: 20,
@@ -154,6 +155,23 @@ describe("balance tuning check (#38), as fey-data's", () => {
       "Balance Global delirium shrine: delirium_points is 0, it must be a whole number of at least 1",
       "Balance Global delirium shrine: reward_chance and delirium_chance sum to 1.05, at most 1",
     ]);
+  });
+
+  it("refuses a strong unease below one whole point (#541)", () => {
+    for (const strong_points of [0, 1.5]) {
+      expect(
+        balanceTuningProblems("Global", {
+          progression: progression(),
+          delirium: delirium({ strong_points }),
+          threat: threat(),
+          loot: loot(),
+          survival: survival(),
+          combat: combat(),
+        }),
+      ).toEqual([
+        `Balance Global delirium: strong_points is ${strong_points}, it must be a whole number of at least 1`,
+      ]);
+    }
   });
 
   it("refuses a number not above 0", () => {
