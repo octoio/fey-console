@@ -291,6 +291,10 @@ export interface PrefixFamily {
   name: string;
   weapon_triggers: Trigger[];
   armour_lines: StatAffix[];
+  /** What the prefix does on a weapon, one player sentence (the card shows it). */
+  weapon_text: string;
+  /** What the prefix does on an armour piece, one player sentence. */
+  armour_text: string;
 }
 
 export interface PrefixRules {

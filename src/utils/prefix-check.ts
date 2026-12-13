@@ -27,6 +27,10 @@ export function prefixProblems({ balance, prefix }: ArmourFacts): string[] {
   for (const family of families) {
     if (!ALL_DAMAGE_KINDS.includes(family.kind))
       problems.push(`${where}: unknown prefix family ${family.kind}`);
+    for (const text of ["weapon_text", "armour_text"] as const) {
+      if (typeof family[text] !== "string" || family[text].trim() === "")
+        problems.push(`${where}: ${family.kind} needs a ${text}`);
+    }
     for (const trigger of family.weapon_triggers ?? []) {
       const key = `${family.kind} ${trigger.key}`;
       checkChance(key, trigger.chance);

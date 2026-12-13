@@ -5,6 +5,8 @@ import { prefixProblems } from "@utils/prefix-check";
 
 const families = ALL_DAMAGE_KINDS.map((kind) => ({
   kind,
+  weapon_text: "Basic attacks add a hit.",
+  armour_text: "More Armor.",
   weapon_triggers: [
     { on: "Hit", chance: 1 },
     { on: "Crit", chance: 0 },
@@ -47,6 +49,20 @@ it("checks each rarity and trigger probability and the basic attack events", () 
           { ...families[0], weapon_triggers: [trigger] },
           ...families.slice(1),
         ],
+        chance,
+      }),
+    ).toHaveLength(1);
+  }
+});
+it("requires both texts of each family, not blank", () => {
+  for (const missing of [
+    { weapon_text: "" },
+    { armour_text: "  " },
+    { weapon_text: undefined },
+  ]) {
+    expect(
+      scan({
+        families: [{ ...families[0], ...missing }, ...families.slice(1)],
         chance,
       }),
     ).toHaveLength(1);
