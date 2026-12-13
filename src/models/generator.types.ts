@@ -39,6 +39,7 @@ export enum AnchorSlot {
   ForestThicket = "ForestThicket",
   ForestDeepThicket = "ForestDeepThicket",
   Sacrifice = "Sacrifice", // the sacrifice shrine (#541): at most one, beside the healing shrines
+  PatrolLoop = "PatrolLoop", // a maze only (#541): the first waypoint of the maze's Nth patrol circuit
 }
 
 export enum RoomSize {
