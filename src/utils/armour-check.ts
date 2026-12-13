@@ -1,4 +1,4 @@
-import { ArmourRules } from "@models/balance.types";
+import { ArmourRules, PrefixRules } from "@models/balance.types";
 import { ALL_PURPOSES, Equipment } from "@models/equipment.types";
 import { BalanceTuning } from "@utils/balance-check";
 
@@ -28,6 +28,7 @@ export interface ArmourFacts {
   balance?: string;
   /** The armour rules of the Balance entity; none while the folder has no Balance entity or it has no rules. */
   rules?: ArmourRules;
+  prefix?: PrefixRules;
   /** The progression, threat, loot, survival and combat blocks of the Balance entity (#38), for `balanceTuningProblems`. */
   tuning?: BalanceTuning;
   /** Every armour piece, by key. */
@@ -44,6 +45,7 @@ export const collectArmourFacts = (
   if (!json.entity) return;
   if (json.type === "Balance") {
     facts.balance = json.key ?? "Global";
+    facts.prefix = json.entity.prefix as PrefixRules | undefined;
     facts.rules = json.entity.armour as ArmourRules | undefined;
     facts.tuning = json.entity as BalanceTuning;
   } else if (json.type === "Equipment" && json.key)
