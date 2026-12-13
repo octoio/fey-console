@@ -17,7 +17,7 @@ import {
   EntityType,
   HitType,
 } from "@models/common.types";
-import { EffectTarget, EffectTargetMechanicType } from "@models/effect.types";
+import { DamageKind, EffectTarget, EffectTargetMechanicType } from "@models/effect.types";
 import { QualityType } from "@models/quality.types";
 import { RequirementOperator } from "@models/requirement.types";
 import {
@@ -56,6 +56,7 @@ interface SkillEditorState {
   updateCastDistance: (max: number) => void;
   updateChannel: (channel: SkillChannel | undefined) => void;
   updateEffort: (effort: boolean) => void;
+  updateKind: (kind: DamageKind) => void;
 
   // Node management
   addNode: (nodeType: SkillActionNodeType, parentId: string | null) => void;
@@ -114,6 +115,7 @@ const defaultSkill: SkillEntityDefinition = {
     },
     cooldown: 0,
     target_type: SkillTargetType.None,
+    kind: "Physical",
     execution_root: {
       type: SkillActionNodeType.Parallel,
       name: "Root",
@@ -397,6 +399,17 @@ export const useSkillStore = create<SkillEditorState>()(
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
           const { effort: _old, ...rest } = entity;
           return effort ? { ...rest, effort } : rest;
+        });
+      },
+
+      updateKind: (kind) => {
+        get().updateSkillEntity((entity) => {
+          // A look override equal to the new kind repeats it (fey-data refuses it): drop it,
+          // keep every other vfx key.
+          if (entity.vfx?.element !== kind) return { ...entity, kind };
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+          const { element: _same, ...vfx } = entity.vfx;
+          return { ...entity, kind, vfx };
         });
       },
 

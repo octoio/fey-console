@@ -4,6 +4,7 @@ import {
   StyledCard,
   FullWidthInputNumber,
 } from "@components/common/styled-components";
+import { ALL_DAMAGE_KINDS } from "@models/effect.types";
 import {
   ALL_SKILL_CATEGORIES,
   ALL_SKILL_TARGET_TYPES,
@@ -16,7 +17,8 @@ import { learnableFreeSkillProblem, triggerFreeSkillProblems } from "@utils/free
 const { Option } = Select;
 
 export const SkillPropertiesSection: React.FC = () => {
-  const { skillData, updateBasicInfo, updateCost, updateEffort, manaFacts } = useSkillStore();
+  const { skillData, updateBasicInfo, updateCost, updateEffort, updateKind, manaFacts } =
+    useSkillStore();
 
   if (!skillData) return null;
   const { entity } = skillData;
@@ -105,6 +107,25 @@ export const SkillPropertiesSection: React.FC = () => {
           {ALL_SKILL_TARGET_TYPES.map((type) => (
             <Option key={type} value={type}>
               {type}
+            </Option>
+          ))}
+        </Select>
+      </Form.Item>
+
+      <Form.Item
+        label="Damage Kind"
+        tooltip="The family of the skill's hits (its glyph and colour); the resistance comes from the school, not from the kind"
+      >
+        <Select
+          id="damage-kind-select"
+          value={entity.kind}
+          onChange={updateKind}
+          style={{ width: "100%" }}
+          aria-label="Damage Kind"
+        >
+          {ALL_DAMAGE_KINDS.map((kind) => (
+            <Option key={kind} value={kind}>
+              {kind}
             </Option>
           ))}
         </Select>

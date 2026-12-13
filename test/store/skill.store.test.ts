@@ -9,6 +9,7 @@ import {
   SkillActionNode,
   SkillEntityDefinition,
 } from "@models/skill.types";
+import { VfxElement } from "@models/vfx.types";
 import { useSkillStore } from "@store/skill.store";
 import { act, renderHook } from "@testing-library/react";
 
@@ -35,6 +36,7 @@ describe("useSkillStore", () => {
           },
           cooldown: 0,
           target_type: SkillTargetType.None,
+          kind: "Physical" as const,
           execution_root: {
             type: SkillActionNodeType.Sequence,
             name: "Root",
@@ -149,6 +151,49 @@ describe("useSkillStore", () => {
         result.current.updateEffort(false);
       });
       expect(result.current.skillData?.entity).not.toHaveProperty("effort");
+    });
+
+    it("should give a new skill the Physical kind and change it (#549)", () => {
+      const { result } = renderHook(() => useSkillStore());
+
+      expect(result.current.skillData?.entity.kind).toBe("Physical");
+      act(() => {
+        result.current.updateKind("Void");
+      });
+      expect(result.current.skillData?.entity.kind).toBe("Void");
+    });
+
+    it("changing_the_kind_drops_a_look_override_that_now_matches_it", () => {
+      const { result } = renderHook(() => useSkillStore());
+      const skill = result.current.skillData!;
+      act(() => {
+        result.current.setSkillData({
+          ...skill,
+          key: "SlimeSpit",
+          entity: {
+            ...skill.entity,
+            kind: "Physical",
+            vfx: { element: VfxElement.Poison, cast: "poison/gather", release: "poison/release" },
+          },
+        });
+      });
+
+      act(() => {
+        result.current.updateKind("Poison");
+      });
+      expect(result.current.skillData?.entity.kind).toBe("Poison");
+      expect(result.current.skillData?.entity.vfx).toEqual({
+        cast: "poison/gather",
+        release: "poison/release",
+      });
+
+      act(() => {
+        result.current.updateKind("Fire");
+      });
+      expect(result.current.skillData?.entity.vfx).toEqual({
+        cast: "poison/gather",
+        release: "poison/release",
+      });
     });
 
     it("should update cast distance correctly", () => {
@@ -525,6 +570,7 @@ describe("useSkillStore", () => {
           cost: { mana: 25 },
           cooldown: 3,
           target_type: SkillTargetType.Ally,
+          kind: "Physical" as const,
           execution_root: {
             type: SkillActionNodeType.Sequence,
             name: "Root",
@@ -775,6 +821,7 @@ describe("useSkillStore", () => {
           cost: { mana: 100 },
           cooldown: 10,
           target_type: SkillTargetType.Self,
+          kind: "Physical" as const,
           execution_root: {
             type: SkillActionNodeType.Sequence,
             name: "Updated Root",
