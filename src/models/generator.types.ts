@@ -38,6 +38,7 @@ export enum AnchorSlot {
   CallSpawn = "CallSpawn",
   ForestThicket = "ForestThicket",
   ForestDeepThicket = "ForestDeepThicket",
+  Sacrifice = "Sacrifice", // the sacrifice shrine (#541): at most one, beside the healing shrines
 }
 
 export enum RoomSize {

@@ -197,7 +197,8 @@ export const AnchorCard: React.FC<AnchorCardProps> = ({
 
         {(anchor.type === AnchorType.QuestBoard ||
           anchor.type === AnchorType.LampPost ||
-          anchor.type === AnchorType.HealingShrine) && (
+          anchor.type === AnchorType.HealingShrine ||
+          anchor.type === AnchorType.SacrificeShrine) && (
           <Space wrap>
             <Text strong>model</Text>
             <Input
@@ -209,13 +210,16 @@ export const AnchorCard: React.FC<AnchorCardProps> = ({
                   ? "quest board"
                   : anchor.type === AnchorType.LampPost
                     ? "lamp post"
-                    : "shrine"
+                    : anchor.type === AnchorType.SacrificeShrine
+                      ? "sacrifice shrine"
+                      : "shrine"
               } model`}
               onChange={(event) =>
                 updateAnchor({ ...anchor, model: event.target.value })
               }
             />
-            {anchor.type === AnchorType.LampPost && (
+            {(anchor.type === AnchorType.LampPost ||
+              anchor.type === AnchorType.SacrificeShrine) && (
               <>
                 <Text strong>body</Text>
                 <InputNumber
@@ -223,7 +227,11 @@ export const AnchorCard: React.FC<AnchorCardProps> = ({
                   min={0.1}
                   step={0.1}
                   value={anchor.body}
-                  aria-label={`${definition.key} lamp post body`}
+                  aria-label={`${definition.key} ${
+                    anchor.type === AnchorType.LampPost
+                      ? "lamp post"
+                      : "sacrifice shrine"
+                  } body`}
                   onChange={(body) =>
                     updateAnchor({ ...anchor, body: body ?? undefined })
                   }

@@ -319,6 +319,9 @@ describe("stage, anchor and animation additions", () => {
       ],
     };
     expect(stage.gates?.[0].id).toBe("north");
+    expect(createDefaultAnchor(AnchorType.SacrificeShrine)).toEqual(
+      expect.objectContaining({ type: "SacrificeShrine", model: "" }),
+    );
     expect(createDefaultAnchor(AnchorType.Lever)).toMatchObject({
       type: "Lever",
       model: "",

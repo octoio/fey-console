@@ -185,6 +185,32 @@ export interface BalanceDelirium {
   chance_per_point: number;
   /** The highest swap chance, however many points, in [0, 1]. */
   max_chance: number;
+  /** The Whispering Shrine (#541). */
+  shrine: BalanceSacrificeShrine;
+}
+
+/**
+ * The Whispering Shrine (#541): a player gives a price (a toll on its Health, gold or an item), once per shrine and
+ * visit, and one draw answers: a reward, the party's delirium, or nothing. The toll and the boon are the statuses
+ * ShrineToll and ShrineBoon, whose magnitudes are their own.
+ */
+export interface BalanceSacrificeShrine {
+  /** How many toll stacks a hero may carry in a run (min 1). */
+  health_uses: number;
+  /** The gold price before any quest is won (min 0). */
+  gold_base: number;
+  /** The gold the price grows by per quest won this run (min 0). */
+  gold_per_quest: number;
+  /** The chance of a reward, in [0, 1]. */
+  reward_chance: number;
+  /** The chance of the party's delirium, in [0, 1]; with reward_chance at most 1. */
+  delirium_chance: number;
+  /** The delirium points that answer gives (min 1). */
+  delirium_points: number;
+  /** The chance a reward is the boon rather than a book, in [0, 1]. */
+  boon_chance: number;
+  /** The chance a generated combat stage carries one, in [0, 1]. */
+  place_chance: number;
 }
 
 /** How much threat each kind of hit draws, and how long a fight lasts without activity (#38). */

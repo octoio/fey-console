@@ -41,6 +41,16 @@ const delirium = (over: Partial<BalanceDelirium> = {}): BalanceDelirium => ({
   },
   chance_per_point: 0.15,
   max_chance: 0.75,
+  shrine: {
+    health_uses: 3,
+    gold_base: 30,
+    gold_per_quest: 20,
+    reward_chance: 0.4,
+    delirium_chance: 0.3,
+    delirium_points: 1,
+    boon_chance: 0.5,
+    place_chance: 0.5,
+  },
   ...over,
 });
 
@@ -128,6 +138,23 @@ describe("balance tuning check (#38), as fey-data's", () => {
         combat: combat(),
       }),
     ).toEqual([]);
+  });
+
+  it("refuses a Whispering Shrine whose chances sum above 1 (#541)", () => {
+    const shrine = { ...delirium().shrine, reward_chance: 0.75, health_uses: 0 };
+    expect(
+      balanceTuningProblems("Global", {
+        progression: progression(),
+        delirium: delirium({ shrine }),
+        threat: threat(),
+        loot: loot(),
+        survival: survival(),
+        combat: combat(),
+      }),
+    ).toEqual([
+      "Balance Global delirium shrine: health_uses is 0, it must be a whole number of at least 1",
+      "Balance Global delirium shrine: reward_chance and delirium_chance sum to 1.05, at most 1",
+    ]);
   });
 
   it("refuses a number not above 0", () => {
