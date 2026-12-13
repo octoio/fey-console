@@ -1,5 +1,5 @@
 import { Faction } from "./character.types";
-import { IntRange, Metadata } from "./common.types";
+import { EntityReference, IntRange, Metadata } from "./common.types";
 import { EquipmentCategory, Purpose } from "./equipment.types";
 import { XpChart } from "./progression.types";
 import { StatType } from "./stat.types";
@@ -34,6 +34,8 @@ export interface Balance {
   armour: ArmourRules;
   /** Kill XP, what a level gives and the default curves (#38). */
   progression: BalanceProgression;
+  /** The hidden delirium and the quest it swaps the pick for (#541). */
+  delirium: BalanceDelirium;
   /** The threat weights and fight timers (#38). */
   threat: BalanceThreat;
   /** The skill book chance, the cards of a pick and the loot range (#38). */
@@ -170,6 +172,19 @@ export interface BalanceProgression {
   default_xp_chart: XpChart;
   /** How a skill's level scales it when its table does not say. */
   skill_defaults: SkillDefaults;
+}
+
+/**
+ * The team's hidden delirium (#541): each point is a chance that the quest the party picks on the board is swapped for
+ * `quest` at the pick. The chance is points x chance_per_point, at most max_chance.
+ */
+export interface BalanceDelirium {
+  /** The quest a swap sends the party to; a stage must bind it. */
+  quest: EntityReference;
+  /** The swap chance each point adds, in [0, 1]. */
+  chance_per_point: number;
+  /** The highest swap chance, however many points, in [0, 1]. */
+  max_chance: number;
 }
 
 /** How much threat each kind of hit draws, and how long a fight lasts without activity (#38). */
