@@ -11,7 +11,7 @@ import {
 /**
  * The progression, threat, loot, survival and combat rule of the Global balance entity (#38), the same as fey-data's
  * validation of `balance.atd`: every number is above 0 (the default XP chart's base at least 1), the kill XP shares and
- * the cap of a skill's cooldown cut per level are at most 1, the skill book chance and the two delirium chances (#541) lie in [0, 1], the Whispering Shrine's chances lie in [0, 1] with its reward and delirium chances summing to at most 1 and its counts are whole, a pick offers at
+ * the cap of a skill's cooldown cut per level are at most 1, the skill book chance and the two delirium chances (#541) lie in [0, 1], its strong unease starts at a whole number of points of at least 1, the Whispering Shrine's chances lie in [0, 1] with its reward and delirium chances summing to at most 1 and its counts are whole, a pick offers at
  * least 1 card, a full flask holds at least 1 charge, every survival fraction lies in (0, 1] and every survival
  * duration is above 0; the mitigation cap and the level damage limit lie in (0, 1), the lowest attack speed lies above
  * 0 and below the highest, and the diminishing steps are not empty, each in [0, 1], none larger than the one before
@@ -188,6 +188,12 @@ export const balanceTuningProblems = (
           },
           between01,
           "between 0 and 1",
+        ),
+        ...failing(
+          `${where} delirium`,
+          { strong_points: b.delirium.strong_points },
+          wholeFrom(1),
+          "a whole number of at least 1",
         ),
         ...shrineProblems(`${where} delirium shrine`, b.delirium.shrine),
       ]

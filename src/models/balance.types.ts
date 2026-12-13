@@ -185,6 +185,8 @@ export interface BalanceDelirium {
   chance_per_point: number;
   /** The highest swap chance, however many points, in [0, 1]. */
   max_chance: number;
+  /** The points from which the party's unease is strong: the quest card flickers as it is picked (whole, min 1). */
+  strong_points: number;
   /** The Whispering Shrine (#541). */
   shrine: BalanceSacrificeShrine;
 }
