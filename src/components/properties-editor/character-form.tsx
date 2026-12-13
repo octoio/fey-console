@@ -166,6 +166,29 @@ export const CharacterForm: React.FC<CharacterFormProps> = ({ entity, onChange }
           <Alert key={message} type="error" showIcon message={message} />
         ))}
       </Space>
+      <Space wrap>
+        <Space direction="vertical">
+          <Text strong>effort sound</Text>
+          <EntityReferenceSelect
+            entityType={EntityType.Sound}
+            value={entity.effort_sound?.key}
+            placeholder="effort sound"
+            // Clearing the key leaves no grunt: the field is removed
+            onChange={(effort_sound) => set({ effort_sound: effort_sound.key ? effort_sound : undefined })}
+          />
+        </Space>
+        <Space direction="vertical">
+          <Text strong>female effort sound</Text>
+          <EntityReferenceSelect
+            entityType={EntityType.Sound}
+            value={entity.female_effort_sound?.key}
+            placeholder="female effort sound"
+            onChange={(female_effort_sound) =>
+              set({ female_effort_sound: female_effort_sound.key ? female_effort_sound : undefined })
+            }
+          />
+        </Space>
+      </Space>
       {entity.skittish && (
         <Space wrap>
           <NumberField

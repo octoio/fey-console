@@ -14,6 +14,7 @@ const mockUseSkillStore = vi.mocked(useSkillStore);
 describe("SkillPropertiesSection", () => {
   const mockUpdateBasicInfo = vi.fn();
   const mockUpdateCost = vi.fn();
+  const mockUpdateEffort = vi.fn();
 
   const mockSkillData = {
     entity: {
@@ -33,7 +34,32 @@ describe("SkillPropertiesSection", () => {
       skillData: mockSkillData,
       updateBasicInfo: mockUpdateBasicInfo,
       updateCost: mockUpdateCost,
+      updateEffort: mockUpdateEffort,
       manaFacts: emptyManaFacts(),
+    });
+  });
+
+  describe("Effort Field (#121)", () => {
+    it("is off for a skill without effort and marks it on click", () => {
+      render(<SkillPropertiesSection />);
+
+      const effort = screen.getByRole("switch", { name: "Effort" });
+      expect(effort).not.toBeChecked();
+      fireEvent.click(effort);
+      expect(mockUpdateEffort).toHaveBeenCalledWith(true, expect.anything());
+    });
+
+    it("is on for a skill marked effort", () => {
+      mockUseSkillStore.mockReturnValue({
+        skillData: { entity: { ...mockSkillData.entity, effort: true } },
+        updateBasicInfo: mockUpdateBasicInfo,
+        updateCost: mockUpdateCost,
+        updateEffort: mockUpdateEffort,
+        manaFacts: emptyManaFacts(),
+      });
+      render(<SkillPropertiesSection />);
+
+      expect(screen.getByRole("switch", { name: "Effort" })).toBeChecked();
     });
   });
 
