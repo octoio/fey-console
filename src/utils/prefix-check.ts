@@ -69,6 +69,10 @@ export function prefixProblems({
   for (const family of families) {
     if (!ALL_DAMAGE_KINDS.includes(family.kind))
       problems.push(`${where}: unknown prefix family ${family.kind}`);
+    for (const text of ["weapon_text", "armour_text"] as const) {
+      if (typeof family[text] !== "string" || family[text].trim() === "")
+        problems.push(`${where}: ${family.kind} needs a ${text}`);
+    }
     if (!Array.isArray(family.step_triggers))
       problems.push(`${where}: missing step triggers for ${family.kind}`);
     const keys = new Set<string>();

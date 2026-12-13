@@ -6,6 +6,8 @@ import { prefixProblems } from "@utils/prefix-check";
 const families = ALL_DAMAGE_KINDS.map((kind) => ({
   kind,
   step_triggers: [{ on: "Hit", kind, chance: 0.25 }],
+  weapon_text: "Basic attacks add a hit.",
+  armour_text: "More Armor.",
   weapon_triggers: [
     { on: "Hit", chance: 1 },
     { on: "Crit", chance: 0 },
@@ -104,5 +106,20 @@ it("restricts kind filters on scanned item, status and skill triggers", () => {
       },
     });
     expect(prefixProblems(facts)).toHaveLength(2);
+  }
+});
+
+it("requires both texts of each family, not blank", () => {
+  for (const missing of [
+    { weapon_text: "" },
+    { armour_text: "  " },
+    { weapon_text: undefined },
+  ]) {
+    expect(
+      scan({
+        families: [{ ...families[0], ...missing }, ...families.slice(1)],
+        chance,
+      }),
+    ).toHaveLength(1);
   }
 });
