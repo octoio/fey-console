@@ -19,6 +19,7 @@ import { useSkillStore } from "@store/skill.store";
 import { armourProblems } from "@utils/armour-check";
 import { balanceTuningProblems } from "@utils/balance-check";
 import { scanFolderForEntities, FileInfo } from "@utils/entity-scanner";
+import { prefixProblems } from "@utils/prefix-check";
 
 // Lazy load the heavy SkillEditor component
 const SkillEditor = lazy(() =>
@@ -88,6 +89,7 @@ const AppContent: React.FC = () => {
       const facts = result.armourFacts;
       const armour = [
         ...armourProblems(facts),
+        ...prefixProblems(facts),
         ...(facts.balance !== undefined && facts.tuning
           ? balanceTuningProblems(facts.balance, facts.tuning)
           : []),

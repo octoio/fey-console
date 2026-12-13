@@ -16,9 +16,12 @@ export enum VfxElement {
 
 export const ALL_VFX_ELEMENTS: VfxElement[] = Object.values(VfxElement);
 
-/** Effects of a skill by phase; `element` is the colour family of all of them. */
+/**
+ * Effects of a skill by phase; `element` is the colour family of all of them, a look of its own.
+ * Absent: the colour of the skill's kind; it never repeats the kind.
+ */
 export type SkillVfx = {
-  element: VfxElement;
+  element?: VfxElement;
   /** On the caster from the start of the cast until it lands. */
   cast?: string;
   /** On the caster at the landing tick. */
@@ -36,8 +39,7 @@ export type ProjectileVfx = {
   impact?: string;
 };
 
-/** The effect on a character while it has the status. */
+/** The effect on a character while it has the status, in the colour of the status's kind. */
 export type StatusVfx = {
-  element: VfxElement;
   effect: string;
 };

@@ -1,5 +1,6 @@
 import { EntityReference, Metadata, Vector3 } from "./common.types";
 import {
+  DamageKind,
   EffectTarget,
   EffectTargetMechanicInternal,
   HitEffect,
@@ -210,6 +211,8 @@ export type Skill = {
   cost: SkillCost;
   cooldown: number;
   target_type: SkillTargetType;
+  /** The family of the skill's hits (#549); the resistance comes from the school, not from the kind. */
+  kind: DamageKind;
   execution_root: SkillActionNode;
   cast_distance: CastDistance;
   /** Skill XP earned on use and how the level scales the skill; absent = no XP. */

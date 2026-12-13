@@ -93,6 +93,7 @@ const mockSkillData: SkillEntityDefinition = {
     },
     cooldown: 5,
     target_type: SkillTargetType.Enemy,
+    kind: "Physical",
     execution_root: {
       type: SkillActionNodeType.Parallel,
       name: "Root",

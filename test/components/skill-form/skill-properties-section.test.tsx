@@ -15,6 +15,7 @@ describe("SkillPropertiesSection", () => {
   const mockUpdateBasicInfo = vi.fn();
   const mockUpdateCost = vi.fn();
   const mockUpdateEffort = vi.fn();
+  const mockUpdateKind = vi.fn();
 
   const mockSkillData = {
     entity: {
@@ -22,6 +23,7 @@ describe("SkillPropertiesSection", () => {
       categories: [SkillCategory.Offense, SkillCategory.Utility],
       cooldown: 5.5,
       target_type: SkillTargetType.Enemy,
+      kind: "Fire",
       cost: {
         mana: 25,
       },
@@ -35,6 +37,7 @@ describe("SkillPropertiesSection", () => {
       updateBasicInfo: mockUpdateBasicInfo,
       updateCost: mockUpdateCost,
       updateEffort: mockUpdateEffort,
+      updateKind: mockUpdateKind,
       manaFacts: emptyManaFacts(),
     });
   });
@@ -55,11 +58,26 @@ describe("SkillPropertiesSection", () => {
         updateBasicInfo: mockUpdateBasicInfo,
         updateCost: mockUpdateCost,
         updateEffort: mockUpdateEffort,
+        updateKind: mockUpdateKind,
         manaFacts: emptyManaFacts(),
       });
       render(<SkillPropertiesSection />);
 
       expect(screen.getByRole("switch", { name: "Effort" })).toBeChecked();
+    });
+  });
+
+  describe("Damage Kind Field (#549)", () => {
+    it("shows the skill's kind and offers the eight kinds", () => {
+      render(<SkillPropertiesSection />);
+
+      expect(screen.getByText("Damage Kind")).toBeInTheDocument();
+      const select = screen.getByRole("combobox", { name: "Damage Kind" });
+      expect(select.closest(".ant-select")).toHaveTextContent("Fire");
+      fireEvent.mouseDown(select);
+      for (const kind of ["Physical", "Frost", "Arcane", "Poison", "Holy", "Nature", "Void"]) {
+        expect(screen.getAllByText(kind).length).toBeGreaterThan(0);
+      }
     });
   });
 

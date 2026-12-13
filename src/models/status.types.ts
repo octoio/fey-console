@@ -2,6 +2,7 @@ import { HitType } from "./common.types";
 import { StatType } from "./stat.types";
 import { Trigger } from "./trigger.types";
 import { StatusVfx } from "./vfx.types";
+import type { DamageKind } from "./effect.types";
 
 export enum StatusDurationType {
   Chrono = "Chrono",
@@ -136,6 +137,8 @@ export type Status = {
   };
   mechanic: StatusEffectMechanicInternal;
   stack: StatusStack;
+  /** The family of the status's ticks and hits (#549); required on a HitOverTime status and on one with a vfx. */
+  kind?: DamageKind;
   /** Every application ends early once its source has taken this fraction of its maximum health in damage since. */
   break_burst?: number;
   /** Fire while the character has the status. */

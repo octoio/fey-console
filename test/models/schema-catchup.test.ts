@@ -246,12 +246,13 @@ describe("skill and effect additions", () => {
     };
     const hit: Pick<
       HitEffect,
-      "execute" | "knockback" | "pull" | "mana_on_hit"
+      "execute" | "knockback" | "pull" | "mana_on_hit" | "trigger_share"
     > = {
       execute: { below: 0.3, factor: 2 },
       knockback: 3,
       pull: 4,
       mana_on_hit: 5,
+      trigger_share: 0.1,
     };
     expect(cone.type).toBe("Cone");
     expect(hit.execute?.factor).toBe(2);
