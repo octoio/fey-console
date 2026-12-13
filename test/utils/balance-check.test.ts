@@ -3,11 +3,13 @@ import { join } from "node:path";
 import { describe, it, expect } from "vitest";
 import {
   BalanceCombat,
+  BalanceDelirium,
   BalanceLoot,
   BalanceProgression,
   BalanceSurvival,
   BalanceThreat,
 } from "@models/balance.types";
+import { EntityType } from "@models/common.types";
 import { SHIPPED_JSON_DIR, hasShippedData } from "@test-utils/shipped-data";
 import { balanceTuningProblems } from "@utils/balance-check";
 
@@ -25,6 +27,29 @@ const progression = (
     cooldown_per_level: 0.01,
     cooldown_per_level_max: 0.1,
     scaling_levels: 10,
+  },
+  ...over,
+});
+
+const delirium = (over: Partial<BalanceDelirium> = {}): BalanceDelirium => ({
+  quest: {
+    owner: "Octoio",
+    type: EntityType.Quest,
+    key: "TheMazeQuest",
+    version: 1,
+    id: "Octoio:Quest:TheMazeQuest:1",
+  },
+  chance_per_point: 0.15,
+  max_chance: 0.75,
+  strong_points: 3,
+  shrine: {
+    gold_base: 30,
+    gold_per_quest: 20,
+    reward_chance: 0.4,
+    delirium_chance: 0.3,
+    delirium_points: 1,
+    boon_chance: 0.5,
+    place_chance: 0.5,
   },
   ...over,
 });
@@ -94,6 +119,7 @@ const combat = (
 const withCombat = (c: BalanceCombat) =>
   balanceTuningProblems("Global", {
     progression: progression(),
+    delirium: delirium(),
     threat: threat(),
     loot: loot(),
     survival: survival(),
@@ -105,6 +131,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
     expect(
       balanceTuningProblems("Global", {
         progression: progression(),
+        delirium: delirium(),
         threat: threat(),
         loot: loot(),
         survival: survival(),
@@ -113,10 +140,45 @@ describe("balance tuning check (#38), as fey-data's", () => {
     ).toEqual([]);
   });
 
+  it("refuses a Whispering Shrine whose chances sum above 1 (#541)", () => {
+    const shrine = { ...delirium().shrine, reward_chance: 0.75, delirium_points: 0 };
+    expect(
+      balanceTuningProblems("Global", {
+        progression: progression(),
+        delirium: delirium({ shrine }),
+        threat: threat(),
+        loot: loot(),
+        survival: survival(),
+        combat: combat(),
+      }),
+    ).toEqual([
+      "Balance Global delirium shrine: delirium_points is 0, it must be a whole number of at least 1",
+      "Balance Global delirium shrine: reward_chance and delirium_chance sum to 1.05, at most 1",
+    ]);
+  });
+
+  it("refuses a strong unease below one whole point (#541)", () => {
+    for (const strong_points of [0, 1.5]) {
+      expect(
+        balanceTuningProblems("Global", {
+          progression: progression(),
+          delirium: delirium({ strong_points }),
+          threat: threat(),
+          loot: loot(),
+          survival: survival(),
+          combat: combat(),
+        }),
+      ).toEqual([
+        `Balance Global delirium: strong_points is ${strong_points}, it must be a whole number of at least 1`,
+      ]);
+    }
+  });
+
   it("refuses a number not above 0", () => {
     expect(
       balanceTuningProblems("Global", {
         progression: progression({ kill_xp: 0 }),
+        delirium: delirium(),
         threat: threat({ heal: -1 }),
         loot: loot(),
         survival: survival(),
@@ -132,6 +194,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
     expect(
       balanceTuningProblems("Global", {
         progression: progression({ points_per_level: 0 }),
+        delirium: delirium(),
         threat: threat(),
         loot: loot(),
         survival: survival(),
@@ -149,6 +212,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
           kill_xp_level_step: 1.5,
           kill_xp_floor: 1.1,
         }),
+        delirium: delirium(),
         threat: threat(),
         loot: loot(),
         survival: survival(),
@@ -166,6 +230,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
     expect(
       balanceTuningProblems("Global", {
         progression: p,
+        delirium: delirium(),
         threat: threat(),
         loot: loot(),
         survival: survival(),
@@ -179,6 +244,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
   it("refuses a Balance entity without the blocks, which fey-data cannot parse", () => {
     expect(balanceTuningProblems("Global", {})).toEqual([
       "Balance Global: it has no progression",
+      "Balance Global: it has no delirium",
       "Balance Global: it has no threat",
       "Balance Global: it has no loot",
       "Balance Global: it has no survival",
@@ -186,10 +252,27 @@ describe("balance tuning check (#38), as fey-data's", () => {
     ]);
   });
 
+  it("refuses a delirium chance outside [0, 1] (#541)", () => {
+    expect(
+      balanceTuningProblems("Global", {
+        progression: progression(),
+        delirium: delirium({ chance_per_point: 1.5, max_chance: -0.1 }),
+        threat: threat(),
+        loot: loot(),
+        survival: survival(),
+        combat: combat(),
+      }),
+    ).toEqual([
+      "Balance Global delirium: chance_per_point is 1.5, it must be between 0 and 1",
+      "Balance Global delirium: max_chance is -0.1, it must be between 0 and 1",
+    ]);
+  });
+
   it("refuses a book chance outside [0, 1]", () => {
     expect(
       balanceTuningProblems("Global", {
         progression: progression(),
+        delirium: delirium(),
         threat: threat(),
         loot: loot({ skill_book_chance: 1.5 }),
         survival: survival(),
@@ -204,6 +287,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
     expect(
       balanceTuningProblems("Global", {
         progression: progression(),
+        delirium: delirium(),
         threat: threat(),
         loot: loot({ pick_options: 0 }),
         survival: survival(),
@@ -218,6 +302,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
     expect(
       balanceTuningProblems("Global", {
         progression: progression(),
+        delirium: delirium(),
         threat: threat(),
         loot: loot({ loot_range: 0 }),
         survival: survival(),
@@ -230,6 +315,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
     expect(
       balanceTuningProblems("Global", {
         progression: progression(),
+        delirium: delirium(),
         threat: threat(),
         loot: loot(),
         survival: survival({ flask: { charges: 0 } }),
@@ -244,6 +330,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
     expect(
       balanceTuningProblems("Global", {
         progression: progression(),
+        delirium: delirium(),
         threat: threat(),
         loot: loot(),
         survival: survival({
@@ -262,6 +349,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
     expect(
       balanceTuningProblems("Global", {
         progression: progression(),
+        delirium: delirium(),
         threat: threat(),
         loot: loot(),
         survival: survival({

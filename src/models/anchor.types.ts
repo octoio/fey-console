@@ -13,6 +13,7 @@ export enum AnchorType {
   QuestBoard = "QuestBoard",
   LampPost = "LampPost",
   HealingShrine = "HealingShrine",
+  SacrificeShrine = "SacrificeShrine",
   Lever = "Lever",
   Merchant = "Merchant",
   Chest = "Chest",
@@ -61,6 +62,14 @@ export interface AnchorHealingShrine extends AnchorBound {
   type: AnchorType.HealingShrine;
   model: string; // key of the pack prop that stands there (min length 1)
   price: number; // gold each living player of the party pays for one use (min 1); fixed, never grows with level or tier
+}
+
+// The Whispering Shrine (#541): a player gives a price (Health, gold or an item) for an answer.
+// The price and the chances live in the Global balance's `delirium.shrine` block.
+export interface AnchorSacrificeShrine extends AnchorBound {
+  type: AnchorType.SacrificeShrine;
+  model: string; // key of the pack prop that stands there (min length 1)
+  body?: number; // radius of the shrine's solid foot (min 0.1); absent = not solid
 }
 
 export interface AnchorLever extends AnchorBound {
@@ -120,6 +129,7 @@ export type Anchor =
   | AnchorQuestBoard
   | AnchorLampPost
   | AnchorHealingShrine
+  | AnchorSacrificeShrine
   | AnchorLever
   | AnchorMerchant
   | AnchorChest;
@@ -169,6 +179,8 @@ export const createDefaultAnchor = (type: AnchorType): Anchor => {
       return { ...base, type: AnchorType.LampPost, model: "" };
     case AnchorType.HealingShrine:
       return { ...base, type: AnchorType.HealingShrine, model: "", price: 1 };
+    case AnchorType.SacrificeShrine:
+      return { ...base, type: AnchorType.SacrificeShrine, model: "" };
     case AnchorType.Lever:
       return { ...base, type: AnchorType.Lever, model: "" };
     case AnchorType.Chest:

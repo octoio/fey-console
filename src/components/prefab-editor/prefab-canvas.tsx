@@ -26,6 +26,8 @@ export const SLOT_COLORS: Record<AnchorSlot, string> = {
   [AnchorSlot.CallSpawn]: "#d9480f",
   [AnchorSlot.ForestThicket]: "#2b8a3e",
   [AnchorSlot.ForestDeepThicket]: "#1e6b30",
+  [AnchorSlot.Sacrifice]: "#b07be0",
+  [AnchorSlot.PatrolLoop]: "#c2410c",
 };
 
 interface PrefabCanvasProps {

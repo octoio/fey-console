@@ -1,7 +1,9 @@
 import {
   BalanceCombat,
+  BalanceDelirium,
   BalanceLoot,
   BalanceProgression,
+  BalanceSacrificeShrine,
   BalanceSurvival,
   BalanceThreat,
 } from "@models/balance.types";
@@ -9,16 +11,17 @@ import {
 /**
  * The progression, threat, loot, survival and combat rule of the Global balance entity (#38), the same as fey-data's
  * validation of `balance.atd`: every number is above 0 (the default XP chart's base at least 1), the kill XP shares and
- * the cap of a skill's cooldown cut per level are at most 1, the skill book chance lies in [0, 1], a pick offers at
+ * the cap of a skill's cooldown cut per level are at most 1, the skill book chance and the two delirium chances (#541) lie in [0, 1], its strong unease starts at a whole number of points of at least 1, the Whispering Shrine's chances lie in [0, 1] with its reward and delirium chances summing to at most 1 and its counts are whole, a pick offers at
  * least 1 card, a full flask holds at least 1 charge, every survival fraction lies in (0, 1] and every survival
  * duration is above 0; the mitigation cap and the level damage limit lie in (0, 1), the lowest attack speed lies above
  * 0 and below the highest, and the diminishing steps are not empty, each in [0, 1], none larger than the one before
- * it; fey-data cannot parse a Balance entity without any of the five blocks.
+ * it; fey-data cannot parse a Balance entity without any of the six blocks.
  */
 
 /** What the rule reads of a Balance entity. */
 export interface BalanceTuning {
   progression?: BalanceProgression;
+  delirium?: BalanceDelirium;
   threat?: BalanceThreat;
   loot?: BalanceLoot;
   survival?: BalanceSurvival;
@@ -28,6 +31,7 @@ export interface BalanceTuning {
 const positive = (v: number) => Number.isFinite(v) && v > 0;
 const share = (v: number) => positive(v) && v <= 1;
 const openShare = (v: number) => positive(v) && v < 1;
+const between01 = (v: number) => Number.isFinite(v) && v >= 0 && v <= 1;
 
 /** One message per field of `values` that fails `ok`. */
 const failing = (
@@ -39,6 +43,46 @@ const failing = (
   Object.entries(values)
     .filter(([, v]) => !ok(v))
     .map(([field, v]) => `${where}: ${field} is ${v}, it must be ${what}`);
+
+const wholeFrom = (min: number) => (v: number) =>
+  Number.isInteger(v) && v >= min;
+
+/** What is wrong with the Whispering Shrine block (#541), as fey-data's `validate_sacrifice_shrine`. */
+const shrineProblems = (
+  where: string,
+  s: BalanceSacrificeShrine | undefined,
+): string[] => {
+  if (!s) return [];
+  const sum = s.reward_chance + s.delirium_chance;
+  return [
+    ...failing(
+      where,
+      { delirium_points: s.delirium_points },
+      wholeFrom(1),
+      "a whole number of at least 1",
+    ),
+    ...failing(
+      where,
+      { gold_base: s.gold_base, gold_per_quest: s.gold_per_quest },
+      wholeFrom(0),
+      "a whole number of at least 0",
+    ),
+    ...failing(
+      where,
+      {
+        reward_chance: s.reward_chance,
+        delirium_chance: s.delirium_chance,
+        boon_chance: s.boon_chance,
+        place_chance: s.place_chance,
+      },
+      between01,
+      "between 0 and 1",
+    ),
+    ...(sum > 1
+      ? [`${where}: reward_chance and delirium_chance sum to ${sum}, at most 1`]
+      : []),
+  ];
+};
 
 /** What is wrong with the combat block: one message per field, the attack speed and the steps as a whole. */
 const combatProblems = (where: string, c: BalanceCombat): string[] => {
@@ -82,7 +126,7 @@ const combatProblems = (where: string, c: BalanceCombat): string[] => {
   ];
 };
 
-/** What is wrong with the progression, threat, loot, survival and combat numbers of the Balance entity `key`, one message each. */
+/** What is wrong with the progression, delirium, threat, loot, survival and combat numbers of the Balance entity `key`, one message each. */
 export const balanceTuningProblems = (
   key: string,
   b: BalanceTuning,
@@ -90,6 +134,7 @@ export const balanceTuningProblems = (
   const where = `Balance ${key}`;
   const missing = [
     ...(b.progression ? [] : [`${where}: it has no progression`]),
+    ...(b.delirium ? [] : [`${where}: it has no delirium`]),
     ...(b.threat ? [] : [`${where}: it has no threat`]),
     ...(b.loot ? [] : [`${where}: it has no loot`]),
     ...(b.survival ? [] : [`${where}: it has no survival`]),
@@ -133,6 +178,26 @@ export const balanceTuningProblems = (
         ),
       ]
     : [];
+  const delirium = b.delirium
+    ? [
+        ...failing(
+          `${where} delirium`,
+          {
+            chance_per_point: b.delirium.chance_per_point,
+            max_chance: b.delirium.max_chance,
+          },
+          between01,
+          "between 0 and 1",
+        ),
+        ...failing(
+          `${where} delirium`,
+          { strong_points: b.delirium.strong_points },
+          wholeFrom(1),
+          "a whole number of at least 1",
+        ),
+        ...shrineProblems(`${where} delirium shrine`, b.delirium.shrine),
+      ]
+    : [];
   const threat = b.threat
     ? failing(`${where} threat`, { ...b.threat }, positive, "above 0")
     : [];
@@ -142,7 +207,7 @@ export const balanceTuningProblems = (
         ...failing(
           `${where} loot`,
           { skill_book_chance: l.skill_book_chance },
-          (v) => Number.isFinite(v) && v >= 0 && v <= 1,
+          between01,
           "between 0 and 1",
         ),
         ...failing(
@@ -195,6 +260,7 @@ export const balanceTuningProblems = (
   return [
     ...missing,
     ...progression,
+    ...delirium,
     ...threat,
     ...loot,
     ...survival,
