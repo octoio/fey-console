@@ -96,6 +96,10 @@ export type Character = {
   hit_sound: EntityReference;
   /** Played where the character dies (absent: the generic death sound). */
   death_sound?: EntityReference;
+  /** The grunt the character lets out when it starts a skill marked `effort` (absent: no grunt). */
+  effort_sound?: EntityReference;
+  /** The female body's grunt (absent: `effort_sound` for both bodies). */
+  female_effort_sound?: EntityReference;
   enrage?: Enrage;
   /** Character level curve (default: the game's). */
   xp_chart?: XpChart;

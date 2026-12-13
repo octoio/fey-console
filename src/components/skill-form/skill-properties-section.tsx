@@ -1,4 +1,4 @@
-import { Alert, Form, Select, Tag } from "antd";
+import { Alert, Form, Select, Switch, Tag } from "antd";
 import React from "react";
 import {
   StyledCard,
@@ -16,7 +16,7 @@ import { learnableFreeSkillProblem, triggerFreeSkillProblems } from "@utils/free
 const { Option } = Select;
 
 export const SkillPropertiesSection: React.FC = () => {
-  const { skillData, updateBasicInfo, updateCost, manaFacts } = useSkillStore();
+  const { skillData, updateBasicInfo, updateCost, updateEffort, manaFacts } = useSkillStore();
 
   if (!skillData) return null;
   const { entity } = skillData;
@@ -131,6 +131,14 @@ export const SkillPropertiesSection: React.FC = () => {
           value={entity.cooldown}
           onChange={handleCooldownChange}
           aria-label="Cooldown"
+        />
+      </Form.Item>
+
+      <Form.Item label="Effort" tooltip="The caster grunts (its effort sound) when this skill's swing starts">
+        <Switch
+          checked={entity.effort === true}
+          onChange={updateEffort}
+          aria-label="Effort"
         />
       </Form.Item>
     </StyledCard>

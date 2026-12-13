@@ -11,12 +11,21 @@ import { Stat, StatType } from "@models/stat.types";
 import { useSkillStore } from "@store/skill.store";
 import { fireEvent, render, screen } from "@testing-library/react";
 
-// The reference picker needs the entity store
+// The reference picker needs the entity store; a picker is told apart by its placeholder
 vi.mock("@components/common/entity-reference-select", () => ({
-  EntityReferenceSelect: ({ value, onChange }: { value?: string; onChange: (r: { key?: string }) => void }) => (
+  EntityReferenceSelect: ({
+    value,
+    placeholder = "reference",
+    onChange,
+  }: {
+    value?: string;
+    placeholder?: string;
+    onChange: (r: { key?: string }) => void;
+  }) => (
     <>
-      <input aria-label="reference key" readOnly value={value ?? ""} />
-      <button aria-label="clear reference" onClick={() => onChange({ key: undefined })} />
+      <input aria-label={`${placeholder} key`} readOnly value={value ?? ""} />
+      <button aria-label={`clear ${placeholder}`} onClick={() => onChange({ key: undefined })} />
+      <button aria-label={`pick ${placeholder}`} onClick={() => onChange({ key: "Picked" })} />
     </>
   ),
 }));
@@ -384,7 +393,7 @@ describe("CharacterForm auto attack", { timeout: 30000 }, () => {
   it("clearing it removes the key", () => {
     const onChange = vi.fn();
     render(<CharacterForm entity={character({ auto_attack: gore, structure: true } as Partial<Character>)} onChange={onChange} />);
-    fireEvent.click(screen.getByLabelText("clear reference"));
+    fireEvent.click(screen.getByLabelText("clear none"));
     expect("auto_attack" in saved(onChange)).toBe(false);
   });
 
@@ -403,6 +412,26 @@ describe("CharacterForm auto attack", { timeout: 30000 }, () => {
   it("an animal with one is shown the validation message", () => {
     render(<CharacterForm entity={character({ auto_attack: gore, skittish } as Partial<Character>)} onChange={vi.fn()} />);
     expect(screen.getByRole("alert").textContent).toContain("names no auto attack (it names Gore)");
+  });
+});
+
+describe("CharacterForm effort sounds (#121)", { timeout: 30000 }, () => {
+  const grunt = { owner: "Octoio", type: EntityType.Sound, key: "HeroMaleEffort", version: 1, id: "Octoio:Sound:HeroMaleEffort:1" };
+
+  it("shows the effort sound and picks the female one", () => {
+    const onChange = vi.fn();
+    render(<CharacterForm entity={character({ effort_sound: grunt })} onChange={onChange} />);
+    expect(screen.getByLabelText("effort sound key")).toHaveValue("HeroMaleEffort");
+    fireEvent.click(screen.getByLabelText("pick female effort sound"));
+    expect(saved(onChange).female_effort_sound.key).toBe("Picked");
+    expect(saved(onChange).effort_sound).toEqual(grunt);
+  });
+
+  it("clearing the effort sound removes the key", () => {
+    const onChange = vi.fn();
+    render(<CharacterForm entity={character({ effort_sound: grunt })} onChange={onChange} />);
+    fireEvent.click(screen.getByLabelText("clear effort sound"));
+    expect("effort_sound" in saved(onChange)).toBe(false);
   });
 });
 
