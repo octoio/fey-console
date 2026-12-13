@@ -16,6 +16,7 @@ const FIELDS: { key: MazeNumberKey; label: string; min: number; max?: number; st
   { key: "chamber", label: "Maze chamber", min: 3, step: 2 },
   { key: "loops", label: "Maze loops", min: 0, max: 0.5, step: 0.05 },
   { key: "loop_span", label: "Maze loop span", min: 2, step: 1 },
+  { key: "patrol_circuits", label: "Maze patrol circuits", min: 0, step: 1 },
 ];
 
 // The optional maze record of a Crypt generator: added with TheMaze's rules, removed whole (the key leaves the JSON)
