@@ -9,6 +9,7 @@ import {
   SkillActionNode,
   SkillEntityDefinition,
 } from "@models/skill.types";
+import { VfxElement } from "@models/vfx.types";
 import { useSkillStore } from "@store/skill.store";
 import { act, renderHook } from "@testing-library/react";
 
@@ -160,6 +161,39 @@ describe("useSkillStore", () => {
         result.current.updateKind("Void");
       });
       expect(result.current.skillData?.entity.kind).toBe("Void");
+    });
+
+    it("changing_the_kind_drops_a_look_override_that_now_matches_it", () => {
+      const { result } = renderHook(() => useSkillStore());
+      const skill = result.current.skillData!;
+      act(() => {
+        result.current.setSkillData({
+          ...skill,
+          key: "SlimeSpit",
+          entity: {
+            ...skill.entity,
+            kind: "Physical",
+            vfx: { element: VfxElement.Poison, cast: "poison/gather", release: "poison/release" },
+          },
+        });
+      });
+
+      act(() => {
+        result.current.updateKind("Poison");
+      });
+      expect(result.current.skillData?.entity.kind).toBe("Poison");
+      expect(result.current.skillData?.entity.vfx).toEqual({
+        cast: "poison/gather",
+        release: "poison/release",
+      });
+
+      act(() => {
+        result.current.updateKind("Fire");
+      });
+      expect(result.current.skillData?.entity.vfx).toEqual({
+        cast: "poison/gather",
+        release: "poison/release",
+      });
     });
 
     it("should update cast distance correctly", () => {

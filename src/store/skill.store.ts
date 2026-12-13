@@ -403,7 +403,14 @@ export const useSkillStore = create<SkillEditorState>()(
       },
 
       updateKind: (kind) => {
-        get().updateSkillEntity((entity) => ({ ...entity, kind }));
+        get().updateSkillEntity((entity) => {
+          // A look override equal to the new kind repeats it (fey-data refuses it): drop it,
+          // keep every other vfx key.
+          if (entity.vfx?.element !== kind) return { ...entity, kind };
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+          const { element: _same, ...vfx } = entity.vfx;
+          return { ...entity, kind, vfx };
+        });
       },
 
       addNode: (nodeType, parentId) => {
