@@ -290,10 +290,22 @@ export interface PrefixFamily {
   kind: DamageKind;
   name: string;
   weapon_triggers: Trigger[];
+  step_triggers: Trigger[];
   armour_lines: StatAffix[];
 }
 
+export interface SynergyStep {
+  pieces: number;
+  bonus: number;
+}
+
+export interface PrefixSynergy {
+  per_piece: number;
+  steps: SynergyStep[];
+}
+
 export interface PrefixRules {
+  synergy: PrefixSynergy;
   families: PrefixFamily[];
   chance: RaritySizes;
   epic_lines: StatAffix[];

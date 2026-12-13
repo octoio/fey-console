@@ -1,5 +1,5 @@
 import { EntityReference } from "./common.types";
-import { HitEffect, StatusEffect } from "./effect.types";
+import { DamageKind, HitEffect, StatusEffect } from "./effect.types";
 
 /** What raises a trigger. The owner is the subject of the event; "other" is its counterpart. */
 export enum TriggerOn {
@@ -59,6 +59,7 @@ export type Trigger = {
   /** Unique among the triggers of one owner; shows up in the balance metrics. */
   key: string;
   on: TriggerOn;
+  kind?: DamageKind;
   relation?: TriggerRelation;
   /** Probability in [0, 1], drawn from the Trigger stream. */
   chance: number;
