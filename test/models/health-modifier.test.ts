@@ -18,9 +18,12 @@ describe("health modifier and statuses kept through death (fey-rs#356)", () => {
   });
 
   it.runIf(hasShippedData)(shippedTitle("every character sheet carries a health modifier"), () => {
+    // The pale ones of the maze are their original with a quarter more Health (fey-rs#541).
+    const pale = ["palebear", "palerat", "paleslime", "palewolf"];
     for (const file of files("character", ".character.json")) {
       const sheet = load<Character>(join("character", file)).stat_sheet;
-      expect(sheet.health_modifier, file).toBe(1);
+      const name = file.replace(".character.json", "");
+      expect(sheet.health_modifier, file).toBe(pale.includes(name) ? 1.25 : 1);
     }
   });
 
