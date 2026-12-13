@@ -168,6 +168,7 @@ export interface MazeRules {
   loops: number; // 0..0.5: the share of the closed walls between nearby rooms that open again
   loop_span: number; // at least 2: a loop opens only between rooms at most this many tree steps apart
   dead_ends: IntRange; // min <= max: passage cells with one opening the finished maze holds
+  patrol_circuits: number; // at least 0: the most patrol circuits the maze lays (its PatrolLoop anchors ask for no more)
 }
 
 // TheMaze's rules: the default when a maze is added
@@ -177,6 +178,7 @@ export const createDefaultMazeRules = (): MazeRules => ({
   loops: 0.15,
   loop_span: 10,
   dead_ends: { min: 15, max: 25 },
+  patrol_circuits: 2,
 });
 
 export const createDefaultGroundEffect = (): GroundEffect => ({

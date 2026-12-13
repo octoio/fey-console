@@ -90,7 +90,14 @@ describe("GeneratorCard field levels", { timeout: 30000 }, () => {
     const { rerender } = render(<GeneratorCard spec={inline} prefabKind={() => undefined} onChange={onChange} onRemove={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Add maze" }));
     const maze = onChange.mock.calls.at(-1)?.[0].maze;
-    expect(maze).toEqual({ cells: 17, chamber: 3, loops: 0.15, loop_span: 10, dead_ends: { min: 15, max: 25 } });
+    expect(maze).toEqual({
+      cells: 17,
+      chamber: 3,
+      loops: 0.15,
+      loop_span: 10,
+      dead_ends: { min: 15, max: 25 },
+      patrol_circuits: 2,
+    });
     rerender(<GeneratorCard spec={{ ...inline, maze }} prefabKind={() => undefined} onChange={onChange} onRemove={vi.fn()} />);
     expect(value("Maze cells")).toBe("17");
     expect(value("Maze loops")).toBe("0.15");
@@ -98,6 +105,8 @@ describe("GeneratorCard field levels", { timeout: 30000 }, () => {
     expect(onChange.mock.calls.at(-1)?.[0].maze).toEqual({ ...maze, cells: 21 });
     fireEvent.change(screen.getByRole("spinbutton", { name: "Maze loop span" }), { target: { value: "6" } });
     expect(onChange.mock.calls.at(-1)?.[0].maze).toEqual({ ...maze, loop_span: 6 });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Maze patrol circuits" }), { target: { value: "1" } });
+    expect(onChange.mock.calls.at(-1)?.[0].maze).toEqual({ ...maze, patrol_circuits: 1 });
     expect(value("Maze dead ends min")).toBe("15");
     fireEvent.change(screen.getByRole("spinbutton", { name: "Maze dead ends max" }), { target: { value: "30" } });
     expect(onChange.mock.calls.at(-1)?.[0].maze).toEqual({ ...maze, dead_ends: { min: 15, max: 30 } });
