@@ -289,7 +289,6 @@ export interface ArmourRules {
 export interface PrefixFamily {
   kind: DamageKind;
   name: string;
-  weapon_lines: StatAffix[];
   weapon_triggers: Trigger[];
   armour_lines: StatAffix[];
 }
