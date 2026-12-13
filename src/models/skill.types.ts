@@ -222,6 +222,8 @@ export type Skill = {
   channel?: SkillChannel;
   /** false: no interrupt cancels a cast of this skill and the HUD offers no "interrupt!" (a boss that is immune). Absent = true. */
   interruptible?: boolean;
+  /** true: the caster grunts (its character's `effort_sound`) when this skill's swing starts; absent = false. */
+  effort?: boolean;
   /** The caster must carry this status to cast the skill. */
   needs_status?: EntityReference;
   /** How many casts can be stocked; one charge comes back every cooldown. Absent = 1. */

@@ -137,6 +137,20 @@ describe("useSkillStore", () => {
       expect(result.current.skillData?.entity).not.toHaveProperty("channel");
     });
 
+    it("should mark a skill effort and remove the key when unmarked", () => {
+      const { result } = renderHook(() => useSkillStore());
+
+      act(() => {
+        result.current.updateEffort(true);
+      });
+      expect(result.current.skillData?.entity.effort).toBe(true);
+
+      act(() => {
+        result.current.updateEffort(false);
+      });
+      expect(result.current.skillData?.entity).not.toHaveProperty("effort");
+    });
+
     it("should update cast distance correctly", () => {
       const { result } = renderHook(() => useSkillStore());
 
