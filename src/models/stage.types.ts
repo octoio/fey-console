@@ -62,7 +62,8 @@ export interface StageProp {
 // Boardwalk is walked like Dry with its own look and footstep sound; Road (a packed dirt road or yard),
 // Tilled (a ploughed field) and Mud (trampled mud) are walked like Dry too and only change the painting and the sound.
 // Paved (the stone flags of a bridge, a square or a yard) is walked exactly like Dry: it changes only how the ground
-// is painted and how it sounds.
+// is painted and how it sounds. Glyph (a glyph drawn across a maze's floor, fey-rs #541) is walked exactly like Dry
+// and sounds like Paved: it changes only how the ground is painted; what it does is its zone's effects.
 export enum GroundKind {
   Water = "Water",
   Dry = "Dry",
@@ -71,6 +72,7 @@ export enum GroundKind {
   Tilled = "Tilled",
   Mud = "Mud",
   Paved = "Paved",
+  Glyph = "Glyph",
 }
 
 export const ALL_GROUND_KINDS: GroundKind[] = Object.values(GroundKind);

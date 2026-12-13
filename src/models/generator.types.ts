@@ -169,9 +169,17 @@ export interface MazeRules {
   loop_span: number; // at least 2: a loop opens only between rooms at most this many tree steps apart
   dead_ends: IntRange; // min <= max: passage cells with one opening the finished maze holds
   patrol_circuits: number; // at least 0: the most patrol circuits the maze lays (its PatrolLoop anchors ask for no more)
+  traps?: MazeTraps; // glyph traps across some straight passages; absent = none
 }
 
-// TheMaze's rules: the default when a maze is added
+// Glyph traps of a maze (#541): count glyphs drawn wall to wall across straight passages, each a Glyph ground zone
+// carrying effects.
+export interface MazeTraps {
+  count: IntRange; // 1..100, min <= max
+  effects: GroundEffect[]; // min 1
+}
+
+// TheMaze's rules without its traps: the default when a maze is added (traps are added on their own, "Add traps")
 export const createDefaultMazeRules = (): MazeRules => ({
   cells: 17,
   chamber: 3,
@@ -187,6 +195,11 @@ export const createDefaultGroundEffect = (): GroundEffect => ({
   period: 1,
   durations: [],
   magnitude: 0,
+});
+
+export const createDefaultMazeTraps = (): MazeTraps => ({
+  count: { min: 4, max: 6 },
+  effects: [createDefaultGroundEffect()],
 });
 
 export const createDefaultWaterRules = (): WaterRules => ({
