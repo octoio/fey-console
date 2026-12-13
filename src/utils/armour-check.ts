@@ -1,5 +1,6 @@
 import { ArmourRules, PrefixRules } from "@models/balance.types";
 import { ALL_PURPOSES, Equipment } from "@models/equipment.types";
+import type { Trigger } from "@models/trigger.types";
 import { BalanceTuning } from "@utils/balance-check";
 
 /**
@@ -29,6 +30,7 @@ export interface ArmourFacts {
   /** The armour rules of the Balance entity; none while the folder has no Balance entity or it has no rules. */
   rules?: ArmourRules;
   prefix?: PrefixRules;
+  kindFilters?: { owner: string; trigger: Trigger }[];
   /** The progression, threat, loot, survival and combat blocks of the Balance entity (#38), for `balanceTuningProblems`. */
   tuning?: BalanceTuning;
   /** Every armour piece, by key. */
@@ -43,6 +45,12 @@ export const collectArmourFacts = (
   json: { type?: string; key?: string; entity?: Record<string, unknown> },
 ): void => {
   if (!json.entity) return;
+  if (Array.isArray(json.entity.triggers)) {
+    for (const trigger of json.entity.triggers as Trigger[]) {
+      if (trigger.kind !== undefined)
+        (facts.kindFilters ??= []).push({ owner: `${json.type} ${json.key}`, trigger });
+    }
+  }
   if (json.type === "Balance") {
     facts.balance = json.key ?? "Global";
     facts.prefix = json.entity.prefix as PrefixRules | undefined;
