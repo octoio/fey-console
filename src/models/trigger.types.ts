@@ -39,6 +39,8 @@ export enum TriggerRelation {
   Enemy = "Enemy",
   /** Same team, the owner included. */
   Ally = "Ally",
+  /** Same team, the owner excluded: another character. */
+  Teammate = "Teammate",
   Owner = "Owner",
 }
 
@@ -72,6 +74,8 @@ export type Trigger = {
   min_amount?: number;
   /** Only for StatusApplied: the status that was applied. */
   status?: EntityReference;
+  /** Only when "other" stands within this many metres of the owner, edge to edge (as a cast distance is measured). */
+  max_range?: number;
   /** Only events raised by effects of chain depth up to this one. */
   max_chain?: number;
   /** true: the effects raise no further triggers. */
