@@ -57,7 +57,7 @@ const shrineProblems = (
   return [
     ...failing(
       where,
-      { health_uses: s.health_uses, delirium_points: s.delirium_points },
+      { delirium_points: s.delirium_points },
       wholeFrom(1),
       "a whole number of at least 1",
     ),

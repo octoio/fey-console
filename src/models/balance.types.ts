@@ -192,11 +192,9 @@ export interface BalanceDelirium {
 /**
  * The Whispering Shrine (#541): a player gives a price (a toll on its Health, gold or an item), once per shrine and
  * visit, and one draw answers: a reward, the party's delirium, or nothing. The toll and the boon are the statuses
- * ShrineToll and ShrineBoon, whose magnitudes are their own.
+ * ShrineToll and ShrineBoon, whose magnitudes are their own; the toll's stack size is the most a hero may carry.
  */
 export interface BalanceSacrificeShrine {
-  /** How many toll stacks a hero may carry in a run (min 1). */
-  health_uses: number;
   /** The gold price before any quest is won (min 0). */
   gold_base: number;
   /** The gold the price grows by per quest won this run (min 0). */
