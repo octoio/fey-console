@@ -36,6 +36,7 @@ describe("BasicInfoForm", () => {
       },
       cooldown: 5000,
       target_type: SkillTargetType.Enemy,
+      kind: "Physical",
       execution_root: {
         type: SkillActionNodeType.Parallel,
         name: "Root",

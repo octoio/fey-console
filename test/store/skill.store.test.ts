@@ -35,6 +35,7 @@ describe("useSkillStore", () => {
           },
           cooldown: 0,
           target_type: SkillTargetType.None,
+          kind: "Physical" as const,
           execution_root: {
             type: SkillActionNodeType.Sequence,
             name: "Root",
@@ -149,6 +150,16 @@ describe("useSkillStore", () => {
         result.current.updateEffort(false);
       });
       expect(result.current.skillData?.entity).not.toHaveProperty("effort");
+    });
+
+    it("should give a new skill the Physical kind and change it (#549)", () => {
+      const { result } = renderHook(() => useSkillStore());
+
+      expect(result.current.skillData?.entity.kind).toBe("Physical");
+      act(() => {
+        result.current.updateKind("Void");
+      });
+      expect(result.current.skillData?.entity.kind).toBe("Void");
     });
 
     it("should update cast distance correctly", () => {
@@ -525,6 +536,7 @@ describe("useSkillStore", () => {
           cost: { mana: 25 },
           cooldown: 3,
           target_type: SkillTargetType.Ally,
+          kind: "Physical" as const,
           execution_root: {
             type: SkillActionNodeType.Sequence,
             name: "Root",
@@ -775,6 +787,7 @@ describe("useSkillStore", () => {
           cost: { mana: 100 },
           cooldown: 10,
           target_type: SkillTargetType.Self,
+          kind: "Physical" as const,
           execution_root: {
             type: SkillActionNodeType.Sequence,
             name: "Updated Root",

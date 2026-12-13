@@ -73,6 +73,30 @@ export type EffectScaling = {
 };
 
 // Resistance that mitigates a damage hit: Armor (Physical) or MagicResist (Magical)
+/**
+ * The family of a hit (#549). It names what the hit is and does not pick the resistance: the
+ * school does.
+ */
+export type DamageKind =
+  | "Physical"
+  | "Fire"
+  | "Frost"
+  | "Arcane"
+  | "Poison"
+  | "Holy"
+  | "Nature"
+  | "Void";
+export const ALL_DAMAGE_KINDS: DamageKind[] = [
+  "Physical",
+  "Fire",
+  "Frost",
+  "Arcane",
+  "Poison",
+  "Holy",
+  "Nature",
+  "Void",
+];
+
 export type DamageSchool = "Physical" | "Magical";
 export const ALL_DAMAGE_SCHOOLS: DamageSchool[] = ["Physical", "Magical"];
 
@@ -92,6 +116,8 @@ export type HitEffect = {
   can_miss: boolean;
   // Damage and Heal only; absent: each scaler goes to the school of its stat
   school?: DamageSchool;
+  /** The family of this hit when it differs from its owner's; absent: the kind of the skill or status it belongs to, else Physical. */
+  kind?: DamageKind;
   /** Damage only: the hit multiplies on a target below a health fraction. */
   execute?: ExecuteBonus;
   /** Damage only: units a surviving target is pushed away from the caster (positive). */

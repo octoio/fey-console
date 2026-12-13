@@ -33,6 +33,7 @@ const skill = (withChannel: boolean): SkillEntityDefinition => ({
     cost: { mana: 2 },
     cooldown: 10,
     target_type: SkillTargetType.None,
+    kind: "Physical",
     execution_root: {
       type: SkillActionNodeType.Parallel,
       name: "Root",
