@@ -1,9 +1,11 @@
+import { StatAffix } from "./affix.types";
 import { Faction } from "./character.types";
 import { EntityReference, IntRange, Metadata } from "./common.types";
+import { DamageKind } from "./effect.types";
 import { EquipmentCategory, Purpose } from "./equipment.types";
 import { XpChart } from "./progression.types";
 import { StatType } from "./stat.types";
-import { TriggerOn } from "./trigger.types";
+import { Trigger, TriggerOn } from "./trigger.types";
 
 export type FactionRelationKind = "Hostile" | "Friendly";
 export interface FactionRelation {
@@ -32,6 +34,7 @@ export interface Balance {
   /** The share of a blocked hit's damage that lands, 0 to 1; the batch's balance check sets it. */
   block_taken: number;
   armour: ArmourRules;
+  prefix: PrefixRules;
   /** Kill XP, what a level gives and the default curves (#38). */
   progression: BalanceProgression;
   /** The hidden delirium and the quest it swaps the pick for (#541). */
@@ -281,4 +284,17 @@ export interface ArmourRules {
   extra_lines: RarityCounts;
   line_sizes: LineSize[];
   purposes: PurposeRule[];
+}
+
+export interface PrefixFamily {
+  kind: DamageKind;
+  name: string;
+  weapon_triggers: Trigger[];
+  armour_lines: StatAffix[];
+}
+
+export interface PrefixRules {
+  families: PrefixFamily[];
+  chance: RaritySizes;
+  epic_lines: StatAffix[];
 }
