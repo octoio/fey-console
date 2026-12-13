@@ -126,6 +126,8 @@ export type HitEffect = {
   pull?: number;
   /** Damage only: mana the caster gets for each target the hit lands on (positive). */
   mana_on_hit?: number;
+  /** Damage or Heal inside a trigger only, in (0, 2]: adds this share of the raw hit that fired the trigger. */
+  trigger_share?: number;
 };
 
 export type StatusEffect = {
