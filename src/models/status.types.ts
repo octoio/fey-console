@@ -148,4 +148,15 @@ export type Status = {
   /** true: the status stays on a character that dies and is revived. Only a StatChange status. */
   keeps_through_death?: boolean;
   cannot_be_cleansed?: boolean;
+  /** Seconds every application lasts, whatever applies it (fey-rs #559); an application of it then carries no Chrono duration. */
+  duration?: number;
+};
+
+export type StatusEntityDefinition = {
+  id: string;
+  owner: string;
+  type: string;
+  key: string;
+  version: number;
+  entity: Status;
 };

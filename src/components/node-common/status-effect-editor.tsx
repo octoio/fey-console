@@ -1,4 +1,4 @@
-import { Button, InputNumber, Select } from "antd";
+import { Button, InputNumber, Select, Typography } from "antd";
 import React from "react";
 import { DeleteOutlined } from "@ant-design/icons";
 import { EntityReference, EntityType } from "@models/common.types";
@@ -13,6 +13,7 @@ import {
   StatusDurationType,
   StatusDuration,
 } from "@models/status.types";
+import { useSkillStore } from "@store/skill.store";
 import { createDefaultTargeting } from "@utils/mechanic";
 import {
   NodeTable,
@@ -73,12 +74,10 @@ export const StatusEffectEditor: React.FC<StatusEffectEditorProps> = ({
     onChange({ ...effect, status: entity });
   };
 
-  // Empty = no cap of this effect's own (the field is left out)
-  const handleMaxStacksChange = (value: number | null) => {
-    const next = { ...effect, max_stacks: value ?? undefined };
-    if (!value) delete next.max_stacks;
-    onChange(next);
-  };
+  // A status that owns its duration lasts that long whatever applies it (#559): no duration here
+  const ownDuration = useSkillStore((state) =>
+    effect.status ? state.statusDurations[effect.status.id] : undefined,
+  );
 
   // Columns for the durations table
   const durationColumns = [
@@ -161,27 +160,18 @@ export const StatusEffectEditor: React.FC<StatusEffectEditorProps> = ({
         placeholder="Select status"
       />
 
-      <NodeInteractive>
-        <label>Max stacks</label>
-        <InputNumber
-          size="small"
-          value={effect.max_stacks ?? null}
-          onChange={handleMaxStacksChange}
-          placeholder="status cap"
-          data-testid="max-stacks"
-          style={{ width: 90 }}
-          min={1}
-          step={1}
-          precision={0}
+      {ownDuration === undefined ? (
+        <NodeTable<StatusDuration>
+          title="Durations"
+          columns={durationColumns}
+          dataSource={effect.durations || []}
+          onAdd={handleAddDuration}
         />
-      </NodeInteractive>
-
-      <NodeTable<StatusDuration>
-        title="Durations"
-        columns={durationColumns}
-        dataSource={effect.durations || []}
-        onAdd={handleAddDuration}
-      />
+      ) : (
+        <Typography.Text type="secondary" data-testid="own-duration">
+          Lasts {ownDuration} s, set by the status
+        </Typography.Text>
+      )}
 
       <NodeScalers
         scalers={effect.scalers || []}
