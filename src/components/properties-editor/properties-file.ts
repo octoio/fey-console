@@ -2,12 +2,14 @@ import { CharacterEntityDefinition } from "@models/character.types";
 import { EntityType } from "@models/common.types";
 import { QuestDifficultyEntityDefinition, QuestEntityDefinition } from "@models/quest.types";
 import { StatEntityDefinition } from "@models/stat.types";
+import { StatusEntityDefinition } from "@models/status.types";
 
 export type PropertiesDefinition =
   | QuestDifficultyEntityDefinition
   | QuestEntityDefinition
   | CharacterEntityDefinition
-  | StatEntityDefinition;
+  | StatEntityDefinition
+  | StatusEntityDefinition;
 
 /** The entity types the Properties editor opens: their fields are plain values. */
 export const PROPERTIES_TYPES: string[] = [
@@ -15,6 +17,7 @@ export const PROPERTIES_TYPES: string[] = [
   EntityType.Quest,
   EntityType.Character,
   EntityType.Stat,
+  EntityType.Status,
 ];
 
 /** Parses a file of one of the Properties types; fields the forms do not show stay as read. */

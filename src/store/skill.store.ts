@@ -31,6 +31,7 @@ import {
   SkillTargetType,
 } from "@models/skill.types";
 import { ManaFacts, emptyManaFacts, withSkillCost } from "@utils/free-skill-check";
+import { StatusDurations } from "@utils/status-duration";
 
 interface SkillEditorState {
   // Skill data
@@ -81,6 +82,10 @@ interface SkillEditorState {
   // What the free-skill rule (#478) reads of the scanned folder
   manaFacts: ManaFacts;
   setManaFacts: (facts: ManaFacts) => void;
+
+  // The statuses that own their duration (#559), by id
+  statusDurations: StatusDurations;
+  setStatusDurations: (durations: StatusDurations) => void;
 
   // Helper to get entity references by type
   getEntityReferencesByType: (type: EntityType) => EntityReference[];
@@ -749,6 +754,10 @@ export const useSkillStore = create<SkillEditorState>()(
       manaFacts: emptyManaFacts(),
       setManaFacts: (facts) => {
         set({ manaFacts: facts });
+      },
+      statusDurations: {},
+      setStatusDurations: (statusDurations) => {
+        set({ statusDurations });
       },
 
       getEntityReferencesByType: (type) => {

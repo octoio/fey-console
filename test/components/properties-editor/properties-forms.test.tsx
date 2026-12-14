@@ -4,10 +4,12 @@ import { CharacterForm } from "@components/properties-editor/character-form";
 import { DifficultyForm } from "@components/properties-editor/difficulty-form";
 import { QuestForm } from "@components/properties-editor/quest-form";
 import { StatForm } from "@components/properties-editor/stat-form";
+import { StatusForm } from "@components/properties-editor/status-form";
 import { Character, CharacterType } from "@models/character.types";
 import { EntityType, getDefaultEntityReferences } from "@models/common.types";
 import { Quest, QuestDifficulty } from "@models/quest.types";
 import { Stat, StatType } from "@models/stat.types";
+import { Status, StatusEffectMechanicType, StatusStackScalingStrategy } from "@models/status.types";
 import { useSkillStore } from "@store/skill.store";
 import { fireEvent, render, screen } from "@testing-library/react";
 
@@ -498,5 +500,33 @@ describe("StatForm display rule (fey-rs#396)", { timeout: 30000 }, () => {
     expect("label" in saved(onChange).display).toBe(false);
     fireEvent.click(screen.getByRole("checkbox", { name: "lower is better" }));
     expect(saved(onChange).display.lower_is_better).toBe(false);
+  });
+});
+
+describe("StatusForm duration (fey-rs #559)", { timeout: 30000 }, () => {
+  const status = (duration?: number): Status => ({
+    metadata: { title: "Bleed", description: "" },
+    mechanic: { type: StatusEffectMechanicType.HitOverTime, hit: "Damage", tick_rate: 1 } as Status["mechanic"],
+    stack: { size: 255, scaling_strategy: StatusStackScalingStrategy.Additive },
+    ...(duration === undefined ? {} : { duration }),
+  });
+  const renderForm = (entity: Status) => {
+    const onChange = vi.fn();
+    render(<StatusForm entity={entity} onChange={onChange} />);
+    return onChange;
+  };
+
+  it("shows the duration the status owns", () => {
+    renderForm(status(7.5));
+    expect(screen.getByLabelText("duration (s)")).toHaveValue("7.5");
+  });
+
+  it("sets a duration and clearing it removes its key", () => {
+    const onChange = renderForm(status());
+    fireEvent.change(screen.getByLabelText("duration (s)"), { target: { value: "6" } });
+    expect(saved(onChange).duration).toBe(6);
+    expect(saved(onChange).stack).toEqual({ size: 255, scaling_strategy: "Additive" });
+    fireEvent.change(screen.getByLabelText("duration (s)"), { target: { value: "" } });
+    expect("duration" in saved(onChange)).toBe(false);
   });
 });
