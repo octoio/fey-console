@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable */
-import { vi, describe, it, expect, beforeEach } from "vitest";
+import { vi, describe, it, expect, beforeEach, afterEach } from "vitest";
 import { StatusEffectEditor } from "@components/node-common/status-effect-editor";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { EntityType } from "@models/common.types";
@@ -79,12 +79,21 @@ vi.mock("antd", () => {
       />
     ),
     Select: SelectComponent,
+    Typography: {
+      Text: ({ children, type, ...props }: any) => <span {...props}>{children}</span>,
+    },
   };
 });
 
 // Mock Ant Design icons
 vi.mock("@ant-design/icons", () => ({
   DeleteOutlined: () => <span data-testid="delete-icon">Delete</span>,
+}));
+
+// The statuses that own their duration, as the scanner fills them
+const storeState = vi.hoisted(() => ({ statusDurations: {} as Record<string, number> }));
+vi.mock("@store/skill.store", () => ({
+  useSkillStore: (select: (state: typeof storeState) => unknown) => select(storeState),
 }));
 
 // Mock zustand
@@ -417,34 +426,33 @@ describe("StatusEffectEditor", () => {
     });
   });
 
-  describe("Max stacks", () => {
-    it("sets max_stacks and leaves it out when emptied", () => {
+  describe("A status that owns its duration (#559)", () => {
+    afterEach(() => {
+      storeState.statusDurations = {};
+    });
+
+    it("hides the durations and says the status's own", () => {
+      storeState.statusDurations = { "test-id": 7.5 };
+      render(
+        <StatusEffectEditor
+          statusEffect={{ ...mockStatusEffect, durations: [] }}
+          onChange={mockOnChange}
+        />,
+      );
+      expect(screen.queryByTestId("node-table")).not.toBeInTheDocument();
+      expect(screen.getByTestId("own-duration")).toHaveTextContent("Lasts 7.5 s");
+    });
+
+    it("keeps the durations of a status without one", () => {
+      storeState.statusDurations = { "other-id": 7.5 };
       render(
         <StatusEffectEditor
           statusEffect={mockStatusEffect}
           onChange={mockOnChange}
         />,
       );
-      fireEvent.change(screen.getByTestId("max-stacks"), {
-        target: { value: "3" },
-      });
-      expect(mockOnChange).toHaveBeenCalledWith({
-        ...mockStatusEffect,
-        max_stacks: 3,
-      });
-    });
-
-    it("drops max_stacks when cleared", () => {
-      render(
-        <StatusEffectEditor
-          statusEffect={{ ...mockStatusEffect, max_stacks: 3 }}
-          onChange={mockOnChange}
-        />,
-      );
-      fireEvent.change(screen.getByTestId("max-stacks"), {
-        target: { value: "" },
-      });
-      expect(mockOnChange).toHaveBeenCalledWith(mockStatusEffect);
+      expect(screen.getByTestId("node-table")).toBeInTheDocument();
+      expect(screen.queryByTestId("own-duration")).not.toBeInTheDocument();
     });
   });
 

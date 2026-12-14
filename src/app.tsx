@@ -86,6 +86,7 @@ const AppContent: React.FC = () => {
       const result = await scanFolderForEntities(folderPath, dirHandle);
       setEntityReferences(result.entities);
       useSkillStore.getState().setManaFacts(result.manaFacts);
+      useSkillStore.getState().setStatusDurations(result.statusDurations);
       const facts = result.armourFacts;
       const armour = [
         ...armourProblems(facts),
