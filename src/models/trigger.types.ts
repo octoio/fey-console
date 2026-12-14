@@ -47,6 +47,17 @@ export enum TriggerRelation {
 export const ALL_TRIGGER_RELATIONS: TriggerRelation[] =
   Object.values(TriggerRelation).sort();
 
+/** Whom a firing trigger's effects select, so where an area is centred or which way it starts; Death keeps the corpse. */
+export enum TriggerCentre {
+  /** The other party of the event: the default when the field is absent. */
+  Other = "Other",
+  /** The one who holds the trigger: an area "around you". */
+  Owner = "Owner",
+}
+
+export const ALL_TRIGGER_CENTRES: TriggerCentre[] =
+  Object.values(TriggerCentre).sort();
+
 /** Exactly one of hit, status, skill. Targets: the caster is the owner, the selected target is "other". */
 export type TriggerEffect = {
   hit?: HitEffect;
@@ -66,6 +77,8 @@ export type Trigger = {
   on: TriggerOn;
   kind?: DamageKind;
   relation?: TriggerRelation;
+  /** Whom the effects select; absent = Other. */
+  centre?: TriggerCentre;
   /** Probability in [0, 1], drawn from the Trigger stream. */
   chance: number;
   /** Internal cooldown in seconds, per owner and trigger. */
