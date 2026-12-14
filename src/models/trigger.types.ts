@@ -39,6 +39,8 @@ export enum TriggerRelation {
   Enemy = "Enemy",
   /** Same team, the owner included. */
   Ally = "Ally",
+  /** Same team, the owner excluded: another character. */
+  Teammate = "Teammate",
   Owner = "Owner",
 }
 
@@ -58,6 +60,9 @@ export type TriggerEffect = {
 export type Trigger = {
   /** Unique among the triggers of one owner; shows up in the balance metrics. */
   key: string;
+  /** The player sentence an item card prints for this trigger: what happens, in one line, no numbers.
+   * Required on a weapon's or an equipment piece's triggers, refused on a status's, a skill's or a prefix's (fey-data). */
+  text?: string;
   on: TriggerOn;
   kind?: DamageKind;
   relation?: TriggerRelation;
@@ -69,6 +74,8 @@ export type Trigger = {
   min_amount?: number;
   /** Only for StatusApplied: the status that was applied. */
   status?: EntityReference;
+  /** Only when "other" stands within this many metres of the owner, edge to edge (as a cast distance is measured). */
+  max_range?: number;
   /** Only events raised by effects of chain depth up to this one. */
   max_chain?: number;
   /** true: the effects raise no further triggers. */
