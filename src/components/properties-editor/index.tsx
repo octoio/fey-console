@@ -5,6 +5,7 @@ import { Character } from "@models/character.types";
 import { EntityReferences, EntityType } from "@models/common.types";
 import { Quest, QuestDifficulty } from "@models/quest.types";
 import { Stat } from "@models/stat.types";
+import { Status } from "@models/status.types";
 import { useSkillStore } from "@store/skill.store";
 import { FileInfo } from "@utils/entity-scanner";
 import { fileUtils } from "@utils/file-utils";
@@ -13,6 +14,7 @@ import { DifficultyForm } from "./difficulty-form";
 import { PROPERTIES_TYPES, PropertiesDefinition, parsePropertiesFile } from "./properties-file";
 import { QuestForm } from "./quest-form";
 import { StatForm } from "./stat-form";
+import { StatusForm } from "./status-form";
 
 const { Text } = Typography;
 
@@ -75,6 +77,8 @@ export const PropertiesEditor: React.FC<PropertiesEditorProps> = ({
         return <QuestForm entity={definition.entity as Quest} onChange={setEntity} />;
       case EntityType.Stat:
         return <StatForm entity={definition.entity as Stat} onChange={setEntity} />;
+      case EntityType.Status:
+        return <StatusForm entity={definition.entity as Status} onChange={setEntity} />;
       default:
         return <CharacterForm entity={definition.entity as Character} onChange={setEntity} />;
     }

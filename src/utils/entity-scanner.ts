@@ -7,6 +7,7 @@ import {
 import { ArmourFacts, collectArmourFacts, emptyArmourFacts } from "@utils/armour-check";
 import { blockShareProblems } from "@utils/block-check";
 import { ManaFacts, collectManaFacts, emptyManaFacts } from "@utils/free-skill-check";
+import { StatusDurations, collectStatusDurations } from "@utils/status-duration";
 
 // Add a new interface for file info
 export interface FileInfo {
@@ -49,6 +50,7 @@ export async function scanFolderForEntities(
   entities: EntityReferences;
   files: FileInfo[];
   manaFacts: ManaFacts;
+  statusDurations: StatusDurations;
   armourFacts: ArmourFacts;
   blockProblems: string[];
 }> {
@@ -57,6 +59,7 @@ export async function scanFolderForEntities(
     getDefaultEntityReferences() as FileEntityReferences;
   const allFiles: FileInfo[] = [];
   const manaFacts = emptyManaFacts();
+  const statusDurations: StatusDurations = {};
   const armourFacts = emptyArmourFacts();
   const blockProblems: string[] = [];
 
@@ -64,7 +67,12 @@ export async function scanFolderForEntities(
     if (dirHandle) {
       console.log(`Scanning directory: ${folderPath}`);
       // Use the File System Access API to scan the directory
-      await scanDirectory(dirHandle, "", entityReferences, allFiles, manaFacts, armourFacts, blockProblems);
+      await scanDirectory(dirHandle, "", entityReferences, allFiles, {
+        manaFacts,
+        statusDurations,
+        armourFacts,
+        blockProblems,
+      });
       console.log("Finished scanning directory");
       console.log(`Found ${allFiles.length} files`);
     } else throw new Error("Directory handle is required for scanning");
@@ -73,6 +81,7 @@ export async function scanFolderForEntities(
       entities: mapEntityReferencesFromFileEntityReferences(entityReferences),
       files: allFiles,
       manaFacts,
+      statusDurations,
       armourFacts,
       blockProblems,
     };
@@ -84,14 +93,20 @@ export async function scanFolderForEntities(
   }
 }
 
+/** What the scan gathers from the files besides the references. */
+interface ScanFacts {
+  manaFacts: ManaFacts;
+  statusDurations: StatusDurations;
+  armourFacts: ArmourFacts;
+  blockProblems: string[];
+}
+
 async function scanDirectory(
   dirHandle: FileSystemDirectoryHandle,
   path: string,
   entityReferences: FileEntityReferences,
   fileList: FileInfo[],
-  manaFacts: ManaFacts,
-  armourFacts: ArmourFacts,
-  blockProblems: string[],
+  facts: ScanFacts,
 ): Promise<void> {
   try {
     for await (const entry of dirHandle.values()) {
@@ -105,9 +120,7 @@ async function scanDirectory(
             entryPath,
             entityReferences,
             fileList,
-            manaFacts,
-            armourFacts,
-            blockProblems,
+            facts,
           );
         } catch (error) {
           console.warn(`Could not access subdirectory: ${entry.name}`, error);
@@ -130,9 +143,7 @@ async function scanDirectory(
               entryPath,
               entityReferences,
               fileList,
-              manaFacts,
-              armourFacts,
-              blockProblems,
+              facts,
             );
           } catch (error) {
             console.warn(`Could not process file: ${entry.name}`, error);
@@ -151,9 +162,7 @@ async function processJsonFile(
   filePath: string,
   entityReferences: FileEntityReferences,
   fileList: FileInfo[],
-  manaFacts: ManaFacts,
-  armourFacts: ArmourFacts,
-  blockProblems: string[],
+  { manaFacts, statusDurations, armourFacts, blockProblems }: ScanFacts,
 ): Promise<void> {
   try {
     // Get file handle
@@ -198,6 +207,7 @@ async function processJsonFile(
       // Add to appropriate category
       entityReferences[entityType].push(entityRef);
       collectManaFacts(manaFacts, json);
+      collectStatusDurations(statusDurations, json);
       collectArmourFacts(armourFacts, json);
       blockProblems.push(...blockShareProblems(json));
     }

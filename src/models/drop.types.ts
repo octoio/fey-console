@@ -13,7 +13,7 @@ export const ALL_DROP_TYPES: DropType[] = Object.values(DropType);
 /**
  * Restricts an item entry to stronger monsters. A monster below `min_rank` (but not below
  * `min_level`) can still drop the entry at weight `lower_rank_weight`; without it the rank is a
- * hard gate.
+ * hard gate. `monsters` names the only monsters that can drop the entry; absent = every monster.
  */
 export type DropGate = {
   min_level?: number;
@@ -21,6 +21,8 @@ export type DropGate = {
   min_tier?: number;
   min_rank?: MonsterRank;
   lower_rank_weight?: number;
+  /** The only monsters (Character references) that can drop the entry; absent = every monster. */
+  monsters?: EntityReference[];
 };
 
 export type EquipmentDrop = {

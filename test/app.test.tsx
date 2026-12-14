@@ -112,6 +112,7 @@ const createMockScanResult = (files: FileInfo[] = []) => ({
   entities: getDefaultEntityReferences(),
   files,
   manaFacts: emptyManaFacts(),
+  statusDurations: {},
   armourFacts: emptyArmourFacts(),
   blockProblems: [],
 });
@@ -330,6 +331,7 @@ describe("App Component", () => {
           { name: "file3.json", path: "file3.json", isEntity: true },
         ],
         manaFacts: emptyManaFacts(),
+        statusDurations: {},
         armourFacts: emptyArmourFacts(),
         blockProblems: [],
       };
