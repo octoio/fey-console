@@ -72,6 +72,8 @@ export type Trigger = {
   cooldown: number;
   /** The event amount (effective damage or healing) must be at least this. */
   min_amount?: number;
+  /** The event amount must be at least this share of the owner's maximum Health, in (0, 1]. */
+  min_amount_share?: number;
   /** Only for StatusApplied: the status that was applied. */
   status?: EntityReference;
   /** Only when "other" stands within this many metres of the owner, edge to edge (as a cast distance is measured). */
