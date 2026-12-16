@@ -17,8 +17,6 @@ export const ALL_DROP_TYPES: DropType[] = Object.values(DropType);
  */
 export type DropGate = {
   min_level?: number;
-  /** The quest tier (QuestTier order) the quest must be played at. */
-  min_tier?: number;
   min_rank?: MonsterRank;
   lower_rank_weight?: number;
   /** The only monsters (Character references) that can drop the entry; absent = every monster. */

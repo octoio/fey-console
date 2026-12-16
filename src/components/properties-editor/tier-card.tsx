@@ -1,15 +1,10 @@
 import { Card, Space, Typography } from "antd";
 import React from "react";
-import { QualityType, ALL_QUALITIES } from "@models/quality.types";
 import { QuestTier } from "@models/quest.types";
-import { NumberField, SelectField, withField } from "./fields";
-import { AffixList, PackTraitsField } from "./tier-knobs";
+import { NumberField, withField } from "./fields";
+import { AffixList } from "./tier-knobs";
 
 const { Text } = Typography;
-
-// validate_guarantee_quality (fey-data validation.ml): quality None marks a bare item and is never a
-// rarity to demand, every other quality is accepted.
-const GUARANTEE_QUALITIES = ALL_QUALITIES.filter((q) => q !== QualityType.None);
 
 export const createDefaultTier = (): QuestTier => ({ order: 0 });
 
@@ -53,16 +48,8 @@ export const TierCard: React.FC<TierCardProps> = ({ tier, onChange }) => {
             step={0.1}
             onChange={(gold_multiplier) => set({ gold_multiplier })}
           />
-          <SelectField
-            label="guarantee min quality"
-            value={tier.guarantee_min_quality}
-            options={GUARANTEE_QUALITIES}
-            allowClear
-            onChange={(guarantee_min_quality: QualityType | undefined) => set({ guarantee_min_quality })}
-          />
         </Space>
         <AffixList affixes={tier.affixes} onChange={(affixes) => set({ affixes })} />
-        <PackTraitsField value={tier.pack_traits} onChange={(pack_traits) => set({ pack_traits })} />
       </Space>
     </Card>
   );

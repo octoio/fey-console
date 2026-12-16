@@ -75,7 +75,7 @@ describe("entity types", () => {
       rewards: [
         {
           kind: UnlockKind.Tier,
-          target: ref(EntityType.QuestDifficulty, "Hard"),
+          target: ref(EntityType.QuestDifficulty, "Custom"),
         },
       ],
     };

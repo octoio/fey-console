@@ -1,8 +1,14 @@
-import { Metadata } from "./common.types";
-import { PackTraits, TierAffix } from "./quest.types";
+import { EntityReference, Metadata } from "./common.types";
+import { TierAffix } from "./quest.types";
 
 // Curse entity (curse.atd, fey-rs #591): a modifier the party adds to a run in the lobby. Semantics:
 // fey-rs docs/systems/curses.md.
+
+/** A monster pack carries one of `traits` (PackTrait references) with the chance `share` (0 < share <= 1). */
+export interface PackTraits {
+  share: number;
+  traits: EntityReference[]; // PackTrait, not empty, none twice
+}
 
 /** What one rank adds to a run: the knobs of a tier a curse may turn. Absent = unchanged; a rank changes at least one. */
 export interface CurseEffect {

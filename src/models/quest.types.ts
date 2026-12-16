@@ -1,21 +1,15 @@
 import { AchievementType } from "./achievement.types";
 import { CharacterType, MonsterRank } from "./character.types";
 import { Color, EntityReference, IntRange, Metadata } from "./common.types";
-import { QualityType } from "./quality.types";
 import { Spawn } from "./spawn.types";
 import { StatType } from "./stat.types";
 
 // Quest difficulty entity
-// Normal, Hard and Nightmare are the run tiers the lobby offers; Custom is the lobby's own, whose
-// tier record is where the knobs start.
-export type QuestDifficultyType = "Normal" | "Hard" | "Nightmare" | "Custom";
+// Normal is the one base tier of a run; Custom is the lobby's own, whose tier record is where the
+// knobs start. The challenge above the base is the curses (curse.types.ts).
+export type QuestDifficultyType = "Normal" | "Custom";
 
-export const ALL_QUEST_DIFFICULTY_TYPES: QuestDifficultyType[] = [
-  "Normal",
-  "Hard",
-  "Nightmare",
-  "Custom",
-];
+export const ALL_QUEST_DIFFICULTY_TYPES: QuestDifficultyType[] = ["Normal", "Custom"];
 
 // A monster modifier of a tier: the final stat value is multiplied (1.3 = +30%).
 export interface TierAffix {
@@ -34,15 +28,7 @@ export interface QuestTier {
   extra_adds?: number; // extra Normal-rank adds, 0.34 = a third more
   affixes?: TierAffix[];
   rarity_tilt?: number;
-  guarantee_min_quality?: QualityType;
   gold_multiplier?: number; // >= 0.1
-  /** On this tier a monster pack carries one of `traits` (PackTrait references) with the chance `share` (0 < share <= 1). */
-  pack_traits?: PackTraits;
-}
-
-export interface PackTraits {
-  share: number;
-  traits: EntityReference[]; // PackTrait, not empty, none twice
 }
 
 export interface QuestDifficulty {
