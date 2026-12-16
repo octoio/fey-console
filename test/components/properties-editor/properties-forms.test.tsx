@@ -1,12 +1,14 @@
 import React from "react";
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { CharacterForm } from "@components/properties-editor/character-form";
+import { CurseForm } from "@components/properties-editor/curse-form";
 import { DifficultyForm } from "@components/properties-editor/difficulty-form";
 import { QuestForm } from "@components/properties-editor/quest-form";
 import { StatForm } from "@components/properties-editor/stat-form";
 import { StatusForm } from "@components/properties-editor/status-form";
 import { Character, CharacterType } from "@models/character.types";
 import { EntityType, getDefaultEntityReferences } from "@models/common.types";
+import { Curse } from "@models/curse.types";
 import { Quest, QuestDifficulty } from "@models/quest.types";
 import { Stat, StatType } from "@models/stat.types";
 import { Status, StatusEffectMechanicType, StatusStackScalingStrategy } from "@models/status.types";
@@ -86,6 +88,79 @@ describe("DifficultyForm tier", { timeout: 30000 }, () => {
     expect(saved(onChange).tier.affixes[0]).toMatchObject({ name: "Fortified", multiplier: 1.3, min_rank: "Elite" });
     fireEvent.click(screen.getByRole("button", { name: "Remove affix" }));
     expect("affixes" in saved(onChange).tier).toBe(false);
+  });
+});
+
+describe("DifficultyForm pack traits", { timeout: 30000 }, () => {
+  it("adds the pack traits with the switch and edits the share, keeping the traits", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<DifficultyForm entity={difficulty({ order: 1 })} onChange={onChange} />);
+    fireEvent.click(screen.getByRole("switch", { name: "has pack traits" }));
+    expect(saved(onChange).tier.pack_traits).toEqual({ share: 0.25, traits: [] });
+    const swift = { owner: "Octoio", type: EntityType.PackTrait, key: "Swift", version: 1, id: "Octoio:PackTrait:Swift:1" };
+    rerender(<DifficultyForm entity={difficulty({ order: 1, pack_traits: { share: 0.25, traits: [swift] } })} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText("pack traits share"), { target: { value: "0.5" } });
+    expect(saved(onChange).tier.pack_traits).toEqual({ share: 0.5, traits: [swift] });
+  });
+});
+
+const curse = (ranks: Curse["ranks"]): Curse => ({
+  metadata: { title: "Restless", description: "" },
+  order: 2,
+  ranks,
+});
+
+describe("CurseForm", { timeout: 30000 }, () => {
+  const renderForm = (entity: Curse) => {
+    const onChange = vi.fn();
+    render(<CurseForm entity={entity} onChange={onChange} />);
+    return onChange;
+  };
+
+  it("edits a rank knob and clearing it removes its key", () => {
+    const onChange = renderForm(curse([{ rate: 1.25 }, { rate: 1.5 }]));
+    fireEvent.change(screen.getByLabelText("rank 2 extra adds"), { target: { value: "0.5" } });
+    expect(saved(onChange).ranks).toEqual([{ rate: 1.25 }, { rate: 1.5, extra_adds: 0.5 }]);
+    fireEvent.change(screen.getByLabelText("rank 1 rate"), { target: { value: "" } });
+    expect(saved(onChange).ranks[0]).toEqual({});
+  });
+
+  it("edits the order", () => {
+    const onChange = renderForm(curse([{ rate: 1.25 }]));
+    fireEvent.change(screen.getByLabelText("order"), { target: { value: "5" } });
+    expect(saved(onChange).order).toBe(5);
+  });
+
+  it("adds a rank up to four and never removes the last one", () => {
+    const onChange = renderForm(curse([{ rate: 1.25 }]));
+    expect(screen.getByRole("button", { name: "Remove rank 1" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Add rank" }));
+    expect(saved(onChange).ranks).toEqual([{ rate: 1.25 }, { rate: 1.25 }]);
+  });
+
+  it("disables adding a fifth rank and removes a rank", () => {
+    const onChange = renderForm(curse([{ rate: 1.1 }, { rate: 1.2 }, { rate: 1.3 }, { rate: 1.4 }]));
+    expect(screen.getByRole("button", { name: "Add rank" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Remove rank 2" }));
+    expect(saved(onChange).ranks).toEqual([{ rate: 1.1 }, { rate: 1.3 }, { rate: 1.4 }]);
+  });
+
+  it("edits a rank's affixes with the tier's editor, dropping the list when empty", () => {
+    const affix = { name: "Tough Hides", stat: "Health" as never, multiplier: 1.1 };
+    const onChange = renderForm(curse([{ affixes: [affix] }]));
+    fireEvent.change(screen.getByLabelText("rank 1 affix 0 multiplier"), { target: { value: "1.2" } });
+    expect(saved(onChange).ranks[0].affixes).toEqual([{ ...affix, multiplier: 1.2 }]);
+    fireEvent.click(screen.getByRole("button", { name: "Remove affix" }));
+    expect(saved(onChange).ranks[0]).toEqual({});
+    fireEvent.click(screen.getByRole("button", { name: "Add rank 1 affix" }));
+    expect(saved(onChange).ranks[0].affixes).toEqual([affix, { name: "New affix", stat: "Health", multiplier: 1 }]);
+  });
+
+  it("adds and removes a rank's pack traits with the switch", () => {
+    const traits = { share: 0.25, traits: [] };
+    const onChange = renderForm(curse([{ pack_traits: traits }]));
+    fireEvent.click(screen.getByRole("switch", { name: "has rank 1 pack traits" }));
+    expect(saved(onChange).ranks[0]).toEqual({});
   });
 });
 
