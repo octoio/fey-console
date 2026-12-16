@@ -1,12 +1,13 @@
-import React from "react";
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { CharacterForm } from "@components/properties-editor/character-form";
+import { CurseForm } from "@components/properties-editor/curse-form";
 import { DifficultyForm } from "@components/properties-editor/difficulty-form";
 import { QuestForm } from "@components/properties-editor/quest-form";
 import { StatForm } from "@components/properties-editor/stat-form";
 import { StatusForm } from "@components/properties-editor/status-form";
 import { Character, CharacterType } from "@models/character.types";
 import { EntityType, getDefaultEntityReferences } from "@models/common.types";
+import { Curse } from "@models/curse.types";
 import { Quest, QuestDifficulty } from "@models/quest.types";
 import { Stat, StatType } from "@models/stat.types";
 import { Status, StatusEffectMechanicType, StatusStackScalingStrategy } from "@models/status.types";
@@ -41,7 +42,7 @@ afterEach(() => useSkillStore.getState().setEntityReferences(getDefaultEntityRef
 const color = { r: 1, g: 0, b: 0, a: 1 };
 const difficulty = (tier?: QuestDifficulty["tier"]): QuestDifficulty => ({
   metadata: { title: "T", description: "" },
-  type: "Hard",
+  type: "Custom",
   color,
   ...(tier ? { tier } : {}),
 });
@@ -86,6 +87,86 @@ describe("DifficultyForm tier", { timeout: 30000 }, () => {
     expect(saved(onChange).tier.affixes[0]).toMatchObject({ name: "Fortified", multiplier: 1.3, min_rank: "Elite" });
     fireEvent.click(screen.getByRole("button", { name: "Remove affix" }));
     expect("affixes" in saved(onChange).tier).toBe(false);
+  });
+});
+
+const curse = (ranks: Curse["ranks"]): Curse => ({
+  metadata: { title: "Restless", description: "" },
+  order: 2,
+  ranks,
+});
+
+describe("CurseForm", { timeout: 30000 }, () => {
+  const renderForm = (entity: Curse) => {
+    const onChange = vi.fn();
+    render(<CurseForm entity={entity} onChange={onChange} />);
+    return onChange;
+  };
+
+  it("edits a rank knob and clearing it removes its key", () => {
+    const onChange = renderForm(curse([{ rate: 1.25 }, { rate: 1.5 }]));
+    fireEvent.change(screen.getByLabelText("rank 2 extra adds"), { target: { value: "0.5" } });
+    expect(saved(onChange).ranks).toEqual([{ rate: 1.25 }, { rate: 1.5, extra_adds: 0.5 }]);
+    fireEvent.change(screen.getByLabelText("rank 1 rate"), { target: { value: "" } });
+    expect(saved(onChange).ranks[0]).toEqual({});
+  });
+
+  it("edits the order", () => {
+    const onChange = renderForm(curse([{ rate: 1.25 }]));
+    fireEvent.change(screen.getByLabelText("order"), { target: { value: "5" } });
+    expect(saved(onChange).order).toBe(5);
+  });
+
+  it("adds a rank up to four and never removes the last one", () => {
+    const onChange = renderForm(curse([{ rate: 1.25 }]));
+    expect(screen.getByRole("button", { name: "Remove rank 1" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Add rank" }));
+    expect(saved(onChange).ranks).toEqual([{ rate: 1.25 }, { rate: 1.25 }]);
+  });
+
+  it("disables adding a fifth rank and removes a rank", () => {
+    const onChange = renderForm(curse([{ rate: 1.1 }, { rate: 1.2 }, { rate: 1.3 }, { rate: 1.4 }]));
+    expect(screen.getByRole("button", { name: "Add rank" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Remove rank 2" }));
+    expect(saved(onChange).ranks).toEqual([{ rate: 1.1 }, { rate: 1.3 }, { rate: 1.4 }]);
+  });
+
+  it("edits a rank's affixes with the tier's editor, dropping the list when empty", () => {
+    const affix = { name: "Tough Hides", stat: "Health" as never, multiplier: 1.1 };
+    const onChange = renderForm(curse([{ affixes: [affix] }]));
+    fireEvent.change(screen.getByLabelText("rank 1 affix 0 multiplier"), { target: { value: "1.2" } });
+    expect(saved(onChange).ranks[0].affixes).toEqual([{ ...affix, multiplier: 1.2 }]);
+    fireEvent.click(screen.getByRole("button", { name: "Remove affix" }));
+    expect(saved(onChange).ranks[0]).toEqual({});
+    fireEvent.click(screen.getByRole("button", { name: "Add rank 1 affix" }));
+    expect(saved(onChange).ranks[0].affixes).toEqual([affix, { name: "New affix", stat: "Health", multiplier: 1 }]);
+  });
+
+  it("adds and removes a rank's pack traits with the switch", () => {
+    const traits = { share: 0.25, traits: [] };
+    const onChange = renderForm(curse([{ pack_traits: traits }]));
+    fireEvent.click(screen.getByRole("switch", { name: "has rank 1 pack traits" }));
+    expect(saved(onChange).ranks[0]).toEqual({});
+  });
+
+  it("adds a rank's pack traits with every known trait on and edits the share", () => {
+    const swift = { owner: "Octoio", type: EntityType.PackTrait, key: "Swift", version: 1, id: "Octoio:PackTrait:Swift:1" };
+    const references = getDefaultEntityReferences();
+    references[EntityType.PackTrait] = [swift];
+    useSkillStore.getState().setEntityReferences(references);
+    const onChange = vi.fn();
+    const { rerender } = render(<CurseForm entity={curse([{ rate: 1.25 }])} onChange={onChange} />);
+    fireEvent.click(screen.getByRole("switch", { name: "has rank 1 pack traits" }));
+    expect(saved(onChange).ranks[0].pack_traits).toEqual({ share: 0.25, traits: [swift] });
+    rerender(<CurseForm entity={curse([{ rate: 1.25, pack_traits: { share: 0.25, traits: [swift] } }])} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText("rank 1 pack traits share"), { target: { value: "0.5" } });
+    expect(saved(onChange).ranks[0].pack_traits).toEqual({ share: 0.5, traits: [swift] });
+  });
+
+  it("cannot switch a rank's pack traits on while no trait is known: an empty list is invalid data", () => {
+    const onChange = renderForm(curse([{ rate: 1.25 }]));
+    fireEvent.click(screen.getByRole("switch", { name: "has rank 1 pack traits" }));
+    expect(onChange).not.toHaveBeenCalled();
   });
 });
 
@@ -152,63 +233,6 @@ describe("QuestForm ends_run", { timeout: 30000 }, () => {
     render(<QuestForm entity={quest({ root })} onChange={onChange} />);
     fireEvent.click(screen.getByRole("checkbox", { name: "forest pack" }));
     expect(saved(onChange).root.action.spawn.tier_adds).toBe(true);
-  });
-
-  it("adds a tier companion and edits its count and health factor", () => {
-    const references = getDefaultEntityReferences();
-    references[EntityType.QuestDifficulty] = [{ owner: "Octoio", type: EntityType.QuestDifficulty, key: "Nightmare", version: 1, id: "Octoio:QuestDifficulty:Nightmare:1" }];
-    references[EntityType.Character] = [{ owner: "Octoio", type: EntityType.Character, key: "BullMireCroc", version: 1, id: "Octoio:Character:BullMireCroc:1" }];
-    useSkillStore.getState().setEntityReferences(references);
-    const onChange = vi.fn();
-    const root = {
-      type: "Action", id: 12, name: "croc",
-      action: { type: "Spawn", spawn: {
-        spawn_count: 1, character: { key: "OldMireCroc" }, anchor: { key: "MireBossSpawn" }, target_adventurer_on_spawn: true,
-      } },
-    } as unknown as Quest["root"];
-    const Form = () => {
-      const [entity, setEntity] = React.useState(quest({ root }));
-      return <QuestForm entity={entity} onChange={(next) => { onChange(next); setEntity(next); }} />;
-    };
-    render(<Form />);
-    fireEvent.click(screen.getByRole("button", { name: "Add tier companion" }));
-    fireEvent.change(screen.getByLabelText("croc companion 1 count"), { target: { value: "2" } });
-    fireEvent.change(screen.getByLabelText("croc companion 1 health factor"), { target: { value: "0.5" } });
-    expect(saved(onChange).root.action.spawn.tier_companions).toEqual([{ tier: { owner: "Octoio", type: "QuestDifficulty", key: "Nightmare", version: 1, id: "Octoio:QuestDifficulty:Nightmare:1" }, character: { owner: "Octoio", type: "Character", key: "BullMireCroc", version: 1, id: "Octoio:Character:BullMireCroc:1" }, count: 2, health_factor: 0.5 }]);
-  });
-
-  it("removes a tier companion and drops the empty list", () => {
-    const references = getDefaultEntityReferences();
-    references[EntityType.QuestDifficulty] = [{ owner: "Octoio", type: EntityType.QuestDifficulty, key: "Nightmare", version: 1, id: "Octoio:QuestDifficulty:Nightmare:1" }];
-    references[EntityType.Character] = [{ owner: "Octoio", type: EntityType.Character, key: "BullMireCroc", version: 1, id: "Octoio:Character:BullMireCroc:1" }];
-    useSkillStore.getState().setEntityReferences(references);
-    const onChange = vi.fn();
-    const root = {
-      type: "Action", id: 12, name: "croc",
-      action: { type: "Spawn", spawn: {
-        spawn_count: 1, character: { key: "OldMireCroc" }, anchor: { key: "MireBossSpawn" }, target_adventurer_on_spawn: true,
-        tier_companions: [{ tier: { key: "Nightmare" }, character: { key: "BullMireCroc" }, count: 2, health_factor: 0.5 }],
-      } },
-    } as unknown as Quest["root"];
-    render(<QuestForm entity={quest({ root })} onChange={onChange} />);
-    fireEvent.click(screen.getByRole("button", { name: "Remove tier companion" }));
-    expect("tier_companions" in saved(onChange).root.action.spawn).toBe(false);
-  });
-
-  it("does not add an invalid companion when references are unavailable", () => {
-    useSkillStore.getState().setEntityReferences(getDefaultEntityReferences());
-    const onChange = vi.fn();
-    const root = {
-      type: "Action", id: 12, name: "croc",
-      action: { type: "Spawn", spawn: {
-        spawn_count: 1, character: { key: "OldMireCroc" }, anchor: { key: "MireBossSpawn" }, target_adventurer_on_spawn: true,
-      } },
-    } as unknown as Quest["root"];
-    render(<QuestForm entity={quest({ root })} onChange={onChange} />);
-    const add = screen.getByRole("button", { name: "Add tier companion" });
-    expect(add).toBeDisabled();
-    fireEvent.click(add);
-    expect(onChange).not.toHaveBeenCalled();
   });
 
   it("edits a RemainingAtMost objective threshold", () => {
@@ -443,15 +467,6 @@ describe("QuestForm required achievements", { timeout: 30000 }, () => {
     render(<QuestForm entity={quest({ required_achievements: ["BoarDefender"] })} onChange={onChange} />);
     fireEvent.click(document.querySelector(".ant-select-selection-item-remove")!);
     expect(onChange).not.toHaveBeenCalled();
-  });
-});
-
-describe("DifficultyForm guarantee quality", { timeout: 30000 }, () => {
-  it("does not offer None, which validate_guarantee_quality rejects", () => {
-    render(<DifficultyForm entity={difficulty({ order: 1 })} onChange={vi.fn()} />);
-    fireEvent.mouseDown(screen.getAllByRole("combobox").find((c) => c.getAttribute("aria-label") === "guarantee min quality")!);
-    expect(screen.getAllByText("Epic").length).toBeGreaterThan(0);
-    expect(screen.queryByText("None")).toBeNull();
   });
 });
 

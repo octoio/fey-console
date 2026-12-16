@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { useState } from "react";
 import { describe, it, expect, vi } from "vitest";
 import { CharacterForm } from "@components/properties-editor/character-form";
+import { CurseForm } from "@components/properties-editor/curse-form";
 import { DifficultyForm } from "@components/properties-editor/difficulty-form";
 import { withField } from "@components/properties-editor/fields";
 import {
@@ -48,6 +49,8 @@ const mount = (definition: PropertiesDefinition) => {
         return <StatForm entity={entity as never} onChange={onChange} />;
       case EntityType.Status:
         return <StatusForm entity={entity as never} onChange={onChange} />;
+      case EntityType.Curse:
+        return <CurseForm entity={entity as never} onChange={onChange} />;
       default:
         return <CharacterForm entity={entity as never} onChange={onChange} />;
     }
@@ -87,6 +90,9 @@ const editAndUndo = (definition: PropertiesDefinition) => {
       number("level", "3");
       number("level", "");
     }
+  } else if (definition.type === EntityType.Curse) {
+    number("order", "99");
+    number("order", String(entity.order));
   } else if (entity.tier) {
     fireEvent.click(screen.getByRole("button", { name: "Add affix" }));
     const remove = screen.getAllByRole("button", { name: "Remove affix" });
@@ -97,7 +103,7 @@ const editAndUndo = (definition: PropertiesDefinition) => {
   }
 };
 
-// Every shipped Quest, QuestDifficulty, Character, Stat and Status file: (a) the patch every form edit goes through,
+// Every shipped Quest, QuestDifficulty, Character, Stat, Status and Curse file: (a) the patch every form edit goes through,
 // with nothing to patch, and (b) the form rendered, one real edit made through a control and undone,
 // each must save equal to what was read. Fields no form shows are covered by being spread untouched.
 describe.skipIf(!hasShippedData)(shippedTitle("Properties editor on shipped data"), () => {
