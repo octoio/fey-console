@@ -101,7 +101,8 @@ export const PackTraitsField: React.FC<PackTraitsFieldProps> = ({ label = "pack 
         size="small"
         checked={value !== undefined}
         aria-label={`has ${label}`}
-        onChange={(on) => onChange(on ? { share: 0.25, traits: [] } : undefined)}
+        disabled={value === undefined && known.length === 0}
+        onChange={(on) => onChange(on ? { share: 0.25, traits: known } : undefined)}
       />
       <Text type="secondary">{label}</Text>
       {value && (
@@ -122,7 +123,12 @@ export const PackTraitsField: React.FC<PackTraitsFieldProps> = ({ label = "pack 
             value={value.traits.map((t) => t.key)}
             options={known.map((r) => ({ value: r.key, label: r.key }))}
             onChange={(keys: string[]) =>
-              onChange({ ...value, traits: known.filter((r) => keys.includes(r.key)) })
+              onChange({
+                ...value,
+                traits: keys.flatMap(
+                  (key) => value.traits.find((t) => t.key === key) ?? known.find((r) => r.key === key) ?? [],
+                ),
+              })
             }
           />
         </>

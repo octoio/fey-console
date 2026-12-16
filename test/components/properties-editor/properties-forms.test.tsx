@@ -92,15 +92,26 @@ describe("DifficultyForm tier", { timeout: 30000 }, () => {
 });
 
 describe("DifficultyForm pack traits", { timeout: 30000 }, () => {
-  it("adds the pack traits with the switch and edits the share, keeping the traits", () => {
+  const swift = { owner: "Octoio", type: EntityType.PackTrait, key: "Swift", version: 1, id: "Octoio:PackTrait:Swift:1" };
+
+  it("adds the pack traits with the switch, every known trait on, and edits the share, keeping the traits", () => {
+    const references = getDefaultEntityReferences();
+    references[EntityType.PackTrait] = [swift];
+    useSkillStore.getState().setEntityReferences(references);
     const onChange = vi.fn();
     const { rerender } = render(<DifficultyForm entity={difficulty({ order: 1 })} onChange={onChange} />);
     fireEvent.click(screen.getByRole("switch", { name: "has pack traits" }));
-    expect(saved(onChange).tier.pack_traits).toEqual({ share: 0.25, traits: [] });
-    const swift = { owner: "Octoio", type: EntityType.PackTrait, key: "Swift", version: 1, id: "Octoio:PackTrait:Swift:1" };
+    expect(saved(onChange).tier.pack_traits).toEqual({ share: 0.25, traits: [swift] });
     rerender(<DifficultyForm entity={difficulty({ order: 1, pack_traits: { share: 0.25, traits: [swift] } })} onChange={onChange} />);
     fireEvent.change(screen.getByLabelText("pack traits share"), { target: { value: "0.5" } });
     expect(saved(onChange).tier.pack_traits).toEqual({ share: 0.5, traits: [swift] });
+  });
+
+  it("cannot switch the pack traits on while no trait is known: an empty list is invalid data", () => {
+    const onChange = vi.fn();
+    render(<DifficultyForm entity={difficulty({ order: 1 })} onChange={onChange} />);
+    fireEvent.click(screen.getByRole("switch", { name: "has pack traits" }));
+    expect(onChange).not.toHaveBeenCalled();
   });
 });
 
