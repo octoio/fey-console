@@ -418,6 +418,16 @@ describe("CharacterForm carried prop (fey-rs #479)", { timeout: 30000 }, () => {
     fireEvent.change(screen.getByLabelText("carried yaw"), { target: { value: "" } });
     expect(saved(onChange).carried_prop).toEqual({ prop: "VCart", x: 0, z: 2.4 });
   });
+
+  it("edits its body radius and clearing it drops that key (fey-rs #589)", () => {
+    const onChange = vi.fn();
+    const carried_prop = { prop: "VCart", x: 0, z: -0.95, body_radius: 0.55 };
+    render(<CharacterForm entity={character({ carried_prop })} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText("carried body radius"), { target: { value: "0.5" } });
+    expect(saved(onChange).carried_prop).toEqual({ ...carried_prop, body_radius: 0.5 });
+    fireEvent.change(screen.getByLabelText("carried body radius"), { target: { value: "" } });
+    expect(saved(onChange).carried_prop).toEqual({ prop: "VCart", x: 0, z: -0.95 });
+  });
 });
 
 describe("CharacterForm auto attack", { timeout: 30000 }, () => {

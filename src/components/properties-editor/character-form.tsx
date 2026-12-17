@@ -5,6 +5,7 @@ import {
   ALL_CHARACTER_TYPES,
   ALL_FACTIONS,
   ALL_MONSTER_RANKS,
+  CarriedProp,
   Character,
   Faction,
   MonsterRank,
@@ -12,7 +13,6 @@ import {
 } from "@models/character.types";
 import { EntityType } from "@models/common.types";
 import { dropUndefined } from "@models/generator.types";
-import { StageProp } from "@models/stage.types";
 import { useSkillStore } from "@store/skill.store";
 import { characterFreeSkillProblems } from "@utils/free-skill-check";
 import { FlagField, NumberField, SelectField, TextField, withField } from "./fields";
@@ -34,12 +34,12 @@ const autoAttackProblem = (entity: Character): string | undefined => {
 };
 
 /** The carried prop's row: naming a prop adds it at the character's feet, clearing the name removes it; its place
- * (x, z, yaw) and scale are edited beside it, an optional one cleared drops its key. */
+ * (x, z, yaw), scale and body radius are edited beside it, an optional one cleared drops its key. */
 const CarriedPropFields: React.FC<{
-  value: StageProp | undefined;
-  onChange: (value: StageProp | undefined) => void;
+  value: CarriedProp | undefined;
+  onChange: (value: CarriedProp | undefined) => void;
 }> = ({ value, onChange }) => {
-  const set = (patch: Partial<StageProp>) => value && onChange(dropUndefined({ ...value, ...patch }));
+  const set = (patch: Partial<CarriedProp>) => value && onChange(dropUndefined({ ...value, ...patch }));
   return (
     <Space wrap>
       <TextField
@@ -59,6 +59,13 @@ const CarriedPropFields: React.FC<{
             max={10}
             step={0.1}
             onChange={(scale) => set({ scale })}
+          />
+          <NumberField
+            label="carried body radius"
+            value={value.body_radius}
+            min={0.05}
+            step={0.05}
+            onChange={(body_radius) => set({ body_radius })}
           />
         </>
       )}
