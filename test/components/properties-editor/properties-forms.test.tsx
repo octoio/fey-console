@@ -111,6 +111,14 @@ describe("CurseForm", { timeout: 30000 }, () => {
     expect(saved(onChange).ranks[0]).toEqual({});
   });
 
+  it("edits the healing and price multipliers of a rank (octoio/fey-rs#591)", () => {
+    const onChange = renderForm(curse([{ rate: 1.25 }]));
+    fireEvent.change(screen.getByLabelText("rank 1 healing multiplier"), { target: { value: "0.7" } });
+    expect(saved(onChange).ranks).toEqual([{ rate: 1.25, healing_multiplier: 0.7 }]);
+    fireEvent.change(screen.getByLabelText("rank 1 price multiplier"), { target: { value: "1.5" } });
+    expect(saved(onChange).ranks).toEqual([{ rate: 1.25, price_multiplier: 1.5 }]);
+  });
+
   it("edits the order", () => {
     const onChange = renderForm(curse([{ rate: 1.25 }]));
     fireEvent.change(screen.getByLabelText("order"), { target: { value: "5" } });

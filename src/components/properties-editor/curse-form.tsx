@@ -47,6 +47,22 @@ const RankCard: React.FC<RankCardProps> = ({ number, rank, canRemove, onChange, 
             step={0.05}
             onChange={(gold_multiplier) => set({ gold_multiplier })}
           />
+          <NumberField
+            label={`${label} healing multiplier`}
+            value={rank.healing_multiplier}
+            min={0.1}
+            max={1}
+            step={0.05}
+            onChange={(healing_multiplier) => set({ healing_multiplier })}
+          />
+          <NumberField
+            label={`${label} price multiplier`}
+            value={rank.price_multiplier}
+            min={1}
+            max={3}
+            step={0.05}
+            onChange={(price_multiplier) => set({ price_multiplier })}
+          />
         </Space>
         <AffixList label={`${label} affix`} affixes={rank.affixes} onChange={(affixes) => set({ affixes })} />
         <PackTraitsField
