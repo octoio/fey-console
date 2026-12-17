@@ -17,6 +17,8 @@ export interface CurseEffect {
   affixes?: TierAffix[];
   gold_multiplier?: number; // >= 0.1
   pack_traits?: PackTraits;
+  healing_multiplier?: number; // 0.1 to 1: heals landing as hits on the party (Thin Blood)
+  price_multiplier?: number; // 1 to 3: what the merchant asks (Dear Goods)
 }
 
 export interface Curse {
