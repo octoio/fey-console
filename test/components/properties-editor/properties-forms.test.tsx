@@ -119,6 +119,12 @@ describe("CurseForm", { timeout: 30000 }, () => {
     expect(saved(onChange).ranks).toEqual([{ rate: 1.25, price_multiplier: 1.5 }]);
   });
 
+  it("edits the shells of a rank as a whole number (octoio/fey-rs#664)", () => {
+    const onChange = renderForm(curse([{ rate: 1.25 }]));
+    fireEvent.change(screen.getByLabelText("rank 1 shells"), { target: { value: "2" } });
+    expect(saved(onChange).ranks).toEqual([{ rate: 1.25, shells: 2 }]);
+  });
+
   it("edits the order", () => {
     const onChange = renderForm(curse([{ rate: 1.25 }]));
     fireEvent.change(screen.getByLabelText("order"), { target: { value: "5" } });

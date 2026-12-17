@@ -69,9 +69,11 @@ export enum UnlockKind {
   WeaponClass = "WeaponClass",
   SkillPool = "SkillPool",
   Tier = "Tier",
+  /** Opens a Curse in the lobby: a curse an achievement names is closed until it is earned (octoio/fey-rs#664). */
+  Curse = "Curse",
 }
 
-/** One entry an achievement adds to a drop pool, or the tier it opens in the lobby. */
+/** One entry an achievement adds to a drop pool, or the tier or curse it opens in the lobby. */
 export type Unlock = {
   kind: UnlockKind;
   target: EntityReference;
