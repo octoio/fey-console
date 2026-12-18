@@ -569,3 +569,34 @@ describe("StatusForm duration (fey-rs #559)", { timeout: 30000 }, () => {
     expect("duration" in saved(onChange)).toBe(false);
   });
 });
+
+// The sounds of fey-rs#121: each picker writes its reference and clearing it removes the key
+describe("sound fields (fey-rs #121)", { timeout: 30000 }, () => {
+  it.each(["aggro sound", "call sound"])("CharacterForm %s: picking writes it and clearing removes the key", (label) => {
+    const key = label.replace(" ", "_");
+    const onChange = vi.fn();
+    const { rerender } = render(<CharacterForm entity={character()} onChange={onChange} />);
+    fireEvent.click(screen.getByRole("button", { name: `pick ${label}` }));
+    expect(saved(onChange)[key]).toEqual({ key: "Picked" });
+    rerender(<CharacterForm entity={character({ [key]: { key: "Picked" } })} onChange={onChange} />);
+    expect(screen.getByLabelText(`${label} key`)).toHaveValue("Picked");
+    fireEvent.click(screen.getByRole("button", { name: `clear ${label}` }));
+    expect(key in saved(onChange)).toBe(false);
+  });
+
+  it("StatusForm apply sound: picking writes it and clearing removes the key", () => {
+    const status = {
+      metadata: { title: "Evasive", description: "" },
+      mechanic: { type: StatusEffectMechanicType.StatChange } as Status["mechanic"],
+      stack: { size: 1, scaling_strategy: StatusStackScalingStrategy.Additive },
+    } as Status;
+    const onChange = vi.fn();
+    const { rerender } = render(<StatusForm entity={status} onChange={onChange} />);
+    fireEvent.click(screen.getByRole("button", { name: "pick apply sound" }));
+    expect(saved(onChange).apply_sound).toEqual({ key: "Picked" });
+    rerender(<StatusForm entity={{ ...status, apply_sound: { key: "Picked" } } as Status} onChange={onChange} />);
+    expect(screen.getByLabelText("apply sound key")).toHaveValue("Picked");
+    fireEvent.click(screen.getByRole("button", { name: "clear apply sound" }));
+    expect("apply_sound" in saved(onChange)).toBe(false);
+  });
+});

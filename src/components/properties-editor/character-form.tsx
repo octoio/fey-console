@@ -195,6 +195,25 @@ export const CharacterForm: React.FC<CharacterFormProps> = ({ entity, onChange }
             }
           />
         </Space>
+        <Space direction="vertical">
+          <Text strong>aggro sound</Text>
+          <EntityReferenceSelect
+            entityType={EntityType.Sound}
+            value={entity.aggro_sound?.key}
+            placeholder="aggro sound"
+            // Clearing the key leaves the monster silent: the field is removed
+            onChange={(aggro_sound) => set({ aggro_sound: aggro_sound.key ? aggro_sound : undefined })}
+          />
+        </Space>
+        <Space direction="vertical">
+          <Text strong>call sound</Text>
+          <EntityReferenceSelect
+            entityType={EntityType.Sound}
+            value={entity.call_sound?.key}
+            placeholder="call sound"
+            onChange={(call_sound) => set({ call_sound: call_sound.key ? call_sound : undefined })}
+          />
+        </Space>
       </Space>
       {entity.skittish && (
         <Space wrap>

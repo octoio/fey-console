@@ -348,6 +348,19 @@ export const StageEditor: React.FC<StageEditorProps> = ({
                 }
               />
 
+              <Text strong>Ambience (optional: empty = the bed of the theme)</Text>
+              <EntityReferenceSelect
+                entityType={EntityType.Sound}
+                value={stage.ambience?.key}
+                placeholder="ambience"
+                onChange={(reference) =>
+                  updateStage({
+                    ...stage,
+                    ambience: reference.key ? reference : undefined,
+                  })
+                }
+              />
+
               <Text strong>Quest (optional)</Text>
               <EntityReferenceSelect
                 entityType={EntityType.Quest}
