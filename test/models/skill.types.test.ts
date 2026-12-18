@@ -17,13 +17,14 @@ describe("skill.types movement skills", () => {
     expect(ALL_SKILL_ACTION_NODE_TYPES).toContain(SkillActionNodeType.Move);
   });
 
-  it("lists the four move modes as the ATD names them", () => {
+  it("lists the five move modes as the ATD names them", () => {
     expect(ALL_SKILL_MOVE_MODES).toEqual(
       [
         SkillMoveMode.Blink,
         SkillMoveMode.Dash,
         SkillMoveMode.ShadowStep,
         SkillMoveMode.Swap,
+        SkillMoveMode.Retreat,
       ].sort(),
     );
     expect(SkillMoveMode.ShadowStep).toBe("ShadowStep");
