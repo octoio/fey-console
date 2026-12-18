@@ -60,7 +60,7 @@ describe("personal quest data", () => {
 
   it.runIf(hasShippedData)(
     shippedTitle(
-      "a sworn quest has only pieces with a quality floor, and a floor is on pieces only",
+      "a sworn quest has only armour caches with a quality floor, and a floor is on armour caches only",
     ),
     () => {
       const sworn = questFiles()
@@ -69,13 +69,16 @@ describe("personal quest data", () => {
       expect(sworn.map((q) => q.oath).sort()).toEqual(["NoDeath", "NoFlask"]);
       for (const quest of sworn)
         for (const r of quest.rewards) {
-          expect(r.kind).toBe("Piece");
+          expect(r.kind).toBe("ArmourCache");
           expect(r.min_quality).toBeDefined();
         }
-      for (const file of questFiles())
-        for (const r of load<PersonalQuest>(join("personalquest", file))
-          .rewards)
-          if (r.kind !== "Piece") expect(r.min_quality, file).toBeUndefined();
+      for (const file of questFiles()) {
+        const quest = load<PersonalQuest>(join("personalquest", file));
+        for (const r of quest.rewards) {
+          if (r.kind !== "ArmourCache")
+            expect(r.min_quality, file).toBeUndefined();
+        }
+      }
     },
   );
 });
