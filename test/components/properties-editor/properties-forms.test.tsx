@@ -125,6 +125,12 @@ describe("CurseForm", { timeout: 30000 }, () => {
     expect(saved(onChange).ranks).toEqual([{ rate: 1.25, shells: 2 }]);
   });
 
+  it("edits the volatile factor of a rank (octoio/fey-rs#664)", () => {
+    const onChange = renderForm(curse([{ rate: 1.25 }]));
+    fireEvent.change(screen.getByLabelText("rank 1 volatile"), { target: { value: "1.5" } });
+    expect(saved(onChange).ranks).toEqual([{ rate: 1.25, volatile: 1.5 }]);
+  });
+
   it("edits the order", () => {
     const onChange = renderForm(curse([{ rate: 1.25 }]));
     fireEvent.change(screen.getByLabelText("order"), { target: { value: "5" } });
