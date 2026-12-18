@@ -324,6 +324,7 @@ export interface QuestParallelNode extends QuestNodeBase {
 // What losing a Protect node costs: the run (the default, the farm's doors) or only the quest (the
 // Long Span's merchant: the party goes home alive and the run goes on, fey-rs#675).
 export type ProtectCost = "Run" | "Quest";
+export const ALL_PROTECT_COSTS: ProtectCost[] = ["Run", "Quest"];
 
 // The party protects `character`: while `child` runs, if no character of that definition lives the
 // quest is lost (the doors fell). Completes with the child. A line of the tracker named `title`,
