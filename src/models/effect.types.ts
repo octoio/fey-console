@@ -128,6 +128,8 @@ export type HitEffect = {
   pull?: number;
   /** Damage only: mana the caster gets for each target the hit lands on (positive). */
   mana_on_hit?: number;
+  /** Damage only, in (0, 5]: the share of the Health this hit takes from each target that heals the dealer; 1 = all of it. */
+  drain?: number;
   /** Damage or Heal inside a trigger only, in (0, 2]: adds this share of the raw hit that fired the trigger. */
   trigger_share?: number;
 };
