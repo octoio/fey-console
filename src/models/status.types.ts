@@ -1,4 +1,4 @@
-import { HitType } from "./common.types";
+import { EntityReference, HitType } from "./common.types";
 import { StatType } from "./stat.types";
 import { Trigger } from "./trigger.types";
 import { StatusVfx } from "./vfx.types";
@@ -25,6 +25,7 @@ export enum StatusEffectMechanicType {
   CrowdControl = "CrowdControl",
   Shield = "Shield",
   Submerge = "Submerge",
+  HitShield = "HitShield",
 }
 
 export const ALL_STATUS_EFFECT_MECHANIC_TYPES: StatusEffectMechanicType[] =
@@ -65,7 +66,8 @@ export type StatusEffectMechanicInternal =
   | StatusEffectMechanicControl
   | StatusEffectMechanicCrowdControl
   | StatusEffectMechanicShield
-  | StatusEffectMechanicSubmerge;
+  | StatusEffectMechanicSubmerge
+  | StatusEffectMechanicHitShield;
 
 /** What a CrowdControl status takes away from the afflicted. A slow is a StatChange on MovementSpeedModifier. */
 export enum CrowdControlEffect {
@@ -95,6 +97,11 @@ export type StatusEffectMechanicShield = {
 /** Nothing can target or hit the afflicted while it lasts, and it is unseen. */
 export type StatusEffectMechanicSubmerge = {
   type: "Submerge";
+};
+
+/** Each application takes one whole direct hit from a hostile body, then ends (Hard Shell, octoio/fey-rs#664). */
+export type StatusEffectMechanicHitShield = {
+  type: "HitShield";
 };
 
 export enum StatusStackScalingStrategy {
@@ -145,6 +152,8 @@ export type Status = {
   triggers?: Trigger[];
   /** The effect on the afflicted character while the status lasts; presentation only. */
   vfx?: StatusVfx;
+  /** Played at the character when the status takes hold (its first application, not a stack, refresh or tick); absent: silent. */
+  apply_sound?: EntityReference;
   /** true: the status stays on a character that dies and is revived. Only a StatChange status. */
   keeps_through_death?: boolean;
   cannot_be_cleansed?: boolean;

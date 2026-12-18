@@ -1,9 +1,22 @@
 import { EntityReference, Metadata, Vector3 } from "./common.types";
 import { StatusEffect } from "./effect.types";
 import { LevelGrowth, XpChart } from "./progression.types";
-import { StageProp } from "./stage.types";
 import { StatSheet } from "./stat.types";
 import { VisualLayer } from "./visual.types";
+
+/** A prop a character carries or pulls (character.atd `carried_prop`): `prop`, `yaw` and `scale` read like a stage
+ * prop's; `x` and `z` are in the character's own frame (`z` forward, `x` to its side), `yaw` turns the prop against the
+ * character. `body_radius`: the prop is a solid disc of that radius at (`x`, `z`) that walls and bodies block like a
+ * structure's (fey-rs #589); it may not overlap its walker's body (fey-data refuses `hypot(x, z) < walker radius +
+ * body_radius`). Absent = no body, nothing collides with it. */
+export interface CarriedProp {
+  prop: string;
+  x: number;
+  z: number;
+  yaw?: number;
+  scale?: number;
+  body_radius?: number;
+}
 
 export enum CharacterType {
   Adventurer = "Adventurer",
@@ -80,10 +93,9 @@ export type Character = {
   model_family?: string;
   /** Look layers the monster owns. */
   visual_layers?: VisualLayer[];
-  /** A prop the character carries or pushes (the merchant's hand cart), drawn under its body so it moves and turns
-   * with it: `x` and `z` in the character's own frame (`z` forward, `x` to its side), `yaw` turns the prop against the
-   * character. Presentation only: the simulation never reads it and nothing collides with it. */
-  carried_prop?: StageProp;
+  /** A prop the character carries or pulls (the merchant's hand cart), drawn under its body so it moves and turns
+   * with it. */
+  carried_prop?: CarriedProp;
   /** The side the character fights for (default Neutral: attacked by nobody, attacks nobody). */
   faction?: Faction;
   vision_range: number;
@@ -100,6 +112,10 @@ export type Character = {
   effort_sound?: EntityReference;
   /** The female body's grunt (absent: `effort_sound` for both bodies). */
   female_effort_sound?: EntityReference;
+  /** The cry the monster lets out the first time it turns on the party, once per monster and stage (absent: silent). */
+  aggro_sound?: EntityReference;
+  /** The call an ambient animal lets out now and then where it can be heard (absent: silent). */
+  call_sound?: EntityReference;
   enrage?: Enrage;
   /** Character level curve (default: the game's). */
   xp_chart?: XpChart;

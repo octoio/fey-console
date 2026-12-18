@@ -22,7 +22,13 @@ export interface PersonalGoal {
 /** What breaks a sworn quest: the holder dies, or the holder drinks the flask. */
 export type PersonalOath = "NoDeath" | "NoFlask";
 
-export type PersonalRewardKind = "WeaponCache" | "Piece" | "SkillBook" | "Gold";
+/** A cache is an item opened from the bag for a pick of three (weapons, or armour pieces of three slots);
+ * a quest pays one kind of cache at most (#674). */
+export type PersonalRewardKind =
+  | "WeaponCache"
+  | "ArmourCache"
+  | "SkillBook"
+  | "Gold";
 
 export interface PersonalReward {
   kind: PersonalRewardKind;
@@ -34,7 +40,7 @@ export interface PersonalReward {
   gold?: number;
   /** What the card and the line say of the reward ("your first weapon"); absent = worded from the kind. */
   text?: string;
-  /** Piece only: the piece is of this quality or better (a sworn quest's sure piece). */
+  /** ArmourCache only: every piece it offers is of this quality or better (a sworn quest's sure cache). */
   min_quality?: QualityType;
 }
 
@@ -45,6 +51,6 @@ export interface PersonalQuest {
   rewards: PersonalReward[];
   /** The line shown while pursuing it; {count} is filled with the size: "Defeat {count} monsters". */
   goal_text: string;
-  /** Sworn quest: breaking it loses the quest and gives Oathbreaker. Its rewards are pieces with a min_quality. */
+  /** Sworn quest: breaking it loses the quest and gives Oathbreaker. Its rewards are armour caches with a min_quality. */
   oath?: PersonalOath;
 }

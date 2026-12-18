@@ -119,6 +119,18 @@ describe("CurseForm", { timeout: 30000 }, () => {
     expect(saved(onChange).ranks).toEqual([{ rate: 1.25, price_multiplier: 1.5 }]);
   });
 
+  it("edits the shells of a rank as a whole number (octoio/fey-rs#664)", () => {
+    const onChange = renderForm(curse([{ rate: 1.25 }]));
+    fireEvent.change(screen.getByLabelText("rank 1 shells"), { target: { value: "2" } });
+    expect(saved(onChange).ranks).toEqual([{ rate: 1.25, shells: 2 }]);
+  });
+
+  it("edits the volatile factor of a rank (octoio/fey-rs#664)", () => {
+    const onChange = renderForm(curse([{ rate: 1.25 }]));
+    fireEvent.change(screen.getByLabelText("rank 1 volatile"), { target: { value: "1.5" } });
+    expect(saved(onChange).ranks).toEqual([{ rate: 1.25, volatile: 1.5 }]);
+  });
+
   it("edits the order", () => {
     const onChange = renderForm(curse([{ rate: 1.25 }]));
     fireEvent.change(screen.getByLabelText("order"), { target: { value: "5" } });
@@ -281,6 +293,21 @@ describe("QuestForm ends_run", { timeout: 30000 }, () => {
     expect(saved(onChange).root.condition).toEqual({ ...condition, near: 10 });
   });
 
+  it("sets what a Protect's fall costs and leaves the run as absent (fey-rs#675)", () => {
+    const onChange = vi.fn();
+    const root = {
+      type: "Protect", id: 160, name: "guard", title: "The merchant",
+      character: { owner: "Octoio", type: "Character", key: "TheMerchant", version: 1, id: "Octoio:Character:TheMerchant:1" },
+      fallen: "The merchant fell",
+      child: { type: "Wait", id: 161, name: "wait", duration: 1 },
+    } as unknown as Quest["root"];
+    render(<QuestForm entity={quest({ root })} onChange={onChange} />);
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "guard fall costs" }));
+    fireEvent.click(document.querySelector(".ant-select-item-option[title='Quest']") as Element);
+    expect(saved(onChange).root.costs).toBe("Quest");
+    expect(saved(onChange).root.child).toEqual({ type: "Wait", id: 161, name: "wait", duration: 1 });
+  });
+
   it("edits the interval, cap and rewards of reinforcements and lists their spawn for tier adds (#479)", () => {
     const onChange = vi.fn();
     const root = {
@@ -418,6 +445,16 @@ describe("CharacterForm carried prop (fey-rs #479)", { timeout: 30000 }, () => {
     fireEvent.change(screen.getByLabelText("carried yaw"), { target: { value: "" } });
     expect(saved(onChange).carried_prop).toEqual({ prop: "VCart", x: 0, z: 2.4 });
   });
+
+  it("edits its body radius and clearing it drops that key (fey-rs #589)", () => {
+    const onChange = vi.fn();
+    const carried_prop = { prop: "VCart", x: 0, z: -0.95, body_radius: 0.55 };
+    render(<CharacterForm entity={character({ carried_prop })} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText("carried body radius"), { target: { value: "0.5" } });
+    expect(saved(onChange).carried_prop).toEqual({ ...carried_prop, body_radius: 0.5 });
+    fireEvent.change(screen.getByLabelText("carried body radius"), { target: { value: "" } });
+    expect(saved(onChange).carried_prop).toEqual({ prop: "VCart", x: 0, z: -0.95 });
+  });
 });
 
 describe("CharacterForm auto attack", { timeout: 30000 }, () => {
@@ -551,5 +588,36 @@ describe("StatusForm duration (fey-rs #559)", { timeout: 30000 }, () => {
     expect(saved(onChange).stack).toEqual({ size: 255, scaling_strategy: "Additive" });
     fireEvent.change(screen.getByLabelText("duration (s)"), { target: { value: "" } });
     expect("duration" in saved(onChange)).toBe(false);
+  });
+});
+
+// The sounds of fey-rs#121: each picker writes its reference and clearing it removes the key
+describe("sound fields (fey-rs #121)", { timeout: 30000 }, () => {
+  it.each(["aggro sound", "call sound"])("CharacterForm %s: picking writes it and clearing removes the key", (label) => {
+    const key = label.replace(" ", "_");
+    const onChange = vi.fn();
+    const { rerender } = render(<CharacterForm entity={character()} onChange={onChange} />);
+    fireEvent.click(screen.getByRole("button", { name: `pick ${label}` }));
+    expect(saved(onChange)[key]).toEqual({ key: "Picked" });
+    rerender(<CharacterForm entity={character({ [key]: { key: "Picked" } })} onChange={onChange} />);
+    expect(screen.getByLabelText(`${label} key`)).toHaveValue("Picked");
+    fireEvent.click(screen.getByRole("button", { name: `clear ${label}` }));
+    expect(key in saved(onChange)).toBe(false);
+  });
+
+  it("StatusForm apply sound: picking writes it and clearing removes the key", () => {
+    const status = {
+      metadata: { title: "Evasive", description: "" },
+      mechanic: { type: StatusEffectMechanicType.StatChange } as Status["mechanic"],
+      stack: { size: 1, scaling_strategy: StatusStackScalingStrategy.Additive },
+    } as Status;
+    const onChange = vi.fn();
+    const { rerender } = render(<StatusForm entity={status} onChange={onChange} />);
+    fireEvent.click(screen.getByRole("button", { name: "pick apply sound" }));
+    expect(saved(onChange).apply_sound).toEqual({ key: "Picked" });
+    rerender(<StatusForm entity={{ ...status, apply_sound: { key: "Picked" } } as Status} onChange={onChange} />);
+    expect(screen.getByLabelText("apply sound key")).toHaveValue("Picked");
+    fireEvent.click(screen.getByRole("button", { name: "clear apply sound" }));
+    expect("apply_sound" in saved(onChange)).toBe(false);
   });
 });

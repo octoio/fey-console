@@ -207,7 +207,7 @@ describe("armour (#484)", () => {
         collectArmourFacts(f, JSON.parse(readFileSync(join(dir, p), "utf8"))),
       );
     expect(f.rules).toBeDefined();
-    expect(Object.keys(f.pieces)).toHaveLength(37);
+    expect(Object.keys(f.pieces)).toHaveLength(55);
     expect(armourProblems(f)).toEqual([]);
   });
 });

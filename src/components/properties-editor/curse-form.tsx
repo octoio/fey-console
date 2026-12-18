@@ -63,6 +63,20 @@ const RankCard: React.FC<RankCardProps> = ({ number, rank, canRemove, onChange, 
             step={0.05}
             onChange={(price_multiplier) => set({ price_multiplier })}
           />
+          <NumberField
+            label={`${label} shells`}
+            value={rank.shells}
+            min={0}
+            step={1}
+            onChange={(shells) => set({ shells: shells === undefined ? undefined : Math.round(shells) })}
+          />
+          <NumberField
+            label={`${label} volatile`}
+            value={rank.volatile}
+            min={0}
+            step={0.1}
+            onChange={(volatile) => set({ volatile })}
+          />
         </Space>
         <AffixList label={`${label} affix`} affixes={rank.affixes} onChange={(affixes) => set({ affixes })} />
         <PackTraitsField

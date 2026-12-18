@@ -19,6 +19,8 @@ export interface CurseEffect {
   pack_traits?: PackTraits;
   healing_multiplier?: number; // 0.1 to 1: heals landing as hits on the party (Thin Blood)
   price_multiplier?: number; // 1 to 3: what the merchant asks (Dear Goods)
+  shells?: number; // integer >= 0: the shells every monster spawns with, each taking a direct hit (Hard Shell, octoio/fey-rs#664)
+  volatile?: number; // >= 0: a dying monster leaves a bomb hurting the party for its basic attack times this (Volatile, octoio/fey-rs#664)
 }
 
 export interface Curse {
