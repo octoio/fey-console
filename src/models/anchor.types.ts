@@ -114,7 +114,7 @@ export type MerchantShowcase = {
 export interface AnchorMerchant extends AnchorBase {
   type: AnchorType.Merchant;
   model: string; // key of the pack prop that stands there (min length 1)
-  outfit: EntityReference[]; // the equipment her figure wears while a run is in progress (each is an Equipment)
+  keeper: EntityReference; // the Character who keeps the shop: the village figure is him, and the shop is shut while he is away or lost (fey-rs#675)
   prices: RarityPrices;
   sell_fraction: number; // 0..1: the share of the price she pays for a piece
   commission_price: number; // gold for one random piece of a slot (min 1)
@@ -196,7 +196,7 @@ export const createDefaultAnchor = (type: AnchorType): Anchor => {
         ...base,
         type: AnchorType.Merchant,
         model: "",
-        outfit: [],
+        keeper: { id: "", key: "", owner: "Octoio", type: EntityType.Character, version: 1 },
         prices: { common: 1, uncommon: 1, rare: 1, epic: 1, legendary: 1 },
         sell_fraction: 0.2,
         commission_price: 1,

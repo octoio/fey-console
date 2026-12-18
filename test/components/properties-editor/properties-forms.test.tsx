@@ -293,6 +293,21 @@ describe("QuestForm ends_run", { timeout: 30000 }, () => {
     expect(saved(onChange).root.condition).toEqual({ ...condition, near: 10 });
   });
 
+  it("sets what a Protect's fall costs and leaves the run as absent (fey-rs#675)", () => {
+    const onChange = vi.fn();
+    const root = {
+      type: "Protect", id: 160, name: "guard", title: "The merchant",
+      character: { owner: "Octoio", type: "Character", key: "TheMerchant", version: 1, id: "Octoio:Character:TheMerchant:1" },
+      fallen: "The merchant fell",
+      child: { type: "Wait", id: 161, name: "wait", duration: 1 },
+    } as unknown as Quest["root"];
+    render(<QuestForm entity={quest({ root })} onChange={onChange} />);
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "guard fall costs" }));
+    fireEvent.click(document.querySelector(".ant-select-item-option[title='Quest']") as Element);
+    expect(saved(onChange).root.costs).toBe("Quest");
+    expect(saved(onChange).root.child).toEqual({ type: "Wait", id: 161, name: "wait", duration: 1 });
+  });
+
   it("edits the interval, cap and rewards of reinforcements and lists their spawn for tier adds (#479)", () => {
     const onChange = vi.fn();
     const root = {

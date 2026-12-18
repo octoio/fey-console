@@ -3,7 +3,7 @@ import React from "react";
 import { EntityReferenceSelect } from "@components/common/entity-reference-select";
 import { ALL_ACHIEVEMENT_TYPES, AchievementType } from "@models/achievement.types";
 import { EntityType } from "@models/common.types";
-import { ALL_QUEST_ORIGINS, Quest, QuestActionNode, QuestActionStartReinforcements, QuestNode, QuestObjectiveNode, questNodesDepthFirst } from "@models/quest.types";
+import { ALL_PROTECT_COSTS, ALL_QUEST_ORIGINS, Quest, QuestActionNode, QuestActionStartReinforcements, QuestNode, QuestObjectiveNode, QuestProtectNode, questNodesDepthFirst } from "@models/quest.types";
 import { Spawn } from "@models/spawn.types";
 import { useSkillStore } from "@store/skill.store";
 import { FlagField, NumberField, SelectField, withField } from "./fields";
@@ -30,6 +30,15 @@ export const QuestForm: React.FC<QuestFormProps> = ({ entity, onChange }) => {
       if (node.type === "Action" && node.id === nodeId) return { ...node, action };
       if (node.type === "Sequence" || node.type === "Parallel") return { ...node, children: node.children.map(update) };
       if (node.type === "Protect") return { ...node, child: update(node.child) };
+      return node;
+    };
+    set({ root: update(entity.root) });
+  };
+  const protectNodes = questNodesDepthFirst(entity.root).filter((node): node is QuestProtectNode => node.type === "Protect");
+  const updateProtect = (nodeId: number, patch: Partial<QuestProtectNode>) => {
+    const update = (node: QuestNode): QuestNode => {
+      if (node.type === "Protect") return node.id === nodeId ? { ...node, ...patch, child: update(node.child) } : { ...node, child: update(node.child) };
+      if (node.type === "Sequence" || node.type === "Parallel") return { ...node, children: node.children.map(update) };
       return node;
     };
     set({ root: update(entity.root) });
@@ -72,7 +81,7 @@ export const QuestForm: React.FC<QuestFormProps> = ({ entity, onChange }) => {
   };
   return (
     <Space direction="vertical" style={{ width: "100%" }}>
-      <Alert type="info" showIcon message="The objective tree structure stays read-only; RemainingAtMost, LitAtLeast and Escort conditions and the reinforcements can be edited below." />
+      <Alert type="info" showIcon message="The objective tree structure stays read-only; RemainingAtMost, LitAtLeast and Escort conditions, what a Protect's fall costs and the reinforcements can be edited below." />
       {editableObjectives.map((node) => {
         const condition = node.condition;
         if (condition.type === "LitAtLeast") return (
@@ -151,6 +160,14 @@ export const QuestForm: React.FC<QuestFormProps> = ({ entity, onChange }) => {
           </Space>
         );
       })}
+      {protectNodes.map((node) => (
+        <Space key={node.id} wrap aria-label={`Protect ${node.name}`}>
+          <Text strong>{node.name}</Text>
+          {/* quest.atd: absent costs the run; only the quest = the party goes home alive (fey-rs#675) */}
+          <SelectField label={`${node.name} fall costs`} value={node.costs ?? "Run"} options={ALL_PROTECT_COSTS}
+            onChange={(costs) => updateProtect(node.id, { costs: costs === "Quest" ? "Quest" : undefined })} />
+        </Space>
+      ))}
       {spawnNodes.length > 0 && <Space direction="vertical">
         <Text strong>Tier adds</Text>
         {spawnNodes.map(({ name, spawn }, index) => <div key={`${name}-${index}`}>

@@ -173,15 +173,13 @@ describe("AnchorCard merchant", { timeout: 30000 }, () => {
           scale: { x: 1, y: 1, z: 1 },
         },
         model: "VCart",
-        outfit: [
-          {
-            id: "Octoio:Equipment:ReapersCowl:1",
-            key: "ReapersCowl",
-            owner: "Octoio",
-            type: "Equipment",
-            version: 1,
-          },
-        ],
+        keeper: {
+          id: "Octoio:Character:TheMerchant:1",
+          key: "TheMerchant",
+          owner: "Octoio",
+          type: "Character",
+          version: 1,
+        },
         prices: { common: 15, uncommon: 30, rare: 70, epic: 150, legendary: 300 },
         sell_fraction: 0.2,
         commission_price: 25,
@@ -213,30 +211,18 @@ describe("AnchorCard merchant", { timeout: 30000 }, () => {
     expect(entity.stock.size).toBe(5);
   });
 
-  it("lists the outfit and adds a piece to it", () => {
+  it("shows the keeper and sets a new one", () => {
     const onChange = vi.fn();
     render(<AnchorCard definition={saved} isNew={false} onChange={onChange} onRemove={vi.fn()} />);
-    expect(screen.getByRole("textbox", { name: "reference key" })).toHaveValue("ReapersCowl");
-    fireEvent.click(screen.getByRole("button", { name: /add outfit piece/i }));
-    const entity = onChange.mock.calls.at(-1)?.[0].entity;
-    expect(entity.outfit.map((p: { key: string }) => p.key)).toEqual(["ReapersCowl", ""]);
-    expect(entity.outfit[1].type).toBe("Equipment");
-  });
-
-  it("picks a piece of the outfit and removes another", () => {
-    const onChange = vi.fn();
-    render(<AnchorCard definition={saved} isNew={false} onChange={onChange} onRemove={vi.fn()} />);
+    expect(screen.getByRole("textbox", { name: "reference key" })).toHaveValue("TheMerchant");
     fireEvent.click(screen.getByRole("button", { name: "set reference" }));
-    expect(onChange.mock.calls.at(-1)?.[0].entity.outfit.map((p: { key: string }) => p.key)).toEqual([
-      "RagCape",
-    ]);
-    fireEvent.click(screen.getByRole("button", { name: /remove outfit piece/i }));
-    expect(onChange.mock.calls.at(-1)?.[0].entity.outfit).toEqual([]);
+    expect(onChange.mock.calls.at(-1)?.[0].entity.keeper.key).toBe("RagCape");
+    expect(onChange.mock.calls.at(-1)?.[0].entity.outfit).toBeUndefined();
   });
 
   it("creates a merchant from the type switch with a full default chart", () => {
     const anchor = createDefaultAnchor(AnchorType.Merchant);
-    expect(anchor).toMatchObject({ type: "Merchant", sell_fraction: 0.2, outfit: [] });
+    expect(anchor).toMatchObject({ type: "Merchant", sell_fraction: 0.2, keeper: { type: "Character" } });
   });
 });
 
