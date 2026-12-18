@@ -446,14 +446,29 @@ describe("CharacterForm carried prop (fey-rs #479)", { timeout: 30000 }, () => {
     expect(saved(onChange).carried_prop).toEqual({ prop: "VCart", x: 0, z: 2.4 });
   });
 
-  it("edits its body radius and clearing it drops that key (fey-rs #589)", () => {
+  it("adds, edits and removes body discs, an empty list writing no field (fey-rs #589)", () => {
     const onChange = vi.fn();
-    const carried_prop = { prop: "VCart", x: 0, z: -0.95, body_radius: 0.55 };
-    render(<CharacterForm entity={character({ carried_prop })} onChange={onChange} />);
-    fireEvent.change(screen.getByLabelText("carried body radius"), { target: { value: "0.5" } });
-    expect(saved(onChange).carried_prop).toEqual({ ...carried_prop, body_radius: 0.5 });
-    fireEvent.change(screen.getByLabelText("carried body radius"), { target: { value: "" } });
+    const front = { x: 0, z: -0.95, radius: 0.55 };
+    const carried_prop = { prop: "VCart", x: 0, z: -0.95, bodies: [front] };
+    const { rerender } = render(<CharacterForm entity={character({ carried_prop })} onChange={onChange} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add body disc" }));
+    expect(saved(onChange).carried_prop.bodies).toEqual([front, { x: 0, z: -1, radius: 0.5 }]);
+    fireEvent.change(screen.getByLabelText("carried body 0 z"), { target: { value: "-1.2" } });
+    expect(saved(onChange).carried_prop.bodies).toEqual([{ ...front, z: -1.2 }]);
+    fireEvent.change(screen.getByLabelText("carried body 0 radius"), { target: { value: "0.5" } });
+    expect(saved(onChange).carried_prop.bodies).toEqual([{ ...front, radius: 0.5 }]);
+    fireEvent.click(screen.getByRole("button", { name: "Remove body disc" }));
     expect(saved(onChange).carried_prop).toEqual({ prop: "VCart", x: 0, z: -0.95 });
+    rerender(<CharacterForm entity={character({ carried_prop: { prop: "VCart", x: 0, z: 0 } })} onChange={onChange} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add body disc" }));
+    expect(saved(onChange).carried_prop.bodies).toEqual([{ x: 0, z: -1, radius: 0.5 }]);
+  });
+
+  it("holds at most four body discs (fey-rs #589)", () => {
+    const disc = { x: 0, z: -1, radius: 0.5 };
+    const carried_prop = { prop: "VCart", x: 0, z: 0, bodies: [disc, disc, disc, disc] };
+    render(<CharacterForm entity={character({ carried_prop })} onChange={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Add body disc" })).toBeDisabled();
   });
 });
 

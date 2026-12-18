@@ -1,13 +1,15 @@
-import { Alert, Space, Typography } from "antd";
+import { Alert, Button, Space, Typography } from "antd";
 import React from "react";
 import { EntityReferenceSelect } from "@components/common/entity-reference-select";
 import {
   ALL_CHARACTER_TYPES,
   ALL_FACTIONS,
   ALL_MONSTER_RANKS,
+  CarriedBody,
   CarriedProp,
   Character,
   Faction,
+  MAX_CARRIED_BODIES,
   MonsterRank,
   Skittish,
 } from "@models/character.types";
@@ -33,8 +35,63 @@ const autoAttackProblem = (entity: Character): string | undefined => {
   return undefined;
 };
 
+/** What "Add body disc" starts from: right behind the walker, clear of an Adventurer's 0.4 body. */
+const DEFAULT_CARRIED_BODY: CarriedBody = { x: 0, z: -1, radius: 0.5 };
+
+/** One disc of the carried prop's body: its centre and radius, and its Remove button. */
+const CarriedBodyRow: React.FC<{
+  label: string;
+  body: CarriedBody;
+  onChange: (body: CarriedBody) => void;
+  onRemove: () => void;
+}> = ({ label, body, onChange, onRemove }) => (
+  <Space wrap>
+    <NumberField label={`${label} x`} value={body.x} step={0.05} onChange={(x) => onChange({ ...body, x: x ?? 0 })} />
+    <NumberField label={`${label} z`} value={body.z} step={0.05} onChange={(z) => onChange({ ...body, z: z ?? 0 })} />
+    <NumberField
+      label={`${label} radius`}
+      value={body.radius}
+      min={0.05}
+      step={0.05}
+      onChange={(radius) => onChange({ ...body, radius: radius ?? DEFAULT_CARRIED_BODY.radius })}
+    />
+    <Button danger size="small" onClick={onRemove}>
+      Remove body disc
+    </Button>
+  </Space>
+);
+
+/** The discs of the carried prop's body, the pattern of the tier's affix list: an empty list is passed as undefined,
+ * so the optional field is saved as no field at all. */
+const CarriedBodyList: React.FC<{
+  bodies: CarriedBody[] | undefined;
+  onChange: (bodies: CarriedBody[] | undefined) => void;
+}> = ({ bodies = [], onChange }) => {
+  const set = (next: CarriedBody[]) => onChange(next.length > 0 ? next : undefined);
+  return (
+    <>
+      {bodies.map((body, index) => (
+        <CarriedBodyRow
+          key={index}
+          label={`carried body ${index}`}
+          body={body}
+          onChange={(next) => set(bodies.map((b, i) => (i === index ? next : b)))}
+          onRemove={() => set(bodies.filter((_, i) => i !== index))}
+        />
+      ))}
+      <Button
+        size="small"
+        disabled={bodies.length >= MAX_CARRIED_BODIES}
+        onClick={() => set([...bodies, DEFAULT_CARRIED_BODY])}
+      >
+        Add body disc
+      </Button>
+    </>
+  );
+};
+
 /** The carried prop's row: naming a prop adds it at the character's feet, clearing the name removes it; its place
- * (x, z, yaw), scale and body radius are edited beside it, an optional one cleared drops its key. */
+ * (x, z, yaw), scale and body discs are edited beside it, an optional one cleared drops its key. */
 const CarriedPropFields: React.FC<{
   value: CarriedProp | undefined;
   onChange: (value: CarriedProp | undefined) => void;
@@ -60,13 +117,7 @@ const CarriedPropFields: React.FC<{
             step={0.1}
             onChange={(scale) => set({ scale })}
           />
-          <NumberField
-            label="carried body radius"
-            value={value.body_radius}
-            min={0.05}
-            step={0.05}
-            onChange={(body_radius) => set({ body_radius })}
-          />
+          <CarriedBodyList bodies={value.bodies} onChange={(bodies) => set({ bodies })} />
         </>
       )}
     </Space>
