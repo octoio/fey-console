@@ -4,18 +4,30 @@ import { LevelGrowth, XpChart } from "./progression.types";
 import { StatSheet } from "./stat.types";
 import { VisualLayer } from "./visual.types";
 
+/** One disc of a carried prop's body (character.atd `carried_body`): its centre (`x`, `z`) in the walker's own frame,
+ * like the prop's own place, and its `radius`. */
+export interface CarriedBody {
+  x: number;
+  z: number;
+  radius: number;
+}
+
+/** The most discs a carried prop's body may have (fey-data `Validation.max_carried_bodies`): each is a collider the
+ * stage moves every tick. */
+export const MAX_CARRIED_BODIES = 4;
+
 /** A prop a character carries or pulls (character.atd `carried_prop`): `prop`, `yaw` and `scale` read like a stage
  * prop's; `x` and `z` are in the character's own frame (`z` forward, `x` to its side), `yaw` turns the prop against the
- * character. `body_radius`: the prop is a solid disc of that radius at (`x`, `z`) that walls and bodies block like a
- * structure's (fey-rs #589); it may not overlap its walker's body (fey-data refuses `hypot(x, z) < walker radius +
- * body_radius`). Absent = no body, nothing collides with it. */
+ * character. `bodies`: the prop's solid body, as at most four discs in that same frame (a long cart is two, front and
+ * tail), which walls and bodies block like a structure's (fey-rs #589); no disc may overlap its walker's body
+ * (fey-data refuses `hypot(x, z) < walker radius + radius`). Absent or empty = no body, nothing collides with it. */
 export interface CarriedProp {
   prop: string;
   x: number;
   z: number;
   yaw?: number;
   scale?: number;
-  body_radius?: number;
+  bodies?: CarriedBody[];
 }
 
 export enum CharacterType {
