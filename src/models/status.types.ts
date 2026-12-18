@@ -25,6 +25,7 @@ export enum StatusEffectMechanicType {
   CrowdControl = "CrowdControl",
   Shield = "Shield",
   Submerge = "Submerge",
+  HitShield = "HitShield",
 }
 
 export const ALL_STATUS_EFFECT_MECHANIC_TYPES: StatusEffectMechanicType[] =
@@ -65,7 +66,8 @@ export type StatusEffectMechanicInternal =
   | StatusEffectMechanicControl
   | StatusEffectMechanicCrowdControl
   | StatusEffectMechanicShield
-  | StatusEffectMechanicSubmerge;
+  | StatusEffectMechanicSubmerge
+  | StatusEffectMechanicHitShield;
 
 /** What a CrowdControl status takes away from the afflicted. A slow is a StatChange on MovementSpeedModifier. */
 export enum CrowdControlEffect {
@@ -95,6 +97,11 @@ export type StatusEffectMechanicShield = {
 /** Nothing can target or hit the afflicted while it lasts, and it is unseen. */
 export type StatusEffectMechanicSubmerge = {
   type: "Submerge";
+};
+
+/** Each application takes one whole direct hit from a hostile body, then ends (Hard Shell, octoio/fey-rs#664). */
+export type StatusEffectMechanicHitShield = {
+  type: "HitShield";
 };
 
 export enum StatusStackScalingStrategy {
