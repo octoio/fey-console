@@ -141,6 +141,7 @@ export interface Stage {
   gates?: Gate[]; // obstacles that can open during the stage (optional)
   generator?: GeneratorSpec; // map generator spec (generator.atd); every anchor then needs a binding
   walls_block_sight?: boolean; // the walls block what the party sees (the maze); absent = distance only
+  ambience?: EntityReference; // Sound: the bed the client loops on the stage; absent = the bed of its theme
 }
 
 export type StageEntityDefinition = {
