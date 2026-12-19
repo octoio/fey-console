@@ -46,7 +46,7 @@ export const MoveNode = createNodeComponent({
             />
           </NodeInteractive>
         </NodeField>
-        <NodeField label="Duration (seconds, dash only)">
+        <NodeField label="Duration (seconds, dash and retreat only)">
           <NodeInteractive>
             <InputNumber
               size="small"

@@ -122,6 +122,8 @@ export type HitEffect = {
   kind?: DamageKind;
   /** Damage only: the hit multiplies on a target below a health fraction. */
   execute?: ExecuteBonus;
+  /** Damage only, in [1, 5]: the factor of the damage when the dealer stands behind the target. */
+  from_behind?: number;
   /** Damage only: units a surviving target is pushed away from the caster (positive). */
   knockback?: number;
   /** Damage only, not with a knockback: units a surviving target is dragged towards water (positive). */

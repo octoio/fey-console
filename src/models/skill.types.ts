@@ -118,12 +118,13 @@ export enum SkillMoveMode {
   Blink = "Blink",
   ShadowStep = "ShadowStep",
   Swap = "Swap",
+  Retreat = "Retreat",
 }
 
 /**
  * Moves the caster. Dash: `distance` units over `duration` s, through bodies (needs both > 0).
  * Blink and ShadowStep: instant, `distance` is the range (duration 0). Swap: trades places with
- * the target (both 0).
+ * the target (both 0). Retreat: like a Dash, straight away from the selected target, facing it.
  */
 export type SkillActionMoveNode = SkillActionNode & {
   type: SkillActionNodeType.Move;
