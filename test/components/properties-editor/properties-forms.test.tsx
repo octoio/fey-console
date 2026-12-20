@@ -2,9 +2,11 @@ import { afterEach, describe, it, expect, vi } from "vitest";
 import { CharacterForm } from "@components/properties-editor/character-form";
 import { CurseForm } from "@components/properties-editor/curse-form";
 import { DifficultyForm } from "@components/properties-editor/difficulty-form";
+import { parsePropertiesFile } from "@components/properties-editor/properties-file";
 import { QuestForm } from "@components/properties-editor/quest-form";
 import { StatForm } from "@components/properties-editor/stat-form";
 import { StatusForm } from "@components/properties-editor/status-form";
+import { serializeDefinition } from "@components/stage-editor/stage-file-utils";
 import { Character, CharacterType } from "@models/character.types";
 import { EntityType, getDefaultEntityReferences } from "@models/common.types";
 import { Curse } from "@models/curse.types";
@@ -634,5 +636,45 @@ describe("sound fields (fey-rs #121)", { timeout: 30000 }, () => {
     expect(screen.getByLabelText("apply sound key")).toHaveValue("Picked");
     fireEvent.click(screen.getByRole("button", { name: "clear apply sound" }));
     expect("apply_sound" in saved(onChange)).toBe(false);
+  });
+});
+
+// fixed_strength (fey-rs#550): a status whose strength and duration the applying skill does not scale
+describe("StatusForm fixed strength (fey-rs #550)", { timeout: 30000 }, () => {
+  const definition = (fixed?: boolean) => ({
+    id: "Octoio:Status:Bleed:1",
+    owner: "Octoio",
+    type: EntityType.Status,
+    key: "Bleed",
+    version: 1,
+    entity: {
+      metadata: { title: "Bleed", description: "" },
+      mechanic: { type: StatusEffectMechanicType.HitOverTime, hit: "Damage", tick_rate: 1 },
+      stack: { size: 255, scaling_strategy: StatusStackScalingStrategy.Additive },
+      ...(fixed === undefined ? {} : { fixed_strength: fixed }),
+    },
+  });
+
+  it("marks it on check and unchecking removes the key", () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<StatusForm entity={definition().entity as Status} onChange={onChange} />);
+    const box = screen.getByRole("checkbox", { name: "fixed strength" });
+    expect(box).not.toBeChecked();
+    fireEvent.click(box);
+    expect(saved(onChange).fixed_strength).toBe(true);
+    rerender(<StatusForm entity={definition(true).entity as Status} onChange={onChange} />);
+    expect(screen.getByRole("checkbox", { name: "fixed strength" })).toBeChecked();
+    fireEvent.click(screen.getByRole("checkbox", { name: "fixed strength" }));
+    expect("fixed_strength" in saved(onChange)).toBe(false);
+  });
+
+  it.each([true, false, undefined])("load, edit and save keeps fixed_strength %s as read", (fixed) => {
+    const text = serializeDefinition(definition(fixed));
+    const loaded = parsePropertiesFile(text);
+    const onChange = vi.fn();
+    render(<StatusForm entity={loaded.entity as Status} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText("duration (s)"), { target: { value: "6" } });
+    fireEvent.change(screen.getByLabelText("duration (s)"), { target: { value: "" } });
+    expect(serializeDefinition({ ...loaded, entity: saved(onChange) })).toBe(text);
   });
 });

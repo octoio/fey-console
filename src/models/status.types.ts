@@ -157,6 +157,8 @@ export type Status = {
   /** true: the status stays on a character that dies and is revived. Only a StatChange status. */
   keeps_through_death?: boolean;
   cannot_be_cleansed?: boolean;
+  /** true: the status's strength and duration are its own; the applying skill's power and level do not scale them. Absent = false. */
+  fixed_strength?: boolean;
   /** Seconds every application lasts, whatever applies it (fey-rs #559); an application of it then carries no Chrono duration. */
   duration?: number;
 };

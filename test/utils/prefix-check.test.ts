@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
-import { ALL_DAMAGE_KINDS } from "@models/effect.types";
+import { ALL_DAMAGE_KINDS, PREFIX_DAMAGE_KINDS } from "@models/effect.types";
 import { collectArmourFacts, emptyArmourFacts } from "@utils/armour-check";
 import { prefixProblems } from "@utils/prefix-check";
 
-const families = ALL_DAMAGE_KINDS.map((kind) => ({
+const families = PREFIX_DAMAGE_KINDS.map((kind) => ({
   kind,
   step_triggers: [{ on: "Hit", kind, chance: 0.25 }],
   weapon_text: "Basic attacks add a hit.",
@@ -122,4 +122,30 @@ it("requires both texts of each family, not blank", () => {
       }),
     ).toHaveLength(1);
   }
+});
+
+// Lightning (fey-rs#776) is a damage kind but rolls on no equipment: it has no prefix family
+it("demands a family for each of the eight prefix kinds and none for Lightning", () => {
+  expect(ALL_DAMAGE_KINDS).toContain("Lightning");
+  expect(PREFIX_DAMAGE_KINDS).toHaveLength(8);
+  expect(PREFIX_DAMAGE_KINDS).not.toContain("Lightning");
+  expect(scan({ families, chance })).toEqual([]);
+  for (const kind of PREFIX_DAMAGE_KINDS) {
+    expect(
+      scan({ families: families.filter((f) => f.kind !== kind), chance }),
+    ).toEqual([`Balance Global: expected one prefix family for ${kind}`]);
+  }
+  expect(
+    scan({ families: [...families, { ...families[0], kind: "Lightning" }], chance }),
+  ).toEqual(["Balance Global: unknown prefix family Lightning"]);
+});
+
+it("accepts a Lightning kind filter on a trigger", () => {
+  const facts = emptyArmourFacts();
+  collectArmourFacts(facts, {
+    type: "Skill",
+    key: "Example",
+    entity: { triggers: [{ key: "Hit", on: "Hit", kind: "Lightning" }] },
+  });
+  expect(prefixProblems(facts)).toEqual([]);
 });

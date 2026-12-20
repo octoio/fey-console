@@ -17,8 +17,15 @@ import { learnableFreeSkillProblem, triggerFreeSkillProblems } from "@utils/free
 const { Option } = Select;
 
 export const SkillPropertiesSection: React.FC = () => {
-  const { skillData, updateBasicInfo, updateCost, updateEffort, updateKind, manaFacts } =
-    useSkillStore();
+  const {
+    skillData,
+    updateBasicInfo,
+    updateCost,
+    updateEffort,
+    updateBreaksOnHit,
+    updateKind,
+    manaFacts,
+  } = useSkillStore();
 
   if (!skillData) return null;
   const { entity } = skillData;
@@ -160,6 +167,14 @@ export const SkillPropertiesSection: React.FC = () => {
           checked={entity.effort === true}
           onChange={updateEffort}
           aria-label="Effort"
+        />
+      </Form.Item>
+
+      <Form.Item label="Breaks on hit" tooltip="A hit that costs the caster Health during the cast cancels it">
+        <Switch
+          checked={entity.breaks_on_hit === true}
+          onChange={updateBreaksOnHit}
+          aria-label="Breaks on hit"
         />
       </Form.Item>
     </StyledCard>
