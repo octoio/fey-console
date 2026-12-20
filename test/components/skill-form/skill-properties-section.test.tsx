@@ -15,6 +15,7 @@ describe("SkillPropertiesSection", () => {
   const mockUpdateBasicInfo = vi.fn();
   const mockUpdateCost = vi.fn();
   const mockUpdateEffort = vi.fn();
+  const mockUpdateBreaksOnHit = vi.fn();
   const mockUpdateKind = vi.fn();
 
   const mockSkillData = {
@@ -37,6 +38,7 @@ describe("SkillPropertiesSection", () => {
       updateBasicInfo: mockUpdateBasicInfo,
       updateCost: mockUpdateCost,
       updateEffort: mockUpdateEffort,
+      updateBreaksOnHit: mockUpdateBreaksOnHit,
       updateKind: mockUpdateKind,
       manaFacts: emptyManaFacts(),
     });
@@ -58,6 +60,7 @@ describe("SkillPropertiesSection", () => {
         updateBasicInfo: mockUpdateBasicInfo,
         updateCost: mockUpdateCost,
         updateEffort: mockUpdateEffort,
+        updateBreaksOnHit: mockUpdateBreaksOnHit,
         updateKind: mockUpdateKind,
         manaFacts: emptyManaFacts(),
       });
@@ -67,15 +70,41 @@ describe("SkillPropertiesSection", () => {
     });
   });
 
+  describe("Breaks On Hit Field (fey-rs#550)", () => {
+    it("is off for a skill without it and marks it on click", () => {
+      render(<SkillPropertiesSection />);
+
+      const breaks = screen.getByRole("switch", { name: "Breaks on hit" });
+      expect(breaks).not.toBeChecked();
+      fireEvent.click(breaks);
+      expect(mockUpdateBreaksOnHit).toHaveBeenCalledWith(true, expect.anything());
+    });
+
+    it("is on for a skill marked breaks_on_hit", () => {
+      mockUseSkillStore.mockReturnValue({
+        skillData: { entity: { ...mockSkillData.entity, breaks_on_hit: true } },
+        updateBasicInfo: mockUpdateBasicInfo,
+        updateCost: mockUpdateCost,
+        updateEffort: mockUpdateEffort,
+        updateBreaksOnHit: mockUpdateBreaksOnHit,
+        updateKind: mockUpdateKind,
+        manaFacts: emptyManaFacts(),
+      });
+      render(<SkillPropertiesSection />);
+
+      expect(screen.getByRole("switch", { name: "Breaks on hit" })).toBeChecked();
+    });
+  });
+
   describe("Damage Kind Field (#549)", () => {
-    it("shows the skill's kind and offers the eight kinds", () => {
+    it("shows the skill's kind and offers every kind", () => {
       render(<SkillPropertiesSection />);
 
       expect(screen.getByText("Damage Kind")).toBeInTheDocument();
       const select = screen.getByRole("combobox", { name: "Damage Kind" });
       expect(select.closest(".ant-select")).toHaveTextContent("Fire");
       fireEvent.mouseDown(select);
-      for (const kind of ["Physical", "Frost", "Arcane", "Poison", "Holy", "Nature", "Void"]) {
+      for (const kind of ["Physical", "Frost", "Arcane", "Poison", "Holy", "Nature", "Void", "Lightning"]) {
         expect(screen.getAllByText(kind).length).toBeGreaterThan(0);
       }
     });

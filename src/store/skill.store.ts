@@ -57,6 +57,7 @@ interface SkillEditorState {
   updateCastDistance: (max: number) => void;
   updateChannel: (channel: SkillChannel | undefined) => void;
   updateEffort: (effort: boolean) => void;
+  updateBreaksOnHit: (breaksOnHit: boolean) => void;
   updateKind: (kind: DamageKind) => void;
 
   // Node management
@@ -404,6 +405,14 @@ export const useSkillStore = create<SkillEditorState>()(
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
           const { effort: _old, ...rest } = entity;
           return effort ? { ...rest, effort } : rest;
+        });
+      },
+
+      updateBreaksOnHit: (breaksOnHit) => {
+        get().updateSkillEntity((entity) => {
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
+          const { breaks_on_hit: _old, ...rest } = entity;
+          return breaksOnHit ? { ...rest, breaks_on_hit: true } : rest;
         });
       },
 

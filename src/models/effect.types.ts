@@ -87,8 +87,21 @@ export type DamageKind =
   | "Poison"
   | "Holy"
   | "Nature"
-  | "Void";
+  | "Void"
+  | "Lightning";
 export const ALL_DAMAGE_KINDS: DamageKind[] = [
+  "Physical",
+  "Fire",
+  "Frost",
+  "Arcane",
+  "Poison",
+  "Holy",
+  "Nature",
+  "Void",
+  "Lightning",
+];
+/** The kinds that roll as an equipment prefix: the Balance has one prefix family for each (Lightning has none). */
+export const PREFIX_DAMAGE_KINDS: DamageKind[] = [
   "Physical",
   "Fire",
   "Frost",

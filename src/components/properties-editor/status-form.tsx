@@ -3,7 +3,7 @@ import React from "react";
 import { EntityReferenceSelect } from "@components/common/entity-reference-select";
 import { EntityType } from "@models/common.types";
 import { Status } from "@models/status.types";
-import { NumberField, withField } from "./fields";
+import { FlagField, NumberField, withField } from "./fields";
 
 const { Text } = Typography;
 
@@ -13,8 +13,9 @@ interface StatusFormProps {
 }
 
 // The duration a status owns (#559): every application lasts it, whatever applies it; empty = each application
-// carries its own. The apply sound (fey-rs#121) plays when the status takes hold; empty = silent. The mechanic,
-// stack and effects are saved as read.
+// carries its own. The apply sound (fey-rs#121) plays when the status takes hold; empty = silent. Fixed strength
+// (fey-rs#550): the applying skill's power and level do not scale the status. The mechanic, stack and effects are
+// saved as read.
 export const StatusForm: React.FC<StatusFormProps> = ({ entity, onChange }) => (
   <Space wrap>
     <NumberField
@@ -23,6 +24,11 @@ export const StatusForm: React.FC<StatusFormProps> = ({ entity, onChange }) => (
       min={0.1}
       step={0.5}
       onChange={(duration) => onChange(withField(entity, { duration }))}
+    />
+    <FlagField
+      label="fixed strength"
+      value={entity.fixed_strength}
+      onChange={(fixed_strength) => onChange(withField(entity, { fixed_strength }))}
     />
     <Space direction="vertical">
       <Text strong>apply sound</Text>

@@ -1,5 +1,5 @@
 import type { PrefixSynergy } from "@models/balance.types";
-import { ALL_DAMAGE_KINDS } from "@models/effect.types";
+import { ALL_DAMAGE_KINDS, PREFIX_DAMAGE_KINDS } from "@models/effect.types";
 import { TriggerOn } from "@models/trigger.types";
 import type { ArmourFacts } from "@utils/armour-check";
 
@@ -50,7 +50,7 @@ export function prefixProblems({
   if (!prefix) return [...problems, `${where}: it has no prefix rules`];
   problems.push(...synergyProblems(where, prefix.synergy));
   const families = prefix.families ?? [];
-  for (const kind of ALL_DAMAGE_KINDS) {
+  for (const kind of PREFIX_DAMAGE_KINDS) {
     if (families.filter((f) => f.kind === kind).length !== 1)
       problems.push(`${where}: expected one prefix family for ${kind}`);
   }
@@ -67,7 +67,7 @@ export function prefixProblems({
   ] as const)
     checkChance(rarity, prefix.chance?.[rarity]);
   for (const family of families) {
-    if (!ALL_DAMAGE_KINDS.includes(family.kind))
+    if (!PREFIX_DAMAGE_KINDS.includes(family.kind))
       problems.push(`${where}: unknown prefix family ${family.kind}`);
     for (const text of ["weapon_text", "armour_text"] as const) {
       if (typeof family[text] !== "string" || family[text].trim() === "")

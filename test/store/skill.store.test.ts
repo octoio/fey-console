@@ -153,6 +153,39 @@ describe("useSkillStore", () => {
       expect(result.current.skillData?.entity).not.toHaveProperty("effort");
     });
 
+    it("should mark a skill breaks_on_hit and remove the key when unmarked (fey-rs#550)", () => {
+      const { result } = renderHook(() => useSkillStore());
+
+      act(() => {
+        result.current.updateBreaksOnHit(true);
+      });
+      expect(result.current.skillData?.entity.breaks_on_hit).toBe(true);
+
+      act(() => {
+        result.current.updateBreaksOnHit(false);
+      });
+      expect(result.current.skillData?.entity).not.toHaveProperty("breaks_on_hit");
+    });
+
+    it("keeps breaks_on_hit through load and save, and adds no key when absent (fey-rs#550)", () => {
+      const { result } = renderHook(() => useSkillStore());
+      const base = result.current.skillData!;
+      const roundTrip = (entity: SkillEntityDefinition["entity"]) => {
+        let saved = "";
+        act(() => {
+          result.current.importFromJson(JSON.stringify({ ...base, entity }));
+        });
+        act(() => {
+          saved = result.current.exportToJson();
+        });
+        return (JSON.parse(saved) as SkillEntityDefinition).entity;
+      };
+
+      expect(roundTrip({ ...base.entity, breaks_on_hit: true }).breaks_on_hit).toBe(true);
+      expect(roundTrip({ ...base.entity, breaks_on_hit: false }).breaks_on_hit).toBe(false);
+      expect(roundTrip(base.entity)).not.toHaveProperty("breaks_on_hit");
+    });
+
     it("should give a new skill the Physical kind and change it (#549)", () => {
       const { result } = renderHook(() => useSkillStore());
 
