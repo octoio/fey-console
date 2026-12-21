@@ -623,3 +623,23 @@ it("keeps unknown timing and malformed release values until explicit repair", ()
   expect(entity().vfx).toEqual({ show_all_links: false, triggered_release: { future: 3 } });
   unmount();
 });
+
+it("rejects duration overflow before export and allows a repaired release to round-trip", () => {
+  const store = useSkillStore.getState();
+  const original = JSON.parse(skill(null));
+  original.entity.vfx = { triggered_release: { mirror: false, duration_scale: "overflow" } };
+  store.importFromJson(JSON.stringify(original).replace("\"overflow\"", "1e400"));
+  expect(() => store.exportToJson()).toThrow(/duration_scale/);
+  const { unmount } = render(<SkillPropertiesSection />);
+  fireEvent.click(screen.getByText("Clear invalid duration_scale"));
+  unmount();
+  expect(JSON.parse(store.exportToJson()).entity.vfx.triggered_release).toEqual({ mirror: false });
+});
+
+it("keeps an explicit null duration scale on export", () => {
+  const store = useSkillStore.getState();
+  const original = JSON.parse(skill(null));
+  original.entity.vfx = { triggered_release: { duration_scale: null } };
+  store.importFromJson(JSON.stringify(original));
+  expect(JSON.parse(store.exportToJson()).entity.vfx).toEqual(original.entity.vfx);
+});
