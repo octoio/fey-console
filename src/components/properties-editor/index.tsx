@@ -5,7 +5,7 @@ import { Sound, audioProblem } from "@models/audio.types";
 import { Character, characterPresentationProblem, modelKeyProblem } from "@models/character.types";
 import { EntityReferences, EntityType } from "@models/common.types";
 import { Curse, ShellStatus, curseRankError } from "@models/curse.types";
-import { Quest, QuestDifficulty } from "@models/quest.types";
+import { drainProblem, Quest, QuestDifficulty } from "@models/quest.types";
 import { Stat } from "@models/stat.types";
 import { Status, StatusEntityDefinition } from "@models/status.types";
 import { useSkillStore } from "@store/skill.store";
@@ -96,6 +96,10 @@ export const PropertiesEditor: React.FC<PropertiesEditorProps> = ({
     const id = request.current;
     setSaving(true);
     try {
+      if (definition.type === EntityType.Quest) {
+        const problem = drainProblem((definition.entity as Quest).root);
+        if (problem) throw new Error(problem);
+      }
       if (definition.type === EntityType.Character) {
         const { model_key, step_body } = definition.entity as Character;
         const problem = modelKeyProblem(model_key) ?? audioProblem("step_body", step_body)

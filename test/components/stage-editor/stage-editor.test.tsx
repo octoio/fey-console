@@ -13,7 +13,7 @@ import {
   AnchorSlot, GeneratorKind, RoomRole, createDefaultGeneratorSpec,
   createDefaultMazeRules, createDefaultRequirement, createDefaultWaterRules,
 } from "@models/generator.types";
-import { createDefaultStage, StageLook } from "@models/stage.types";
+import { createDefaultGate, createDefaultStage, StageLook } from "@models/stage.types";
 import { act, render, screen, waitFor, fireEvent } from "@testing-library/react";
 import * as scanner from "@utils/entity-scanner";
 import { fileUtils } from "@utils/file-utils";
@@ -237,6 +237,38 @@ describe("StageEditor", () => {
     },
   };
 
+  const sound = {
+    sound: { owner: "Octoio", type: EntityType.Sound, key: "Rumble", version: 1, id: "Octoio:Sound:Rumble:1" },
+    gain: 0, pitched: false, offset_ticks: [0, 2],
+  };
+  const warning = { sounds: [sound], eye_rows: 1, eye_columns: 16, notice: "", notice_gap_ticks: 0 };
+
+  it("retains the gate cue and drain warning when editing a scene", async () => {
+    const { entity } = await openLaunchStage({
+      gates: [{ ...createDefaultGate(), id: "yard", opening_cue: "FenceBreak" }],
+      look: { ...look, drain_warning: warning },
+    });
+    fireEvent.change(screen.getByLabelText("Scene name"), { target: { value: "Edited" } });
+    expect(await savedEntity()).toStrictEqual({ ...entity, scene_name: "Edited" });
+  });
+
+  it("blocks a zone cue on a gate", async () => {
+    await openLaunchStage({ gates: [{ ...createDefaultGate(), opening_cue: "SilkPuff" }] });
+    expect(screen.getByText(/opening_cue/)).toBeInTheDocument();
+    expect(screen.getByText("Save Stage & Anchors").closest("button")).toBeDisabled();
+  });
+
+  it.each([
+    { eye_rows: 0 }, { eye_columns: 17 }, { notice_gap_ticks: -1 }, { notice: null },
+    { sounds: null }, { sounds: [null] },
+    ...[ { gain: -1 }, { pitched: 1 }, { sound: villageStage.entity.anchors[0] },
+      ...[[], [-1], [0.5], [2, 2], [2, 1]].map((offset_ticks) => ({ offset_ticks })),
+    ].map((patch) => ({ sounds: [{ ...sound, ...patch }] })),
+  ])("rejects malformed drain warnings (%#)", (patch) => {
+    const invalid = { ...look, drain_warning: { ...warning, ...patch } } as StageLook;
+    expect(stageLookProblems(invalid).join()).toContain("drain_warning");
+  });
+
   it("blocks stage and anchor writes and identifies invalid look fields", async () => {
     const invalid = {
       ...look, grass: [], light: { ...look.light, fog: [2, 2] },
@@ -260,7 +292,7 @@ describe("StageEditor", () => {
     {
       ...look, light: { ...look.light, tone_reference: null, vault: null },
       grass: null, water: null, dress: null, pack_parent: null, dry_step: null,
-      music_scene: null, water_step: null, wade_depth: null, brazier: null,
+      drain_warning: null, music_scene: null, water_step: null, wade_depth: null, brazier: null,
     },
   ])("preserves explicit null in optional look data (%#)", async (value) => {
     const entity = { ...createDefaultStage(), look: value };

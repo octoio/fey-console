@@ -1,4 +1,5 @@
 import { audioProblem } from "@models/audio.types";
+import { EntityType, validReference } from "@models/common.types";
 import { ALL_STAGE_THEMES, backdrops, lightAnchors, paints, StageLook, steps } from "@models/stage.types";
 
 const tuple = (value: unknown, length: number) =>
@@ -119,6 +120,32 @@ function checkGround(problems: string[], look: StageLook) {
   }
 }
 
+function checkDrainWarning(problems: string[], warning: StageLook["drain_warning"]) {
+  if (warning == null) return;
+  const path = "look.drain_warning";
+  for (const key of ["eye_rows", "eye_columns"] as const) {
+    if (!Number.isInteger(warning[key]) || warning[key] < 1 || warning[key] > 16)
+      problems.push(`Set ${path}.${key} to an integer from 1 to 16.`);
+  }
+  if (typeof warning.notice !== "string") problems.push(`Provide text for ${path}.notice.`);
+  if (!Number.isInteger(warning.notice_gap_ticks) || warning.notice_gap_ticks < 0)
+    problems.push(`Provide a nonnegative integer for ${path}.notice_gap_ticks.`);
+  if (!Array.isArray(warning.sounds)) {
+    problems.push(`Provide a list in ${path}.sounds.`);
+    return;
+  }
+  warning.sounds.forEach((sound, i) => {
+    const at = `${path}.sounds[${i}]`;
+    if (!validReference(sound?.sound, EntityType.Sound)) problems.push(`Invalid Sound reference in ${at}.sound.`);
+    if (!Number.isFinite(sound?.gain) || sound.gain < 0) problems.push(`Set ${at}.gain to zero or greater.`);
+    if (typeof sound?.pitched !== "boolean") problems.push(`Provide a boolean for ${at}.pitched.`);
+    const ticks = sound?.offset_ticks;
+    if (!Array.isArray(ticks) || !ticks.length ||
+        !ticks.every((tick, j) => Number.isInteger(tick) && tick >= 0 && (!j || tick > ticks[j - 1])))
+      problems.push(`Provide strictly increasing nonnegative integers in ${at}.offset_ticks.`);
+  });
+}
+
 // ATD treats null as absent for optional fields. Never normalize the loaded JSON.
 export const stageLookProblems = (look?: StageLook | null): string[] => {
   if (look == null) return [];
@@ -126,6 +153,7 @@ export const stageLookProblems = (look?: StageLook | null): string[] => {
   const problems: string[] = [];
   const music = audioProblem("music_scene", look.music_scene);
   if (music) problems.push("look." + music);
+  checkDrainWarning(problems, look.drain_warning);
   checkLight(problems, look.light);
   checkGround(problems, look);
   checkAnchors(problems, look);
