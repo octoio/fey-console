@@ -93,3 +93,17 @@ export const getDefaultEntityReferences = (): EntityReferences =>
   Object.fromEntries(
     Object.values(EntityType).map((type) => [type, []]),
   ) as unknown as EntityReferences;
+
+const namePattern = /^[a-zA-Z0-9_]{3,64}$/;
+export function validReference(ref: EntityReference | null | undefined, type: EntityType): ref is EntityReference {
+  return (
+    ref?.type === type &&
+    typeof ref.owner === "string" &&
+    namePattern.test(ref.owner) &&
+    typeof ref.key === "string" &&
+    namePattern.test(ref.key) &&
+    Number.isInteger(ref.version) &&
+    ref.version >= 1 &&
+    ref.id === `${ref.owner}:${type}:${ref.key}:${ref.version}`
+  );
+}

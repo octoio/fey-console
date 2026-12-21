@@ -26,6 +26,11 @@ export const StatusForm: React.FC<StatusFormProps> = ({ entity, onChange }) => (
       onChange={(duration) => onChange(withField(entity, { duration }))}
     />
     <FlagField
+      label="enrage badge"
+      value={entity.enrage_badge ?? undefined}
+      onChange={(enrage_badge) => onChange(withField(entity, { enrage_badge }))}
+    />
+    <FlagField
       label="fixed strength"
       value={entity.fixed_strength}
       onChange={(fixed_strength) => onChange(withField(entity, { fixed_strength }))}

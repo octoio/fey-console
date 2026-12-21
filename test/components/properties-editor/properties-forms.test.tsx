@@ -684,3 +684,17 @@ describe("StatusForm fixed strength (fey-rs #550)", { timeout: 30000 }, () => {
     expect(serializeDefinition({ ...loaded, entity: saved(onChange) })).toBe(text);
   });
 });
+
+describe("StatusForm enrage badge", () => {
+  it.each([undefined, null, false, true])("preserves %s on other edits and toggles independently", (badge) => {
+    const text = JSON.stringify({ type: "Status", entity: { enrage_badge: badge, future: 42 } });
+    const loaded = parsePropertiesFile(text);
+    const onChange = vi.fn();
+    render(<StatusForm entity={loaded.entity as Status} onChange={onChange} />);
+    fireEvent.click(screen.getByRole("checkbox", { name: "fixed strength" }));
+    expect(JSON.parse(serializeDefinition({ ...loaded, entity: saved(onChange) })).entity)
+      .toEqual({ ...JSON.parse(text).entity, fixed_strength: true });
+    fireEvent.click(screen.getByRole("checkbox", { name: "enrage badge" }));
+    expect(saved(onChange)).toStrictEqual(badge ? { future: 42 } : { future: 42, enrage_badge: true });
+  });
+});

@@ -4,6 +4,7 @@ import {
   StyledCard,
   FullWidthInputNumber,
 } from "@components/common/styled-components";
+import { withField } from "@components/properties-editor/fields";
 import { ALL_DAMAGE_KINDS } from "@models/effect.types";
 import {
   ALL_SKILL_CATEGORIES,
@@ -13,6 +14,7 @@ import {
 } from "@models/skill.types";
 import { useSkillStore } from "@store/skill.store";
 import { learnableFreeSkillProblem, triggerFreeSkillProblems } from "@utils/free-skill-check";
+import { releaseError, releaseTarget } from "@utils/release-status";
 
 const { Option } = Select;
 
@@ -20,6 +22,8 @@ export const SkillPropertiesSection: React.FC = () => {
   const {
     skillData,
     updateBasicInfo,
+    updateSkillEntity,
+    dominateStatuses = [],
     updateCost,
     updateEffort,
     updateBreaksOnHit,
@@ -29,6 +33,8 @@ export const SkillPropertiesSection: React.FC = () => {
 
   if (!skillData) return null;
   const { entity } = skillData;
+  const release = entity.releases_status;
+  const target = release != null && releaseTarget(release, dominateStatuses);
   const freeProblems = [
     learnableFreeSkillProblem(skillData.id, skillData.key, entity, manaFacts),
     ...triggerFreeSkillProblems(skillData.id, skillData.key, entity, manaFacts),
@@ -136,6 +142,26 @@ export const SkillPropertiesSection: React.FC = () => {
             </Option>
           ))}
         </Select>
+      </Form.Item>
+
+      <Form.Item
+        label="Release status"
+        extra="While this Dominate status is active, the idle skill shortcut releases all control groups on the driven body."
+        validateStatus={release != null && !target ? "error" : undefined}
+        help={release != null && !target ? releaseError : undefined}
+      >
+        <Select
+          aria-label="Release status"
+          allowClear
+          showSearch
+          placeholder="No release shortcut"
+          value={release == null ? undefined : target ? target.reference.id : "Invalid reference"}
+          options={dominateStatuses.map(({ reference }) => ({ value: reference.id, label: reference.id }))}
+          onChange={(id) => {
+            const releases_status = dominateStatuses.find(({ reference }) => reference.id === id)?.reference;
+            updateSkillEntity((skill) => withField(skill, { releases_status }));
+          }}
+        />
       </Form.Item>
 
       <Form.Item label="Mana Cost">

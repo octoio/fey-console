@@ -138,6 +138,7 @@ export type StatusStack = {
 };
 
 export type Status = {
+  enrage_badge?: boolean | null;
   metadata: {
     title: string;
     description: string;

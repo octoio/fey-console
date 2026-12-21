@@ -9,6 +9,7 @@ import { ArmourFacts, collectArmourFacts, emptyArmourFacts } from "@utils/armour
 import { BalanceRules } from "@utils/balance-rules";
 import { blockShareProblems } from "@utils/block-check";
 import { ManaFacts, collectManaFacts, emptyManaFacts } from "@utils/free-skill-check";
+import { DominateStatus, dominateStatus, releaseError, releaseTarget } from "@utils/release-status";
 import { StatusDurations, collectStatusDurations } from "@utils/status-duration";
 
 // Add a new interface for file info
@@ -48,7 +49,7 @@ const mapEntityReferencesFromFileEntityReferences = (
 export async function scanFolderForEntities(
   folderPath: string,
   dirHandle: FileSystemDirectoryHandle | null,
-): Promise<Omit<ScanFacts, "rules"> & { balanceProblems: string[]; entities: EntityReferences; files: FileInfo[] }> {
+): Promise<Omit<ScanFacts, "rules" | "releases"> & { releaseProblems: string[]; balanceProblems: string[]; entities: EntityReferences; files: FileInfo[] }> {
   // Group entities by type
   const entityReferences: FileEntityReferences =
     getDefaultEntityReferences() as FileEntityReferences;
@@ -57,6 +58,8 @@ export async function scanFolderForEntities(
     rules: new BalanceRules(),
     manaFacts: emptyManaFacts(),
     shellStatuses: [],
+    dominateStatuses: [],
+    releases: [],
     statusDurations: {},
     armourFacts: emptyArmourFacts(),
     blockProblems: [],
@@ -71,8 +74,11 @@ export async function scanFolderForEntities(
       console.log(`Found ${allFiles.length} files`);
     } else throw new Error("Directory handle is required for scanning");
 
-    const { rules, ...result } = facts;
+    const { rules, releases, ...result } = facts;
     return {
+      releaseProblems: releases.flatMap(({ key, ref }) =>
+        releaseTarget(ref, result.dominateStatuses) ? [] : [`Skill ${key}: ${releaseError}`],
+      ),
       balanceProblems: rules.problems(entityReferences),
       entities: mapEntityReferencesFromFileEntityReferences(entityReferences),
       files: allFiles,
@@ -92,6 +98,8 @@ interface ScanFacts {
   manaFacts: ManaFacts;
   statusDurations: StatusDurations;
   shellStatuses: ShellStatus[];
+  dominateStatuses: DominateStatus[];
+  releases: { key: string; ref: EntityReference }[];
   armourFacts: ArmourFacts;
   blockProblems: string[];
 }
@@ -157,7 +165,7 @@ async function processJsonFile(
   filePath: string,
   entityReferences: FileEntityReferences,
   fileList: FileInfo[],
-  { rules, manaFacts, statusDurations, shellStatuses, armourFacts, blockProblems }: ScanFacts,
+  { rules, manaFacts, statusDurations, shellStatuses, dominateStatuses, releases, armourFacts, blockProblems }: ScanFacts,
 ): Promise<void> {
   try {
     // Get file handle
@@ -203,9 +211,13 @@ async function processJsonFile(
       entityReferences[entityType].push(entityRef);
       rules.collect(json);
       if (entityType === EntityType.Status) {
+        const target = dominateStatus(json, filePath);
+        if (target) dominateStatuses.push(target);
         const shield = shellStatus(mapEntityReferenceFromFileEntityReference(entityRef), json.entity);
         if (shield) shellStatuses.push(shield);
       }
+      if (entityType === EntityType.Skill && json.entity?.releases_status != null)
+        releases.push({ key: json.key, ref: json.entity.releases_status });
       collectManaFacts(manaFacts, json);
       collectStatusDurations(statusDurations, json);
       collectArmourFacts(armourFacts, json);

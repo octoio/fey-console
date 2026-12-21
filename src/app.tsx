@@ -93,6 +93,7 @@ const AppContent: React.FC = () => {
     const id = ++scanId.current;
     setSelectedFolder(folderPath);
     setFolder(emptyFolder);
+    useSkillStore.setState({ dominateStatuses: [] });
     setLoading(!!dirHandle);
     if (!dirHandle) return;
     try {
@@ -100,6 +101,9 @@ const AppContent: React.FC = () => {
       if (id !== scanId.current) return;
       useSkillStore.getState().setManaFacts(result.manaFacts);
       useSkillStore.getState().setStatusDurations(result.statusDurations);
+      useSkillStore.setState({ dominateStatuses: result.dominateStatuses });
+      if (result.releaseProblems.length)
+        notification.warning({ message: "Invalid release shortcuts", description: result.releaseProblems.join("\n") });
       const facts = result.armourFacts;
       const balanceProblems = [
         ...result.balanceProblems,
