@@ -1,8 +1,9 @@
 import { App } from "antd";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, expectTypeOf, it, vi } from "vitest";
 import { PropertiesEditor } from "@components/properties-editor";
 import { SkillPropertiesSection } from "@components/skill-form/skill-properties-section";
 import { useFileOperations } from "@hooks/use-file-operations";
+import type { Character } from "@models/character.types";
 import { EntityType } from "@models/common.types";
 import { useSkillStore } from "@store/skill.store";
 import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
@@ -354,6 +355,23 @@ it.each([undefined, null, {}, "lp-rat"])("keeps model_key %j independent of fami
   await checkSave("lp-wolf.2_a");
   fireEvent.change(input, { target: { value: "" } });
   await checkSave();
+});
+
+const legacySounds = {
+  foot_step_sound: { ...ref, type: EntityType.Sound, key: "Step", id: "Octoio:Sound:Step:2" },
+  hit_sound: { ...ref, type: EntityType.Sound, key: "Hit", id: "Octoio:Sound:Hit:2" },
+};
+
+it.each([{}, legacySounds])("edits step_body without changing legacy sound keys %j", async (sounds) => {
+  expectTypeOf<Extract<keyof Character, keyof typeof legacySounds>>().toBeNever();
+  const entity = { structure: true, future: 42, ...sounds };
+  const write = await openProperties("rat.character.json", {
+    ...ref, type: EntityType.Character, key: "Rat", id: "Octoio:Character:Rat:2", entity,
+  }, "model family");
+  await pickChoice("Step body", "Light");
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
+  expect(JSON.parse(write.mock.calls[0][2]).entity).toStrictEqual({ ...entity, step_body: "Light" });
 });
 
 it.each([

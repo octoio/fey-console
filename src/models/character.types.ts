@@ -125,8 +125,6 @@ export type Character = {
   skills: EntityReference[];
   stat_sheet: StatSheet;
   drop_table: EntityReference;
-  foot_step_sound: EntityReference;
-  hit_sound: EntityReference;
   /** Played where the character dies (absent: the generic death sound). */
   death_sound?: EntityReference;
   /** The grunt the character lets out when it starts a skill marked `effort` (absent: no grunt). */
