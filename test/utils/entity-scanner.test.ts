@@ -353,3 +353,138 @@ describe("entity-scanner", () => {
     });
   });
 });
+
+describe("Balance rule references", () => {
+  const ref = (type: string, key: string) => ({
+    type,
+    key,
+    owner: "Test",
+    version: 1,
+    id: `Test:${type}:${key}:1`,
+  });
+  const quest = ref("Quest", "Swap");
+  const stage = ref("Stage", "Destination");
+  const toll = ref("Status", "Price");
+  const boon = ref("Status", "Gift");
+  const oath = ref("Status", "Penalty");
+  const book = ref("SkillBook", "Volume");
+  const table = ref("DropTable", "Pool");
+  const health = {
+    keeps_through_death: true,
+    cannot_be_cleansed: true,
+    mechanic: { type: "StatChange", stat: "HealthModifier" },
+    stack: { size: 2, magnitudes: [-0.2, -0.2] },
+  };
+  const loot = {
+    personal_book: book,
+    reward_table: table,
+    gear_table: table,
+    reward_book_quality: "Rare",
+  };
+  const grant = { status: oath, durations: [{ type: "Room", value: 0 }] };
+  const scan = async (changes: Record<string, unknown> = {}) => {
+    const files: Record<string, string> = {};
+    const add = (r: ReturnType<typeof ref>, entity: unknown) => {
+      files[r.key + ".json"] = JSON.stringify({ ...r, entity: changes[r.key] ?? entity });
+    };
+    add(ref("Balance", "Rules"), {
+      delirium: { quest, shrine: { toll, boon } },
+      loot,
+      personal: { oath_broken: grant },
+    });
+    add(quest, { stage });
+    add(stage, { quest });
+    add(toll, health);
+    add(boon, {
+      ...health,
+      mechanic: { type: "StatChange", stat: "DamageModifier" },
+      stack: { size: 1 },
+    });
+    add(oath, { ...health, duration: 4 });
+    add(book, {});
+    add(table, {});
+    const directory = createMockFileSystemHandle(files) as unknown as FileSystemDirectoryHandle;
+    return (await scanFolderForEntities("rules", directory)).balanceProblems;
+  };
+
+  it("resolves later files, shared tables and role-specific status rules", async () => {
+    expect(await scan()).toEqual([]);
+  });
+
+  it("accepts the minimum oath duration and optional stack flags", async () => {
+    expect(
+      await scan({
+        Price: { ...health, duration: null, stack: { ...health.stack, accumulate: null } },
+        Gift: { ...health, stack: { size: 1, accumulate: true } },
+        Penalty: { ...health, duration: 0.1, stack: { ...health.stack, accumulate: false } },
+      }),
+    ).toEqual([]);
+  });
+
+  it("reports bad references, quality and durations together", async () => {
+    const problems = await scan({
+      Rules: {
+        delirium: { quest: ref("Quest", "Missing"), shrine: { toll: book } },
+        loot: {
+          personal_book: table,
+          reward_table: { ...table, version: 2 },
+          reward_book_quality: "Bad",
+        },
+        personal: {
+          oath_broken: {
+            status: {},
+            durations: [
+              { type: "Room", value: -1 },
+              { type: "Day", value: 0 },
+            ],
+          },
+        },
+      },
+    });
+    for (const field of [
+      "delirium.quest",
+      "shrine.toll",
+      "shrine.boon",
+      "personal_book",
+      "reward_table",
+      "gear_table",
+      "reward_book_quality",
+      "oath_broken.status",
+      "durations[0]",
+      "durations[1]",
+    ])
+      expect(
+        problems.some((p) => p.includes(field)),
+        field,
+      ).toBe(true);
+  });
+
+  it("requires the quest's own stage to bind it", async () => {
+    expect(await scan({ Destination: { quest: ref("Quest", "Other") } })).toEqual([
+      expect.stringContaining("Swap"),
+    ]);
+  });
+
+  it.each([
+    ["Price", { keeps_through_death: false }, "keeps_through_death"],
+    ["Gift", { cannot_be_cleansed: false }, "cannot_be_cleansed"],
+    ["Gift", { mechanic: { type: "Shield" } }, "StatChange"],
+    ["Gift", { mechanic: { type: "StatChange" } }, "stat"],
+    ["Gift", { mechanic: { type: "StatChange", stat: "Unknown" } }, "stat"],
+    ["Penalty", { duration: 0 }, "duration"],
+    ["Penalty", { duration: 0.099 }, "duration"],
+    ["Penalty", { duration: "1" }, "duration"],
+    ["Penalty", { stack: { ...health.stack, accumulate: 0 } }, "accumulate"],
+    ["Gift", { stack: { size: 1, accumulate: "false" } }, "accumulate"],
+    ["Penalty", { break_burst: 0.5 }, "break_burst"],
+    ["Gift", { duration: 2 }, "duration"],
+    ["Price", { stack: { size: 1, accumulate: true } }, "accumulate"],
+    ["Penalty", { mechanic: { type: "StatChange", stat: "ManaModifier" } }, "HealthModifier"],
+    ["Penalty", { stack: { size: 1 } }, "magnitudes"],
+    ["Price", { stack: { size: 2, magnitudes: [-0.1, -0.2] } }, "equal"],
+    ["Price", { stack: { size: 1, magnitudes: [0] } }, "between"],
+    ["Price", { stack: { size: 5, magnitudes: [-0.2] } }, "maximum Health"],
+  ] as const)("checks %s against its role (%s)", async (key, change, reason) => {
+    expect(await scan({ [key]: { ...health, ...change } })).toEqual([expect.stringContaining(reason)]);
+  });
+});

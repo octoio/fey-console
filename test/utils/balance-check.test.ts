@@ -10,6 +10,7 @@ import {
   BalanceThreat,
 } from "@models/balance.types";
 import { EntityType } from "@models/common.types";
+import { QualityType } from "@models/quality.types";
 import { SHIPPED_JSON_DIR, hasShippedData } from "@test-utils/shipped-data";
 import { balanceTuningProblems } from "@utils/balance-check";
 
@@ -31,6 +32,10 @@ const progression = (
   ...over,
 });
 
+const ref = (type: EntityType, key: string) => ({
+  type, key, owner: "Test", version: 1, id: `Test:${type}:${key}:1`,
+});
+
 const delirium = (over: Partial<BalanceDelirium> = {}): BalanceDelirium => ({
   quest: {
     owner: "Octoio",
@@ -43,6 +48,8 @@ const delirium = (over: Partial<BalanceDelirium> = {}): BalanceDelirium => ({
   max_chance: 0.75,
   strong_points: 3,
   shrine: {
+    toll: ref(EntityType.Status, "Price"),
+    boon: ref(EntityType.Status, "Gift"),
     gold_base: 30,
     gold_per_quest: 20,
     reward_chance: 0.4,
@@ -68,6 +75,10 @@ const loot = (over: Partial<BalanceLoot> = {}): BalanceLoot => ({
   skill_book_chance: 0.05,
   pick_options: 3,
   loot_range: 3,
+  personal_book: ref(EntityType.SkillBook, "Volume"),
+  reward_table: ref(EntityType.DropTable, "Reward"),
+  gear_table: ref(EntityType.DropTable, "Gear"),
+  reward_book_quality: QualityType.Rare,
   ...over,
 });
 
