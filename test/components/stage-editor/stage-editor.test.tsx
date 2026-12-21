@@ -9,7 +9,7 @@ import { AnchorType, createDefaultAnchor } from "@models/anchor.types";
 import { EntityType, getDefaultEntityReferences } from "@models/common.types";
 import { createDefaultStage } from "@models/stage.types";
 import { act, render, screen, waitFor, fireEvent } from "@testing-library/react";
-import { FileInfo } from "@utils/entity-scanner";
+import { FileInfo, scanFolderForEntities } from "@utils/entity-scanner";
 import { fileUtils } from "@utils/file-utils";
 
 const mockNotification = {
@@ -167,7 +167,110 @@ describe("StageEditor", () => {
     expect(mockWriteFile).not.toHaveBeenCalled();
   });
 
+  it.each(["loaded", "pending"])(
+    "drops a %s stage on folder change",
+    async (state) => {
+      let finish!: (content: string) => void;
+      const pending = new Promise<string>((resolve) => {
+        finish = resolve;
+      });
+      mockReadFile
+        .mockResolvedValueOnce(serializeDefinition(villageStage))
+        .mockReturnValueOnce(pending);
+      const { rerender } = renderEditor();
+      openVillage();
+      await waitFor(() => expect(mockReadFile).toHaveBeenCalledTimes(2));
+      const complete = () =>
+        act(async () => {
+          finish(serializeDefinition(villagePortal));
+          await pending;
+        });
+      if (state === "loaded") {
+        await complete();
+        expect(screen.getByText("Save Stage & Anchors")).toBeInTheDocument();
+      }
+      rerender(
+        <StageEditor
+          files={stageFiles}
+          directoryHandle={{} as FileSystemDirectoryHandle}
+          entityReferences={getDefaultEntityReferences()}
+        />,
+      );
+      if (state === "pending") await complete();
+      expect(screen.queryByText("Save Stage & Anchors")).toBeNull();
+      expect(mockWriteFile).not.toHaveBeenCalled();
+    },
+  );
+
+  it("finds an untyped malformed anchor in the scanned subfolder", async () => {
+    const nested = {
+      values: () => [{ kind: "file", name: stageFiles[1].name }],
+      getFileHandle: async () => ({
+        getFile: async () => ({ text: async () => "{" }),
+      }),
+    };
+    const root = {
+      values: () => [{ kind: "directory", name: "nested" }],
+      getDirectoryHandle: async () => nested,
+    } as unknown as FileSystemDirectoryHandle;
+    const { files } = await scanFolderForEntities("test", root);
+    expect(files[0].entityType).toBeUndefined();
+    mockReadFile.mockImplementation(async (_, path) => {
+      if (path === stageFiles[0].path) return serializeDefinition(villageStage);
+      if (path === files[0].path) return "{";
+      throw new DOMException("Missing", "NotFoundError");
+    });
+    renderEditor([stageFiles[0], ...files]);
+    openVillage();
+    await waitFor(() =>
+      expect(mockNotification.error).toHaveBeenCalledWith(
+        expect.objectContaining({
+          description: expect.stringContaining(files[0].path),
+        }),
+      ),
+    );
+    expect(screen.queryByText("Save Stage & Anchors")).toBeNull();
+    expect(mockWriteFile).not.toHaveBeenCalled();
+  });
+
+  it("rejects ambiguous filenames before opening an anchor", async () => {
+    mockReadFile.mockResolvedValueOnce(serializeDefinition(villageStage));
+    renderEditor([
+      ...stageFiles,
+      {
+        ...stageFiles[1],
+        entityType: undefined,
+        path: "other/" + stageFiles[1].name,
+      },
+    ]);
+    openVillage();
+    await waitFor(() =>
+      expect(mockNotification.error).toHaveBeenCalledWith(
+        expect.objectContaining({
+          description: expect.stringContaining(stageFiles[1].name),
+        }),
+      ),
+    );
+    expect(mockReadFile).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Save Stage & Anchors")).toBeNull();
+    expect(mockWriteFile).not.toHaveBeenCalled();
+  });
+
   it.each([
+    [
+      "missing transform",
+      serializeDefinition({
+        ...villagePortal,
+        entity: { ...villagePortal.entity, transform: undefined },
+      }),
+    ],
+    ["wrong owner", serializeDefinition({ ...villagePortal, owner: "Other" })],
+    ["wrong version", serializeDefinition({ ...villagePortal, version: 2 })],
+    ["wrong id", serializeDefinition({ ...villagePortal, id: "Other" })],
+    [
+      "wrong type",
+      serializeDefinition({ ...villagePortal, type: EntityType.Stage }),
+    ],
     ["malformed JSON", "{"],
     ["permission denial", new DOMException("Denied", "NotAllowedError")],
     ["read failure", new Error("Unavailable")],

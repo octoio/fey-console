@@ -10,11 +10,10 @@ import {
   Space,
   Typography,
 } from "antd";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { EntityReferenceSelect } from "@components/common/entity-reference-select";
 import { FlagField } from "@components/properties-editor/fields";
 import {
-  ALL_ANCHOR_TYPES,
   AnchorEntityDefinition,
   AnchorType,
   canBind,
@@ -50,6 +49,7 @@ import {
   entityFilePath,
   referenceOf,
   serializeDefinition,
+  validateAnchor,
 } from "./stage-file-utils";
 
 const { Text } = Typography;
@@ -127,6 +127,13 @@ export const StageEditor: React.FC<StageEditorProps> = ({
 
   const selection = useRef(0);
 
+  useLayoutEffect(() => {
+    selection.current++;
+    setStageDefinition(null);
+    setAnchorDefinitions([]);
+    setUnsavedKeys(new Set());
+  }, [directoryHandle]);
+
   const loadStage = async (filePath: string) => {
     if (!directoryHandle) return;
     const request = ++selection.current;
@@ -141,31 +148,20 @@ export const StageEditor: React.FC<StageEditorProps> = ({
       const missing = new Set<string>();
       for (const reference of definition.entity.anchors) {
         loading = entityFilePath(files, EntityType.Anchor, reference.key);
-        let content: string;
+        let content: string | null;
         try {
           content = await fileUtils.readFile(directoryHandle, loading);
         } catch (error) {
           if (!(error instanceof DOMException && error.name === "NotFoundError"))
             throw error;
+          content = null;
           missing.add(reference.key);
-          anchors.push(
-            createAnchorDefinition(
-              reference.key,
-              createDefaultAnchor(AnchorType.SpawnPoint),
-            ),
-          );
-          continue;
         }
 
-        const anchor: AnchorEntityDefinition = JSON.parse(content);
-        if (
-          anchor?.key !== reference.key ||
-          anchor.type !== EntityType.Anchor ||
-          !ALL_ANCHOR_TYPES.includes(anchor.entity?.type)
-        ) {
-          throw new Error(`Expected an anchor named ${reference.key}`);
-        }
-        anchors.push(anchor);
+        const anchor = content === null
+          ? { ...reference, entity: createDefaultAnchor(AnchorType.SpawnPoint) }
+          : JSON.parse(content);
+        anchors.push(validateAnchor(anchor, reference));
       }
 
       if (request !== selection.current) return;
@@ -257,15 +253,19 @@ export const StageEditor: React.FC<StageEditorProps> = ({
   const saveStage = async () => {
     if (!stageDefinition || !directoryHandle) return;
     try {
+      const anchors = anchorDefinitions.map((definition) => ({
+        definition,
+        path: entityFilePath(files, EntityType.Anchor, definition.key),
+      }));
       await fileUtils.writeFile(
         directoryHandle,
         entityFilePath(files, EntityType.Stage, stageDefinition.key),
         serializeDefinition(stageDefinition),
       );
-      for (const definition of anchorDefinitions) {
+      for (const { definition, path } of anchors) {
         await fileUtils.writeFile(
           directoryHandle,
-          entityFilePath(files, EntityType.Anchor, definition.key),
+          path,
           serializeDefinition(definition),
         );
       }
