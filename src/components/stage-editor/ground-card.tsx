@@ -35,11 +35,10 @@ const GroundZoneCard: React.FC<GroundZoneCardProps> = ({
     if (next.shape === zone.shape || !zone.span || zone.span[0] === "River") {
       onChange(next);
     } else if (next.shape === ObstacleShape.Circle) {
-      set({ shape: next.shape, radius: next.radius });
+      set({ shape: next.shape });
     } else {
       set({
         shape: next.shape,
-        radius: undefined,
         half_x: zone.half_x ?? next.half_x,
         half_z: zone.half_z ?? next.half_z,
       });

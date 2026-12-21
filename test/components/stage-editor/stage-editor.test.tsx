@@ -948,6 +948,7 @@ describe("StageEditor ground spans", { timeout: 30000 }, () => {
       ...box,
       kind: "Paved",
       span: ["Bay", { ...deck, positive: true, negative: false }],
+      radius: 4.5,
       yaw: 15,
     },
   ];
@@ -988,6 +989,17 @@ describe("StageEditor ground spans", { timeout: 30000 }, () => {
     pick("ground 1 shape", "Circle");
     blocked(/ground 1.*Deck.*Box/i);
     pick("ground 1 shape", "Box");
+    fireEvent.click(save());
+    await waitFor(() => expect(mockWriteFile).toHaveBeenCalledTimes(2));
+    expect(
+      JSON.parse(String(mockWriteFile.mock.calls[0][2])).entity.ground,
+    ).toEqual(ground);
+  });
+
+  it("keeps an authored optional Box radius through a Bay shape repair", async () => {
+    pick("ground 2 shape", "Circle");
+    blocked(/ground 2.*Bay.*Box/i);
+    pick("ground 2 shape", "Box");
     fireEvent.click(save());
     await waitFor(() => expect(mockWriteFile).toHaveBeenCalledTimes(2));
     expect(
