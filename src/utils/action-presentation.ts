@@ -201,9 +201,10 @@ export function authoredStrike(skill?: Skill) {
 
 export const preserveStrike = `Keep Strike timing with hit_delay. ${weaponWarning}`;
 
-export function strikeRequirement(id: string, facts: ManaFacts, loadedStrike = false) {
+export function strikeRequirement(id: string, facts: ManaFacts, loadedStrikeId?: string) {
   if (facts.weaponAttacks.includes(id))
     return "A weapon basic attack with a direct Hit requires Strike timing with hit_delay.";
+  const loadedStrike = loadedStrikeId !== undefined && loadedStrikeId === id;
   if (!facts.weaponScanComplete && (loadedStrike || facts.strikeSkills.includes(id)))
     return preserveStrike;
 }

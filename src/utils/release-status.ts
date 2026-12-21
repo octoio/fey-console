@@ -67,6 +67,7 @@ export async function skillSaveProblem(
   comboFiles: { id: string; path: string }[] = [],
   projectiles: PreviewProjectile[] = [],
   facts: ManaFacts = emptyManaFacts(),
+  loadedStrikeId?: string,
 ): Promise<string | undefined> {
   let definition;
   try {
@@ -87,7 +88,7 @@ export async function skillSaveProblem(
       return `Cannot read Preview projectile at ${file.path}.`;
     }
     return "Preview projectile reference has changed.";
-  }, strikeRequirement(definition.id, facts));
+  }, strikeRequirement(definition.id, facts, loadedStrikeId));
   if (actionError) return actionError;
   const clipError = fallbackClipProblem(definition.entity.fallback_clip);
   if (clipError) return clipError;

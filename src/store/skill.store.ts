@@ -83,7 +83,7 @@ interface SkillEditorState {
 
   // What the free-skill rule (#478) reads of the scanned folder
   manaFacts: ManaFacts;
-  loadedStrike: boolean;
+  loadedStrikeId: string | undefined;
   setManaFacts: (facts: ManaFacts) => void;
 
   // The statuses that own their duration (#559), by id
@@ -289,10 +289,10 @@ const convertFlowToExecutionTree = (
 };
 
 function checkPresentation(skill: Skill, state: SkillEditorState) {
-  const { projectiles, manaFacts, loadedStrike, skillData } = state;
+  const { projectiles, manaFacts, loadedStrikeId, skillData } = state;
   if (!skillData) return;
   const problem = actionProblem(skill, (id) =>
-    projectileProblem(skill, projectiles.find((p) => p.id === id)?.entity), strikeRequirement(skillData.id, manaFacts, loadedStrike));
+    projectileProblem(skill, projectiles.find((p) => p.id === id)?.entity), strikeRequirement(skillData.id, manaFacts, loadedStrikeId));
   if (problem) throw new Error(problem);
 }
 
@@ -331,11 +331,13 @@ export const useSkillStore = create<SkillEditorState>()(
           return false;
         }
 
-        const { manaFacts } = get();
+        const { manaFacts, loadedStrikeId } = get();
+        // Reimporting a manual edit of the same skill must not erase its known timing.
+        const keepStrike = authoredStrike(data.entity) || loadedStrikeId === data.id;
         set(
           {
             skillData: data,
-            loadedStrike: authoredStrike(data.entity),
+            loadedStrikeId: keepStrike ? data.id : undefined,
             ...graph,
             manaFacts: data.id
               ? withSkillCost(manaFacts, data.id, data.entity.cost?.mana ?? 0)
@@ -783,7 +785,7 @@ export const useSkillStore = create<SkillEditorState>()(
       },
 
       manaFacts: emptyManaFacts(),
-      loadedStrike: false,
+      loadedStrikeId: undefined,
       setManaFacts: (facts) => {
         set({ manaFacts: facts });
       },
