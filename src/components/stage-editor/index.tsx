@@ -129,6 +129,8 @@ export const StageEditor: React.FC<StageEditorProps> = ({
   const spanProblem = groundSpanProblem(stage?.ground);
   const problems = stageLookProblems(stage?.look);
   if (spanProblem) problems.push(spanProblem);
+  if (stage?.opens_lobby != null && typeof stage.opens_lobby !== "boolean")
+    problems.push("opens_lobby must be a boolean or null.");
 
   const updateStage = (entity: StageEntityDefinition["entity"]) => {
     if (stageDefinition) setStageDefinition({ ...stageDefinition, entity });
@@ -368,6 +370,11 @@ export const StageEditor: React.FC<StageEditorProps> = ({
                   }))}
                 />
               </Space>
+              <FlagField
+                label="open lobby on launch"
+                value={stage.opens_lobby === true}
+                onChange={(opens_lobby) => updateStage({ ...stage, opens_lobby })}
+              />
               <FlagField
                 label="walls block sight"
                 value={stage.walls_block_sight}

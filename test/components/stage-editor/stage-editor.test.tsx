@@ -171,6 +171,41 @@ describe("StageEditor", () => {
     return JSON.parse(mockWriteFile.mock.calls[0][2]).entity;
   };
 
+  const openLaunchStage = async (fields: Record<string, unknown>) => {
+    const entity = { ...villageStage.entity, anchors: [], ...fields };
+    mockReadFile.mockResolvedValueOnce(JSON.stringify({ ...villageStage, entity }));
+    renderEditor();
+    openVillage();
+    const box = await screen.findByRole("checkbox", { name: "open lobby on launch" });
+    return { box, entity };
+  };
+
+  it.each([undefined, null, false, true])("preserves opens_lobby %s on unrelated edits", async (value) => {
+    const { box, entity } = await openLaunchStage(value === undefined ? {} : { opens_lobby: value });
+    expect((box as HTMLInputElement).checked).toBe(value === true);
+    fireEvent.change(screen.getByLabelText("Scene name"), { target: { value: "Edited" } });
+    expect(await savedEntity()).toStrictEqual({ ...entity, scene_name: "Edited" });
+  });
+
+  it("writes true when enabled and removes opens_lobby when disabled", async () => {
+    const { box } = await openLaunchStage({});
+    fireEvent.click(box);
+    expect((await savedEntity()).opens_lobby).toBe(true);
+    mockWriteFile.mockClear();
+    fireEvent.click(box);
+    expect(await savedEntity()).not.toHaveProperty("opens_lobby");
+  });
+
+  it("blocks malformed opens_lobby until explicitly repaired", async () => {
+    const { box } = await openLaunchStage({ opens_lobby: "false" });
+    expect(box).not.toBeChecked();
+    expect(screen.getByText(/opens_lobby/)).toBeInTheDocument();
+    expect(screen.getByText("Save Stage & Anchors").closest("button")).toBeDisabled();
+    expect(mockWriteFile).not.toHaveBeenCalled();
+    fireEvent.click(box);
+    expect((await savedEntity()).opens_lobby).toBe(true);
+  });
+
   const look: StageLook = {
     paint: "Grass", backdrop: "Grass", torches: [],
     light: {

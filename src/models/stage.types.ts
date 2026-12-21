@@ -211,6 +211,8 @@ export interface Stage {
   ground?: GroundZone[]; // ground that is not plain dry floor (optional)
   gates?: Gate[]; // obstacles that can open during the stage (optional)
   generator?: GeneratorSpec; // map generator spec (generator.atd); every anchor then needs a binding
+  /** Open the lobby when launching here, independent of the default starting stage. */
+  opens_lobby?: boolean | null;
   walls_block_sight?: boolean; // the walls block what the party sees (the maze); absent = distance only
   ambience?: EntityReference; // Sound: the bed the client loops on the stage; absent = the bed of its theme
 }

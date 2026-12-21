@@ -24,6 +24,8 @@ export interface FactionRelation {
  */
 export interface Balance {
   metadata: Metadata;
+  player_character: EntityReference;
+  starting_stage: EntityReference;
   faction_relations: FactionRelation[];
   party_health: number;
   party_damage: number;
