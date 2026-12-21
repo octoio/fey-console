@@ -4,9 +4,10 @@ import {
   createDefaultAnchor,
 } from "@models/anchor.types";
 import { EntityReference, EntityType } from "@models/common.types";
-import { StageEntityDefinition } from "@models/stage.types";
+import { StageEntityDefinition, StageLook } from "@models/stage.types";
 import { FileInfo } from "@utils/entity-scanner";
 import { fileUtils } from "@utils/file-utils";
+import { stageLookProblems } from "./stage-look";
 
 export const readIfPresent = async (
   directory: FileSystemDirectoryHandle,
@@ -57,11 +58,21 @@ export const entityFilePath = (
   return directory ? `${directory}/${fileName}` : fileName;
 };
 
-// The editor scan tolerates inaccessible folders. Creation needs proof that
-// no other folder has the same filename, even if its JSON cannot be parsed.
-const checkNewFileNames = async (
+const isStageName = (name: string) => name.toLowerCase().endsWith(".stage.json");
+
+// Even untyped files may have been repaired since the folder was opened.
+const knownStagePaths = (files: FileInfo[]) =>
+  new Set(
+    files
+      .filter((file) => file.entityType === EntityType.Stage || isStageName(file.name))
+      .map((file) => file.path),
+  );
+
+// Check new destinations and collect newly authored stages in one traversal.
+const inspectDirectory = async (
   directory: FileSystemDirectoryHandle,
-  newFiles: ReadonlyMap<string, string>,
+  stagePaths: Set<string>,
+  newFiles?: ReadonlyMap<string, string>,
   prefix = "",
 ): Promise<void> => {
   for await (const entry of directory.values()) {
@@ -69,25 +80,53 @@ const checkNewFileNames = async (
     if (entry.kind === "directory") {
       try {
         const child = await directory.getDirectoryHandle(entry.name);
-        await checkNewFileNames(child, newFiles, path + "/");
+        await inspectDirectory(child, stagePaths, newFiles, path + "/");
       } catch (error) {
         throw new Error(`Cannot verify ${path}: ${String(error)}`);
       }
-    } else if (newFiles.has(entry.name.toLowerCase()))
-      throw new Error(`File already exists: ${path}`);
+    } else {
+      if (newFiles?.has(entry.name.toLowerCase())) throw new Error(`File already exists: ${path}`);
+      if (isStageName(entry.name)) stagePaths.add(path);
+    }
   }
+};
+
+// Read fresh snapshots only when the author starts creating a look. Parsing
+// each file gives the draft its own light, including nested and unknown fields.
+export const lightingSources = async (
+  directory: FileSystemDirectoryHandle | null,
+  files: FileInfo[],
+) => {
+  const sources = new Map<string, StageLook["light"]>();
+  if (!directory) return sources;
+  const stagePaths = knownStagePaths(files);
+  try {
+    await inspectDirectory(directory, stagePaths);
+  } catch {
+    // Choices are best effort. Only a save requires a complete inventory.
+  }
+  await Promise.all(Array.from(stagePaths, async (path) => {
+    try {
+      const stage: StageEntityDefinition = JSON.parse(await fileUtils.readFile(directory, path));
+      const look = stage.entity.look;
+      if (stage.type !== EntityType.Stage || !look || stageLookProblems(look).length) return;
+      const light = look.light;
+      delete light.tone_reference;
+      sources.set(path, light);
+    } catch {
+      // Unreadable files cannot supply lighting. Manual entry remains available.
+    }
+  }));
+  return sources;
 };
 
 const checkDaylightReference = async (
   directory: FileSystemDirectoryHandle,
-  files: FileInfo[],
+  stagePaths: ReadonlySet<string>,
   currentPath: string,
 ) => {
-  for (const { name, path, entityType } of files) {
+  for (const path of stagePaths) {
     if (path === currentPath) continue;
-    // A failed scan leaves the file untyped, even if it has since been repaired.
-    if (entityType !== EntityType.Stage && !name.toLowerCase().endsWith(".stage.json"))
-      continue;
     let isReference: boolean;
     try {
       const other: StageEntityDefinition = JSON.parse(
@@ -131,7 +170,9 @@ export const prepareStageWrites = async (
     ...anchors.map((anchor) => target(EntityType.Anchor, anchor)),
   ];
   const newFiles = new Map([...paths].filter(([name]) => !savedPaths.has(name)));
-  if (newFiles.size) await checkNewFileNames(directory, newFiles);
+  const daylight = stage.entity.look?.light?.tone_reference === true;
+  const stagePaths = knownStagePaths(files);
+  if (newFiles.size || daylight) await inspectDirectory(directory, stagePaths, newFiles);
   await Promise.all(
     Array.from(newFiles.values(), async (path) => {
       const content = await readIfPresent(directory, path).catch((error) => {
@@ -140,8 +181,7 @@ export const prepareStageWrites = async (
       if (content !== null) throw new Error(`File already exists: ${path}`);
     }),
   );
-  if (stage.entity.look?.light?.tone_reference === true)
-    await checkDaylightReference(directory, files, writes[0].path);
+  if (daylight) await checkDaylightReference(directory, stagePaths, writes[0].path);
   return { paths, writes };
 };
 
