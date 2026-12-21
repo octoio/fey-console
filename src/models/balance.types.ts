@@ -33,6 +33,8 @@ export interface Balance {
   monster_health: number;
   monster_damage: number;
   monster_mana: number;
+  /** Nonnegative increase in breeding speed per director level. */
+  nest_speed_per_level: number;
   monster_health_growth: number;
   monster_damage_growth: number;
   /** The share of a blocked hit's damage that lands, 0 to 1; the batch's balance check sets it. */

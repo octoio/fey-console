@@ -195,6 +195,8 @@ export interface QuestActionEnableQuestBoardQuest {
 // per nest. The bred monsters give XP and loot only when `rewards`.
 export interface QuestActionStartEscalation {
   type: "StartEscalation";
+  /** Positive radius within which offspring roam around their own nest. */
+  roam_radius: number;
   nest: EntityReference; // Character
   spawn: EntityReference; // Character
   interval: number; // min 1

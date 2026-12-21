@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { serializeDefinition } from "@components/stage-editor/stage-file-utils";
 import {
   AchievementConditionType,
   AchievementOp,
@@ -7,6 +8,7 @@ import {
   type Achievement,
 } from "@models/achievement.types";
 import { AnchorType, createDefaultAnchor } from "@models/anchor.types";
+import type { Balance } from "@models/balance.types";
 import {
   CharacterType,
   Faction,
@@ -88,6 +90,7 @@ describe("quest additions", () => {
     const actions: QuestAction[] = [
       {
         type: "StartEscalation",
+        roam_radius: 24,
         nest: ref(EntityType.Character, "Nest"),
         spawn: ref(EntityType.Character, "Spider"),
         interval: 10,
@@ -103,6 +106,7 @@ describe("quest additions", () => {
       { type: "OpenGate", gate: "north" },
     ];
     const endsRun: Pick<Quest, "ends_run"> = { ends_run: true };
+    expect(JSON.parse(serializeDefinition(actions))).toEqual(actions);
     expect(actions.map((a) => a.type)).toEqual([
       "StartEscalation",
       "SpawnAtRemains",
@@ -263,10 +267,12 @@ describe("character and status additions", () => {
   it("has a nest, swims, lurks, death_sound and the Beast type", () => {
     const character: Pick<
       Character,
-      "type" | "nest" | "swims" | "lurks" | "death_sound"
+      "type" | "nest" | "goo_splash_at" | "swims" | "lurks" | "death_sound"
     > = {
       type: CharacterType.Beast,
+      goo_splash_at: 0.75,
       nest: {
+        spawn_radius: 2,
         burst_at: 0.5,
         burst: ref(EntityType.Character, "Spider"),
         burst_count: 4,
@@ -275,6 +281,7 @@ describe("character and status additions", () => {
       lurks: true,
       death_sound: ref(EntityType.Sound, "Splat"),
     };
+    expect(JSON.parse(serializeDefinition(character))).toEqual(character);
     expect(character.nest?.burst_count).toBe(4);
   });
 
@@ -332,4 +339,9 @@ describe("stage, anchor and animation additions", () => {
   it("tracks the generator version of the data", () => {
     expect(GENERATOR_VERSION).toBe(34);
   });
+});
+
+it("preserves zero breeding speed growth", () => {
+  const balance: Pick<Balance, "nest_speed_per_level"> = { nest_speed_per_level: 0 };
+  expect(JSON.parse(serializeDefinition(balance))).toEqual(balance);
 });

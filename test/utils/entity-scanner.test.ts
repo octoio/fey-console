@@ -365,6 +365,8 @@ describe("Balance rule references", () => {
     version: 1,
     id: `Test:${type}:${key}:1`,
   });
+  const spider = ref("Character", "SpiderNest");
+  const slime = ref("Character", "GreenSlime");
   const player = ref("Character", "Hero");
   const quest = ref("Quest", "Swap");
   const stage = ref("Stage", "Destination");
@@ -392,6 +394,7 @@ describe("Balance rule references", () => {
       files[r.key + ".json"] = JSON.stringify({ ...r, entity: changes[r.key] ?? entity });
     };
     add(ref("Balance", "Rules"), {
+      nest_speed_per_level: 0,
       player_character: player,
       starting_stage: stage,
       delirium: { quest, shrine: { toll, boon } },
@@ -400,6 +403,8 @@ describe("Balance rule references", () => {
     });
     add(player, {});
     add(quest, { stage });
+    add(spider, { nest: { spawn_radius: 2 } });
+    add(slime, {});
     add(stage, { quest });
     add(toll, health);
     add(boon, {
@@ -413,6 +418,57 @@ describe("Balance rule references", () => {
     const directory = createMockFileSystemHandle(files) as unknown as FileSystemDirectoryHandle;
     return (await scanFolderForEntities("rules", directory)).balanceProblems;
   };
+
+  const escalation = (nest: ReturnType<typeof ref>) => ({
+    stage,
+    root: {
+      type: "Action",
+      id: 7,
+      action: { type: "StartEscalation", roam_radius: 12, nest, spawn: slime },
+    },
+  });
+
+  it("resolves a SpiderNest defined after the escalation quest", async () => {
+    expect(await scan({ Swap: escalation(spider) })).toEqual([]);
+  });
+
+  it("rejects GreenSlime as the nest even when SpiderNest exists", async () => {
+    expect(await scan({ Swap: escalation(slime) })).toEqual([
+      expect.stringMatching(/Quest Swap node 7.*StartEscalation.*nest block.*GreenSlime/),
+    ]);
+  });
+
+  it("identifies nests by full reference and reports missing targets within the scanned folder", async () => {
+    const other = { ...spider, version: 2, id: "Test:Character:SpiderNest:2" };
+    expect(await scan({ Swap: escalation(other) })).toEqual([expect.stringContaining(other.id)]);
+    expect(await scan({ Swap: escalation({ ...spider, key: slime.key }) })).toEqual([
+      expect.stringContaining("StartEscalation"),
+    ]);
+  });
+
+  it("reports invalid nest fields together, including nested escalation actions", async () => {
+    const problems = await scan({
+      Hero: { nest: {}, goo_splash_at: 1 },
+      Swap: { stage, root: { type: "Protect", child: {
+        type: "Action", id: 3, action: { type: "StartEscalation", roam_radius: 0 },
+      } } },
+      Rules: { nest_speed_per_level: -1 },
+    });
+    for (const field of ["spawn_radius", "goo_splash_at", "roam_radius", "nest_speed_per_level"])
+      expect(problems).toContainEqual(expect.stringContaining(field));
+  });
+
+  it.each([0, 1, -0.2, 1.2, "0.4"])("rejects goo_splash_at %j even without a nest", async (value) => {
+    expect(await scan({ Hero: { goo_splash_at: value } })).toEqual([expect.stringContaining("goo_splash_at")]);
+  });
+
+  it("treats an explicit null goo threshold as absent", async () => {
+    expect(await scan({ Hero: { goo_splash_at: null } })).toEqual([]);
+  });
+
+  it("accepts a splash threshold independent of the nest burst", async () => {
+    expect(await scan({ Hero: { goo_splash_at: 0.2, nest: { spawn_radius: 0.5, burst_at: 0.7 } } })).toEqual([]);
+  });
 
   it("resolves later files, shared tables and role-specific status rules", async () => {
     expect(await scan()).toEqual([]);
