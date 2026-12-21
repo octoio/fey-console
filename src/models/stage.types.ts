@@ -77,9 +77,20 @@ export enum GroundKind {
 
 export const ALL_GROUND_KINDS: GroundKind[] = Object.values(GroundKind);
 
+interface DeckRef {
+  group: string;
+  deck_id: string;
+}
+
+export type GroundSpan =
+  | ["River", string]
+  | ["Deck", DeckRef]
+  | ["Bay", DeckRef & { positive: boolean; negative: boolean }];
+
 // A patch of ground: a circle (radius) or an oriented box (half_x, half_z, yaw), like an obstacle.
 // Where zones overlap the last one in the list wins; a point no zone covers is dry.
 export interface GroundZone {
+  span?: GroundSpan;
   kind: GroundKind;
   shape: ObstacleShape;
   x: number;

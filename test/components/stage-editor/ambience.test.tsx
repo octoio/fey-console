@@ -52,7 +52,7 @@ vi.mock("antd", async () => {
 
 vi.mock("@utils/file-utils", () => ({
   fileUtils: {
-    readFile: vi.fn(),
+    readFile: vi.fn().mockRejectedValue(new DOMException("Missing", "NotFoundError")),
     writeFile: vi.fn(),
     requestDirectoryHandle: vi.fn(),
     navigateToDirectory: vi.fn(),
@@ -68,7 +68,7 @@ describe("StageEditor ambience (fey-rs #121)", { timeout: 30000 }, () => {
       <StageEditor
         entityReferences={getDefaultEntityReferences()}
         files={[]}
-        directoryHandle={{} as FileSystemDirectoryHandle}
+        directoryHandle={{ values: () => [] } as unknown as FileSystemDirectoryHandle}
       />,
     );
     fireEvent.change(

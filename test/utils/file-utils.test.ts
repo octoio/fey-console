@@ -188,6 +188,41 @@ describe("fileUtils", () => {
     });
   });
 
+  it("leaves missing folders untouched on read and creates them on write", async () => {
+    const missing = new DOMException("Missing directory", "NotFoundError");
+    const created = {
+      getFileHandle: vi.fn().mockResolvedValue(mockFileSystemFileHandle),
+    };
+    const parent = {
+      getDirectoryHandle: vi.fn(async (_, options) => {
+        if (!options?.create) throw missing;
+        return created;
+      }),
+    };
+    const root = {
+      getDirectoryHandle: vi.fn().mockResolvedValue(parent),
+    } as unknown as FileSystemDirectoryHandle;
+    const path = "existing/missing/example.json";
+
+    await expect(fileUtils.readFile(root, path)).rejects.toBe(missing);
+    expect(root.getDirectoryHandle).toHaveBeenCalledWith("existing", {
+      create: false,
+    });
+    expect(created.getFileHandle).not.toHaveBeenCalled();
+
+    mockFileSystemFileHandle.createWritable.mockResolvedValue(
+      mockWritableFileStream,
+    );
+    await fileUtils.writeFile(root, path, "{}");
+    expect(parent.getDirectoryHandle).toHaveBeenLastCalledWith("missing", {
+      create: true,
+    });
+    expect(created.getFileHandle).toHaveBeenCalledWith("example.json", {
+      create: true,
+    });
+    expect(mockWritableFileStream.write).toHaveBeenCalledWith("{}");
+  });
+
   describe("readFile", () => {
     it("should read file content from nested directory", async () => {
       const rootHandle = mockFileSystemDirectoryHandle;
@@ -207,10 +242,11 @@ describe("fileUtils", () => {
         "folder/subfolder/test.txt",
       );
 
-      expect(fileUtils.navigateToDirectory).toHaveBeenCalledWith(rootHandle, [
-        "folder",
-        "subfolder",
-      ]);
+      expect(fileUtils.navigateToDirectory).toHaveBeenCalledWith(
+        rootHandle,
+        ["folder", "subfolder"],
+        { create: false },
+      );
       expect(dirHandle.getFileHandle).toHaveBeenCalledWith("test.txt");
       expect(fileHandle.getFile).toHaveBeenCalled();
       expect(file.text).toHaveBeenCalled();
@@ -233,6 +269,7 @@ describe("fileUtils", () => {
       expect(fileUtils.navigateToDirectory).toHaveBeenCalledWith(
         rootHandle,
         [],
+        { create: false },
       );
       expect(rootHandle.getFileHandle).toHaveBeenCalledWith("test.txt");
       expect(result).toBe("root file content");
@@ -252,9 +289,11 @@ describe("fileUtils", () => {
 
       const result = await fileUtils.readFile(rootHandle, "folder/");
 
-      expect(fileUtils.navigateToDirectory).toHaveBeenCalledWith(rootHandle, [
-        "folder",
-      ]);
+      expect(fileUtils.navigateToDirectory).toHaveBeenCalledWith(
+        rootHandle,
+        ["folder"],
+        { create: false },
+      );
       expect(dirHandle.getFileHandle).toHaveBeenCalledWith("");
       expect(result).toBe("content");
     });
@@ -292,10 +331,11 @@ describe("fileUtils", () => {
         "my folder/sub-folder_2/file name.txt",
       );
 
-      expect(fileUtils.navigateToDirectory).toHaveBeenCalledWith(rootHandle, [
-        "my folder",
-        "sub-folder_2",
-      ]);
+      expect(fileUtils.navigateToDirectory).toHaveBeenCalledWith(
+        rootHandle,
+        ["my folder", "sub-folder_2"],
+        { create: false },
+      );
       expect(dirHandle.getFileHandle).toHaveBeenCalledWith("file name.txt");
       expect(result).toBe("special content");
     });

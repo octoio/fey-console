@@ -4,6 +4,7 @@ import {
   EntityReferences,
   getDefaultEntityReferences,
 } from "@models/common.types";
+import { ShellStatus, shellStatus } from "@models/curse.types";
 import { ArmourFacts, collectArmourFacts, emptyArmourFacts } from "@utils/armour-check";
 import { blockShareProblems } from "@utils/block-check";
 import { ManaFacts, collectManaFacts, emptyManaFacts } from "@utils/free-skill-check";
@@ -46,33 +47,24 @@ const mapEntityReferencesFromFileEntityReferences = (
 export async function scanFolderForEntities(
   folderPath: string,
   dirHandle: FileSystemDirectoryHandle | null,
-): Promise<{
-  entities: EntityReferences;
-  files: FileInfo[];
-  manaFacts: ManaFacts;
-  statusDurations: StatusDurations;
-  armourFacts: ArmourFacts;
-  blockProblems: string[];
-}> {
+): Promise<ScanFacts & { entities: EntityReferences; files: FileInfo[] }> {
   // Group entities by type
   const entityReferences: FileEntityReferences =
     getDefaultEntityReferences() as FileEntityReferences;
   const allFiles: FileInfo[] = [];
-  const manaFacts = emptyManaFacts();
-  const statusDurations: StatusDurations = {};
-  const armourFacts = emptyArmourFacts();
-  const blockProblems: string[] = [];
+  const facts: ScanFacts = {
+    manaFacts: emptyManaFacts(),
+    shellStatuses: [],
+    statusDurations: {},
+    armourFacts: emptyArmourFacts(),
+    blockProblems: [],
+  };
 
   try {
     if (dirHandle) {
       console.log(`Scanning directory: ${folderPath}`);
       // Use the File System Access API to scan the directory
-      await scanDirectory(dirHandle, "", entityReferences, allFiles, {
-        manaFacts,
-        statusDurations,
-        armourFacts,
-        blockProblems,
-      });
+      await scanDirectory(dirHandle, "", entityReferences, allFiles, facts);
       console.log("Finished scanning directory");
       console.log(`Found ${allFiles.length} files`);
     } else throw new Error("Directory handle is required for scanning");
@@ -80,10 +72,7 @@ export async function scanFolderForEntities(
     return {
       entities: mapEntityReferencesFromFileEntityReferences(entityReferences),
       files: allFiles,
-      manaFacts,
-      statusDurations,
-      armourFacts,
-      blockProblems,
+      ...facts,
     };
   } catch (error) {
     console.error("Error scanning folder for entities:", error);
@@ -97,6 +86,7 @@ export async function scanFolderForEntities(
 interface ScanFacts {
   manaFacts: ManaFacts;
   statusDurations: StatusDurations;
+  shellStatuses: ShellStatus[];
   armourFacts: ArmourFacts;
   blockProblems: string[];
 }
@@ -162,7 +152,7 @@ async function processJsonFile(
   filePath: string,
   entityReferences: FileEntityReferences,
   fileList: FileInfo[],
-  { manaFacts, statusDurations, armourFacts, blockProblems }: ScanFacts,
+  { manaFacts, statusDurations, shellStatuses, armourFacts, blockProblems }: ScanFacts,
 ): Promise<void> {
   try {
     // Get file handle
@@ -206,6 +196,10 @@ async function processJsonFile(
 
       // Add to appropriate category
       entityReferences[entityType].push(entityRef);
+      if (entityType === EntityType.Status) {
+        const shield = shellStatus(mapEntityReferenceFromFileEntityReference(entityRef), json.entity);
+        if (shield) shellStatuses.push(shield);
+      }
       collectManaFacts(manaFacts, json);
       collectStatusDurations(statusDurations, json);
       collectArmourFacts(armourFacts, json);

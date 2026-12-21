@@ -47,7 +47,7 @@ const mockDelete = vi.mocked(fileUtils.deleteFile);
 const mockReadFile = vi.mocked(fileUtils.readFile);
 const mockWriteFile = vi.mocked(fileUtils.writeFile);
 
-const directoryHandle = {} as FileSystemDirectoryHandle;
+const directoryHandle = { values: () => [] } as unknown as FileSystemDirectoryHandle;
 
 
 const prefabFile: FileInfo = {
@@ -133,7 +133,10 @@ describe("PrefabEditor", { timeout: 30000 }, () => {
 });
 
 describe("StageEditor generator", { timeout: 30000 }, () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockReadFile.mockRejectedValue(new DOMException("Missing", "NotFoundError"));
+  });
 
   const open = async () => {
     render(

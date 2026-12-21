@@ -12,14 +12,13 @@ export const fileUtils = {
   navigateToDirectory: async (
     rootHandle: FileSystemDirectoryHandle,
     pathSegments: string[],
+    options: FileSystemGetDirectoryOptions = { create: true },
   ): Promise<FileSystemDirectoryHandle> => {
     let currentHandle = rootHandle;
 
     for (const segment of pathSegments) {
       if (!segment) continue;
-      currentHandle = await currentHandle.getDirectoryHandle(segment, {
-        create: true,
-      });
+      currentHandle = await currentHandle.getDirectoryHandle(segment, options);
     }
 
     return currentHandle;
@@ -32,7 +31,9 @@ export const fileUtils = {
     const segments = filePath.split("/");
     const fileName = segments.pop() || "";
 
-    const dirHandle = await fileUtils.navigateToDirectory(rootHandle, segments);
+    const dirHandle = await fileUtils.navigateToDirectory(rootHandle, segments, {
+      create: false,
+    });
 
     const fileHandle = await dirHandle.getFileHandle(fileName);
     const file = await fileHandle.getFile();
