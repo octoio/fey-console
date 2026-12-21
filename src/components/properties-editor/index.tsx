@@ -22,6 +22,13 @@ import { StatusForm } from "./status-form";
 
 const { Text } = Typography;
 
+function checkDestination(path: string, text: string, definition: PropertiesDefinition, original?: string) {
+  const current = JSON.parse(text);
+  const checkContents = definition.type === EntityType.Status || definition.type === EntityType.Character;
+  if (current?.type !== definition.type || current.id !== definition.id || (checkContents && text !== original))
+    throw new Error(`${path} changed. Reopen the file before saving.`);
+}
+
 interface PropertiesEditorProps {
   entityReferences: EntityReferences;
   shellStatuses: ShellStatus[];
@@ -42,7 +49,7 @@ export const PropertiesEditor: React.FC<PropertiesEditorProps> = ({
   const [path, setPath] = useState<string | null>(null);
   const [shields, setShields] = useState(shellStatuses);
   const request = useRef(0);
-  const loadedText = useRef("");
+  const [snapshot, setSnapshot] = useState<{ text: string; definition: PropertiesDefinition }>();
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -71,8 +78,9 @@ export const PropertiesEditor: React.FC<PropertiesEditorProps> = ({
     try {
       const text = await fileUtils.readFile(directoryHandle, filePath);
       if (id !== request.current) return;
-      setDefinition(parsePropertiesFile(text));
-      loadedText.current = text;
+      const loaded = parsePropertiesFile(text);
+      setDefinition(loaded);
+      setSnapshot({ text, definition: loaded });
     } catch (error) {
       if (id !== request.current) return;
       setPath(null);
@@ -105,15 +113,12 @@ export const PropertiesEditor: React.FC<PropertiesEditorProps> = ({
       if (id !== request.current) return;
       const text = await fileUtils.readFile(directoryHandle, path);
       if (id !== request.current) return;
-      const current = JSON.parse(text);
-      if (current?.type !== definition.type || current.id !== definition.id ||
-          (definition.type === EntityType.Status && text !== loadedText.current))
-        throw new Error(`${path} changed. Reopen the file before saving.`);
+      checkDestination(path, text, definition, snapshot?.text);
       const saved = serializeDefinition(definition);
       await fileUtils.writeFile(directoryHandle, path, saved);
       if (id !== request.current) return;
+      setSnapshot({ text: saved, definition });
       if (definition.type === EntityType.Status) {
-        loadedText.current = saved;
         setShields((previous) => {
           const others = previous.filter((s) => s.reference.id !== definition.id);
           return shield ? [...others, shield] : others;
@@ -143,7 +148,7 @@ export const PropertiesEditor: React.FC<PropertiesEditorProps> = ({
       case EntityType.Stat:
         return <StatForm entity={definition.entity as Stat} onChange={setEntity} />;
       case EntityType.Status:
-        return <StatusForm entity={definition.entity as Status} onChange={setEntity} />;
+        return <StatusForm entity={definition.entity as Status} saved={snapshot?.definition.entity as Status} onChange={setEntity} />;
       case EntityType.Curse:
         return <CurseForm shellStatuses={shields} entity={definition.entity as Curse} onChange={setEntity} />;
       default:

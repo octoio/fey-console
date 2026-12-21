@@ -31,7 +31,13 @@ function folder(target: unknown, overrides: Record<string, string> = {}) {
     },
     async getFileHandle(name: string) {
       if (!(name in files)) throw new DOMException("missing", "NotFoundError");
-      return { getFile: async () => ({ text: async () => files[name] }) };
+      return {
+        getFile: async () => ({ text: async () => files[name] }),
+        createWritable: async () => ({
+          write: async (text: string) => { files[name] = text; },
+          close: async () => undefined,
+        }),
+      };
     },
   } as unknown as FileSystemDirectoryHandle;
 }
@@ -142,7 +148,7 @@ it.each([
 async function openProperties(path: string, definition: object, label: string) {
   const directory = folder(null, { [path]: JSON.stringify(definition) });
   const { entities, files, shellStatuses } = await scanFolderForEntities("test", directory);
-  const write = vi.spyOn(fileUtils, "writeFile").mockResolvedValue();
+  const write = vi.spyOn(fileUtils, "writeFile");
   render(<App><PropertiesEditor directoryHandle={directory} files={files}
     entityReferences={entities} shellStatuses={shellStatuses} /></App>);
   fireEvent.mouseDown(screen.getByRole("combobox", { name: "Properties file" }));
@@ -501,3 +507,36 @@ it.each([null, false])("retains a %j ring flag during unrelated edits", async (r
   await waitFor(() => expect(write).toHaveBeenCalledOnce());
   expect(JSON.parse(write.mock.calls[0][2]).entity).toEqual({ ...entity, fixed_strength: true });
 });
+
+it("refreshes the character snapshot and refuses a later same-ID external edit", async () => {
+  const write = await openBody({});
+  const save = screen.getByRole("button", { name: "Save" });
+  fireEvent.click(screen.getByLabelText("include player kit"));
+  fireEvent.click(save);
+  await screen.findByText("Saved Rat");
+  fireEvent.click(screen.getByLabelText("always show mana"));
+  fireEvent.click(save);
+  await waitFor(() => expect(write).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(save).toBeEnabled());
+  const external = JSON.parse(write.mock.calls[1][2]);
+  external.entity.future = "changed";
+  vi.spyOn(fileUtils, "readFile").mockResolvedValue(JSON.stringify(external));
+  await selectProperty("body rig", "Hero");
+  fireEvent.click(save);
+  expect(await screen.findByText(/rat.character.json.*changed/)).toBeInTheDocument();
+  expect(write).toHaveBeenCalledTimes(2);
+});
+
+it.each([{}, { kind: "Fire" }, { kind: null, vfx: null }])(
+  "restores the original kind when abandoning new VFX on %j", async (fields) => {
+    const entity = { ...control.entity, ...fields };
+    const write = await openStatus(entity);
+    fireEvent.click(screen.getByLabelText("replaces borrowed ring"));
+    await selectProperty("status kind", "Arcane");
+    fireEvent.click(screen.getByLabelText("fixed strength"));
+    fireEvent.click(screen.getByLabelText("replaces borrowed ring"));
+    expect(screen.queryByLabelText("status kind")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(write).toHaveBeenCalledOnce());
+    expect(JSON.parse(write.mock.calls[0][2]).entity).toStrictEqual({ ...entity, fixed_strength: true });
+  });
