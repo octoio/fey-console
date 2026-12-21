@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { App } from "@/app";
 import { StageEditor } from "@components/stage-editor";
 import {
   createAnchorDefinition,
@@ -9,7 +10,7 @@ import { AnchorType, createDefaultAnchor } from "@models/anchor.types";
 import { EntityType, getDefaultEntityReferences } from "@models/common.types";
 import { createDefaultStage } from "@models/stage.types";
 import { act, render, screen, waitFor, fireEvent } from "@testing-library/react";
-import { FileInfo, scanFolderForEntities } from "@utils/entity-scanner";
+import * as scanner from "@utils/entity-scanner";
 import { fileUtils } from "@utils/file-utils";
 
 const mockNotification = {
@@ -44,6 +45,25 @@ vi.mock("@utils/file-utils", () => ({
   },
 }));
 
+const folders = ["first", "slow", "latest"].map(
+  (name) => ({ name }) as FileSystemDirectoryHandle,
+);
+vi.mock("@components/folder-selector", () => ({
+  FolderSelector: ({
+    onFolderSelect,
+  }: {
+    onFolderSelect: (path: string, handle: FileSystemDirectoryHandle) => void;
+  }) =>
+    folders.map((handle) => (
+      <button
+        key={handle.name}
+        onClick={() => onFolderSelect(handle.name, handle)}
+      >
+        {handle.name}
+      </button>
+    )),
+}));
+
 const mockReadFile = vi.mocked(fileUtils.readFile);
 const mockWriteFile = vi.mocked(fileUtils.writeFile);
 
@@ -68,7 +88,7 @@ const villagePortal = createAnchorDefinition(
   createDefaultAnchor(AnchorType.Portal),
 );
 
-const stageFiles: FileInfo[] = [
+const stageFiles: scanner.FileInfo[] = [
   {
     name: "thevillage.stage.json",
     path: "stage/thevillage.stage.json",
@@ -83,7 +103,7 @@ const stageFiles: FileInfo[] = [
   },
 ];
 
-const renderEditor = (files: FileInfo[] = stageFiles) =>
+const renderEditor = (files: scanner.FileInfo[] = stageFiles) =>
   render(
     <StageEditor
       entityReferences={getDefaultEntityReferences()}
@@ -100,6 +120,9 @@ const openVillage = () => {
 describe("StageEditor", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockReadFile
+      .mockReset()
+      .mockRejectedValue(new DOMException("Missing", "NotFoundError"));
   });
 
   it("shows an empty state until a stage is opened", () => {
@@ -213,7 +236,7 @@ describe("StageEditor", () => {
       values: () => [{ kind: "directory", name: "nested" }],
       getDirectoryHandle: async () => nested,
     } as unknown as FileSystemDirectoryHandle;
-    const { files } = await scanFolderForEntities("test", root);
+    const { files } = await scanner.scanFolderForEntities("test", root);
     expect(files[0].entityType).toBeUndefined();
     mockReadFile.mockImplementation(async (_, path) => {
       if (path === stageFiles[0].path) return serializeDefinition(villageStage);
@@ -335,6 +358,181 @@ describe("StageEditor", () => {
     expect(JSON.parse(mockWriteFile.mock.calls[1][2]).entity.type).toBe(
       AnchorType.SpawnPoint,
     );
+  });
+
+  it("uses only the latest completed scan for a shared stage in the app", async () => {
+    const empty = await scanner.scanFolderForEntities("empty", {
+      values: () => [],
+    } as unknown as FileSystemDirectoryHandle);
+    const old = { ...empty, files: stageFiles };
+    const nested = "nested/" + stageFiles[1].name;
+    const latest = {
+      ...empty,
+      files: [stageFiles[0], { ...stageFiles[1], path: nested }],
+    };
+    let slowDone!: (result: typeof old) => void;
+    let latestDone!: (result: typeof latest) => void;
+    const slow = new Promise<typeof old>((resolve) => {
+      slowDone = resolve;
+    });
+    const last = new Promise<typeof latest>((resolve) => {
+      latestDone = resolve;
+    });
+    const scan = vi
+      .spyOn(scanner, "scanFolderForEntities")
+      .mockResolvedValueOnce(old)
+      .mockReturnValueOnce(slow)
+      .mockReturnValueOnce(last);
+    mockReadFile.mockImplementation(async (handle, path) => {
+      if (path === stageFiles[0].path) return serializeDefinition(villageStage);
+      if (path === (handle === folders[0] ? stageFiles[1].path : nested))
+        return serializeDefinition(villagePortal);
+      throw new DOMException("Missing", "NotFoundError");
+    });
+    try {
+      render(<App />);
+      fireEvent.click(screen.getByText("first"));
+      await waitFor(() => expect(mockNotification.success).toHaveBeenCalled());
+      fireEvent.click(screen.getByText("Stage Editor"));
+      await screen.findByRole("combobox", { name: "Stage file" });
+      openVillage();
+      await screen.findByText("Save Stage & Anchors");
+      fireEvent.click(screen.getByText("Load Files"));
+      fireEvent.click(screen.getByText("slow"));
+      fireEvent.click(screen.getByText("latest"));
+      fireEvent.click(screen.getByText("Stage Editor"));
+      expect(screen.queryByText("Save Stage & Anchors")).toBeNull();
+      const select = screen.getByRole("combobox", { name: "Stage file" });
+      fireEvent.mouseDown(select);
+      expect(screen.queryByText(stageFiles[0].name)).toBeNull();
+      fireEvent.keyDown(select, { key: "Escape", keyCode: 27 });
+      await act(async () => {
+        latestDone(latest);
+        await last;
+      });
+      await act(async () => {
+        slowDone(old);
+        await slow;
+      });
+      openVillage();
+      fireEvent.click(await screen.findByText("Save Stage & Anchors"));
+      await waitFor(() => expect(mockWriteFile).toHaveBeenCalledTimes(2));
+      expect(
+        mockWriteFile.mock.calls.map(([handle, path]) => [handle, path]),
+      ).toEqual([
+        [folders[2], stageFiles[0].path],
+        [folders[2], nested],
+      ]);
+      expect(JSON.parse(mockWriteFile.mock.calls[1][2])).toEqual(villagePortal);
+    } finally {
+      scan.mockRestore();
+    }
+  });
+
+  const create = (key: string) => {
+    fireEvent.change(
+      screen.getByPlaceholderText("New stage key (e.g. TheSwamp)"),
+      { target: { value: key } },
+    );
+    fireEvent.click(screen.getByText("Create Stage"));
+  };
+  const add = (key: string) => {
+    fireEvent.change(screen.getByPlaceholderText("New anchor key"), {
+      target: { value: key },
+    });
+    fireEvent.click(screen.getByText("Add Anchor"));
+  };
+
+  it("rejects manual creation over scanned files including untyped case variants", () => {
+    renderEditor(
+      stageFiles.map((file) => ({
+        ...file,
+        entityType: undefined,
+        name: file.name.toUpperCase(),
+        path: "nested/" + file.name.toUpperCase(),
+      })),
+    );
+    create("TheVillage");
+    expect(screen.queryByText("Save Stage & Anchors")).toBeNull();
+    create("Fresh");
+    add("TheVillagePortal");
+    expect(screen.getByText("Anchors (0)")).toBeInTheDocument();
+    add("Other");
+    add("OTHER");
+    expect(screen.getByText("Anchors (1)")).toBeInTheDocument();
+    expect(mockWriteFile).not.toHaveBeenCalled();
+  });
+
+  it.each(["stage", "anchor", "missing default"])(
+    "preflights a newly occupied %s before any write",
+    async (target) => {
+      renderEditor([stageFiles[0]]);
+      if (target === "missing default") {
+        mockReadFile.mockResolvedValueOnce(serializeDefinition(villageStage));
+        openVillage();
+        await screen.findByText("not saved yet");
+      } else {
+        create("Fresh");
+        add("New");
+      }
+      mockReadFile.mockImplementation(async (_, path) => {
+        if (path.endsWith(target === "stage" ? ".stage.json" : ".anchor.json"))
+          return "{";
+        throw new DOMException("Missing", "NotFoundError");
+      });
+      fireEvent.click(screen.getByText("Save Stage & Anchors"));
+      await waitFor(() => expect(mockNotification.error).toHaveBeenCalled());
+      expect(mockWriteFile).not.toHaveBeenCalled();
+    },
+  );
+
+  it("blocks the whole save if a new anchor cannot be checked", async () => {
+    renderEditor([]);
+    create("Fresh");
+    add("New");
+    mockReadFile
+      .mockRejectedValueOnce(new DOMException("Missing", "NotFoundError"))
+      .mockRejectedValueOnce(new DOMException("Denied", "NotAllowedError"));
+    fireEvent.click(screen.getByText("Save Stage & Anchors"));
+    await waitFor(() =>
+      expect(mockNotification.error).toHaveBeenCalledWith(
+        expect.objectContaining({
+          description: expect.stringContaining("new.anchor.json"),
+        }),
+      ),
+    );
+    expect(mockWriteFile).not.toHaveBeenCalled();
+  });
+
+  it("blocks two missing references with the same destination", async () => {
+    const ref = villageStage.entity.anchors[0];
+    const duplicate = {
+      ...ref,
+      key: ref.key.toLowerCase(),
+      id: ref.id.replace(ref.key, ref.key.toLowerCase()),
+    };
+    mockReadFile.mockResolvedValueOnce(
+      serializeDefinition({
+        ...villageStage,
+        entity: { ...villageStage.entity, anchors: [ref, duplicate] },
+      }),
+    );
+    renderEditor([stageFiles[0]]);
+    openVillage();
+    fireEvent.click(await screen.findByText("Save Stage & Anchors"));
+    await waitFor(() => expect(mockNotification.error).toHaveBeenCalled());
+    expect(mockWriteFile).not.toHaveBeenCalled();
+  });
+
+  it("allows repeat saves after creating new files", async () => {
+    renderEditor([]);
+    create("Fresh");
+    add("New");
+    fireEvent.click(screen.getByText("Save Stage & Anchors"));
+    await waitFor(() => expect(mockNotification.success).toHaveBeenCalled());
+    mockReadFile.mockResolvedValue("exists");
+    fireEvent.click(screen.getByText("Save Stage & Anchors"));
+    await waitFor(() => expect(mockWriteFile).toHaveBeenCalledTimes(4));
   });
 
   it("adds an anchor to a new stage", async () => {

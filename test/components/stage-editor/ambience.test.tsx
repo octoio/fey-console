@@ -52,7 +52,7 @@ vi.mock("antd", async () => {
 
 vi.mock("@utils/file-utils", () => ({
   fileUtils: {
-    readFile: vi.fn(),
+    readFile: vi.fn().mockRejectedValue(new DOMException("Missing", "NotFoundError")),
     writeFile: vi.fn(),
     requestDirectoryHandle: vi.fn(),
     navigateToDirectory: vi.fn(),

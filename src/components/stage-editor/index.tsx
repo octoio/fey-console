@@ -46,7 +46,10 @@ import { ObstacleCard } from "./obstacle-card";
 import {
   createAnchorDefinition,
   createStageDefinition,
+  entityFileName,
   entityFilePath,
+  prepareStageWrites,
+  readIfPresent,
   referenceOf,
   serializeDefinition,
   validateAnchor,
@@ -75,7 +78,8 @@ export const StageEditor: React.FC<StageEditorProps> = ({
   const [anchorDefinitions, setAnchorDefinitions] = useState<
     AnchorEntityDefinition[]
   >([]);
-  const [unsavedKeys, setUnsavedKeys] = useState<Set<string>>(new Set());
+  // Only paths loaded successfully or written by this selection may be overwritten.
+  const [savedPaths, setSavedPaths] = useState<Map<string, string>>(new Map());
   const [prefabKinds, setPrefabKinds] = useState<Map<string, GeneratorKind>>(
     new Map(),
   );
@@ -131,7 +135,7 @@ export const StageEditor: React.FC<StageEditorProps> = ({
     selection.current++;
     setStageDefinition(null);
     setAnchorDefinitions([]);
-    setUnsavedKeys(new Set());
+    setSavedPaths(new Map());
   }, [directoryHandle]);
 
   const loadStage = async (filePath: string) => {
@@ -145,29 +149,29 @@ export const StageEditor: React.FC<StageEditorProps> = ({
       );
 
       const anchors: AnchorEntityDefinition[] = [];
-      const missing = new Set<string>();
+      const paths = new Map([
+        [entityFileName(EntityType.Stage, definition.key), filePath],
+      ]);
       for (const reference of definition.entity.anchors) {
         loading = entityFilePath(files, EntityType.Anchor, reference.key);
-        let content: string | null;
-        try {
-          content = await fileUtils.readFile(directoryHandle, loading);
-        } catch (error) {
-          if (!(error instanceof DOMException && error.name === "NotFoundError"))
-            throw error;
-          content = null;
-          missing.add(reference.key);
-        }
+        const content = await readIfPresent(directoryHandle, loading);
+        if (content !== null)
+          paths.set(entityFileName(EntityType.Anchor, reference.key), loading);
 
-        const anchor = content === null
-          ? { ...reference, entity: createDefaultAnchor(AnchorType.SpawnPoint) }
-          : JSON.parse(content);
+        const anchor =
+          content === null
+            ? {
+                ...reference,
+                entity: createDefaultAnchor(AnchorType.SpawnPoint),
+              }
+            : JSON.parse(content);
         anchors.push(validateAnchor(anchor, reference));
       }
 
       if (request !== selection.current) return;
       setStageDefinition(definition);
       setAnchorDefinitions(anchors);
-      setUnsavedKeys(missing);
+      setSavedPaths(paths);
     } catch (error) {
       if (request !== selection.current) return;
       notification.error({
@@ -177,35 +181,49 @@ export const StageEditor: React.FC<StageEditorProps> = ({
     }
   };
 
+  const canCreate = (type: EntityType, key: string) => {
+    const name = entityFileName(type, key);
+    if (
+      !savedPaths.has(name) &&
+      !files.some((file) => file.name.toLowerCase() === name)
+    )
+      return true;
+    notification.warning({ message: `${name} already exists` });
+    return false;
+  };
+
   const createStage = () => {
     const key = newStageKey.trim();
-    if (!key) return;
+    if (!key || !canCreate(EntityType.Stage, key)) return;
     selection.current++;
     setStageDefinition(createStageDefinition(key, createDefaultStage()));
     setAnchorDefinitions([]);
-    setUnsavedKeys(new Set());
+    setSavedPaths(new Map());
     setNewStageKey("");
   };
 
   const addAnchor = () => {
     const key = newAnchorKey.trim();
     if (!key || !stage || !stageDefinition) return;
-    if (anchorDefinitions.some((definition) => definition.key === key)) {
-      notification.warning({ message: `Anchor ${key} is already in the stage` });
+    if (
+      anchorDefinitions.some(
+        (definition) => definition.key.toLowerCase() === key.toLowerCase(),
+      )
+    ) {
+      notification.warning({
+        message: `Anchor ${key} is already in the stage`,
+      });
       return;
     }
+    if (!canCreate(EntityType.Anchor, key)) return;
     const definition = createAnchorDefinition(
       key,
       createDefaultAnchor(newAnchorType),
     );
     setAnchorDefinitions([...anchorDefinitions, definition]);
-    setUnsavedKeys(new Set([...unsavedKeys, key]));
     updateStage({
       ...stage,
-      anchors: [
-        ...stage.anchors,
-        referenceOf(definition, EntityType.Anchor),
-      ],
+      anchors: [...stage.anchors, referenceOf(definition, EntityType.Anchor)],
     });
     setNewAnchorKey("");
   };
@@ -252,24 +270,25 @@ export const StageEditor: React.FC<StageEditorProps> = ({
 
   const saveStage = async () => {
     if (!stageDefinition || !directoryHandle) return;
+    const request = selection.current;
     try {
-      const anchors = anchorDefinitions.map((definition) => ({
-        definition,
-        path: entityFilePath(files, EntityType.Anchor, definition.key),
-      }));
-      await fileUtils.writeFile(
+      const { paths, writes } = await prepareStageWrites(
         directoryHandle,
-        entityFilePath(files, EntityType.Stage, stageDefinition.key),
-        serializeDefinition(stageDefinition),
+        files,
+        savedPaths,
+        stageDefinition,
+        anchorDefinitions,
       );
-      for (const { definition, path } of anchors) {
+      for (const { path, definition } of writes) {
+        if (request !== selection.current) return;
         await fileUtils.writeFile(
           directoryHandle,
           path,
           serializeDefinition(definition),
         );
       }
-      setUnsavedKeys(new Set());
+      if (request !== selection.current) return;
+      setSavedPaths(paths);
       notification.success({
         message: `Saved ${stageDefinition.key}`,
         description: `Wrote the stage and ${anchorDefinitions.length} anchor(s). Run the fey-data pipeline to validate and regenerate indices.`,
@@ -432,7 +451,11 @@ export const StageEditor: React.FC<StageEditorProps> = ({
                 <AnchorCard
                   key={definition.key}
                   definition={definition}
-                  isNew={unsavedKeys.has(definition.key)}
+                  isNew={
+                    !savedPaths.has(
+                      entityFileName(EntityType.Anchor, definition.key),
+                    )
+                  }
                   onChange={(updated) => updateAnchor(index, updated)}
                   onRemove={() => removeAnchor(index)}
                 />

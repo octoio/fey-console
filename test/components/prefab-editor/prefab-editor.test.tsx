@@ -133,7 +133,10 @@ describe("PrefabEditor", { timeout: 30000 }, () => {
 });
 
 describe("StageEditor generator", { timeout: 30000 }, () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockReadFile.mockRejectedValue(new DOMException("Missing", "NotFoundError"));
+  });
 
   const open = async () => {
     render(

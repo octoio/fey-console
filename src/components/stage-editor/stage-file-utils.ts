@@ -6,6 +6,20 @@ import {
 import { EntityReference, EntityType } from "@models/common.types";
 import { StageEntityDefinition } from "@models/stage.types";
 import { FileInfo } from "@utils/entity-scanner";
+import { fileUtils } from "@utils/file-utils";
+
+export const readIfPresent = async (
+  directory: FileSystemDirectoryHandle,
+  path: string,
+): Promise<string | null> => {
+  try {
+    return await fileUtils.readFile(directory, path);
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "NotFoundError")
+      return null;
+    throw error;
+  }
+};
 
 export const DEFAULT_OWNER = "Octoio";
 
@@ -41,6 +55,44 @@ export const entityFilePath = (
     ? sibling.path.split("/").slice(0, -1).join("/")
     : type.toLowerCase();
   return directory ? `${directory}/${fileName}` : fileName;
+};
+
+// Resolve the whole batch before writing the stage. The scan may predate a
+// newly created file, so only reuse paths this selection loaded or saved.
+export const prepareStageWrites = async (
+  directory: FileSystemDirectoryHandle,
+  files: FileInfo[],
+  savedPaths: ReadonlyMap<string, string>,
+  stage: StageEntityDefinition,
+  anchors: AnchorEntityDefinition[],
+) => {
+  const paths = new Map<string, string>();
+  const target = (
+    type: EntityType,
+    definition: StageEntityDefinition | AnchorEntityDefinition,
+  ) => {
+    const name = entityFileName(type, definition.key);
+    const path = entityFilePath(files, type, definition.key);
+    if (paths.has(name)) throw new Error(`Duplicate destination: ${path}`);
+    if (savedPaths.has(name) && savedPaths.get(name) !== path)
+      throw new Error(`File path changed for ${name}. Reopen the stage.`);
+    paths.set(name, path);
+    return { path, definition };
+  };
+  const writes = [
+    target(EntityType.Stage, stage),
+    ...anchors.map((anchor) => target(EntityType.Anchor, anchor)),
+  ];
+  await Promise.all(
+    Array.from(paths, async ([name, path]) => {
+      if (savedPaths.has(name)) return;
+      const content = await readIfPresent(directory, path).catch((error) => {
+        throw new Error(`${path}: ${String(error)}`);
+      });
+      if (content !== null) throw new Error(`File already exists: ${path}`);
+    }),
+  );
+  return { paths, writes };
 };
 
 // Each variant's defaults contain its required fields. Allow extra fields and
