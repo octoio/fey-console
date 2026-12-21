@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   ALL_FACTIONS,
+  modelKeyProblem,
   Faction,
   type CharacterEntityDefinition,
 } from "@models/character.types";
@@ -78,4 +79,13 @@ describe("character.types body_radius", () => {
       VillageDog: 0.35,
     });
   });
+});
+
+describe("model key syntax", () => {
+  it.each(["A", "1rat", "-rat", "rat-", "rat.", "a/b", "a\n", "a".repeat(65), "", ["rat"]])(
+    "rejects %j", (key) => expect(modelKeyProblem(key)).toBeTruthy(),
+  );
+  it.each(["a", "a".repeat(64), "a..b--c_", null, undefined])(
+    "accepts %j", (key) => expect(modelKeyProblem(key)).toBeUndefined(),
+  );
 });

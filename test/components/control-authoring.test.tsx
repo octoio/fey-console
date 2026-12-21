@@ -138,16 +138,20 @@ it.each([
   }
 });
 
-async function openStatus(entity: object) {
-  const directory = folder(null, { "actual.status.json": JSON.stringify({ ...ref, entity }) });
+async function openProperties(path: string, definition: object, label: string) {
+  const directory = folder(null, { [path]: JSON.stringify(definition) });
   const { entities, files, shellStatuses } = await scanFolderForEntities("test", directory);
   const write = vi.spyOn(fileUtils, "writeFile").mockResolvedValue();
   render(<App><PropertiesEditor directoryHandle={directory} files={files}
     entityReferences={entities} shellStatuses={shellStatuses} /></App>);
   fireEvent.mouseDown(screen.getByRole("combobox", { name: "Properties file" }));
-  fireEvent.click(await screen.findByText("actual.status.json", { selector: ".ant-select-item-option-content" }));
-  await screen.findByLabelText("duration (s)");
+  fireEvent.click(await screen.findByText(path, { selector: ".ant-select-item-option-content" }));
+  await screen.findByLabelText(label);
   return write;
+}
+
+async function openStatus(entity: object) {
+  return openProperties("actual.status.json", { ...ref, entity }, "duration (s)");
 }
 
 it("refuses malformed enrage_badge until explicitly repaired and preserves siblings", async () => {
@@ -248,8 +252,11 @@ it("authors skill icons and clears overrides without changing other fields", asy
   for (const key of ["icon_glyph", "icon_element", "icon_weapon"]) expect(entity()).not.toHaveProperty(key);
 });
 
-it.each([{ icon_glyph: ["Bolt"] }, { icon_element: "Ward" }, { icon_weapon: {} }])(
-  "blocks malformed skill icon JSON %j", async (patch) => {
+it.each([
+  { icon_glyph: ["Bolt"] }, { icon_element: "Ward" }, { icon_weapon: {} },
+  { fallback_clip: "" }, { fallback_clip: ["roar"] }, { fallback_clip: false },
+])(
+  "blocks malformed skill JSON %j", async (patch) => {
     const definition = JSON.parse(skill(null));
     Object.assign(definition.entity, patch);
     const directory = folder(null);
@@ -301,4 +308,50 @@ it("requires explicit repair of malformed status icons", async () => {
   fireEvent.click(save);
   await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
   expect(JSON.parse(write.mock.calls[0][2]).entity).toEqual(control.entity);
+});
+
+it.each([undefined, null, "roar", {}])("round-trips and repairs fallback_clip %j", (fallback_clip) => {
+  const store = useSkillStore.getState();
+  const original = JSON.parse(skill(null));
+  original.entity.fallback_clip = fallback_clip;
+  store.importFromJson(JSON.stringify(original));
+  store.updateEffort(true);
+  const entity = () => JSON.parse(store.exportToJson()).entity;
+  expect(entity().fallback_clip).toEqual(fallback_clip);
+  expect("fallback_clip" in entity()).toBe(fallback_clip !== undefined);
+  render(<SkillPropertiesSection />);
+  if (fallback_clip && typeof fallback_clip !== "string")
+    fireEvent.click(screen.getByRole("button", { name: "Clear invalid fallback_clip" }));
+  const input = screen.getByLabelText("Fallback clip");
+  fireEvent.change(input, { target: { value: "shout" } });
+  act(() => { expect(entity()).toMatchObject({ fallback_clip: "shout", future: 42 }); });
+  fireEvent.change(input, { target: { value: "" } });
+  act(() => { expect(entity()).not.toHaveProperty("fallback_clip"); });
+});
+
+it.each([undefined, null, {}, "lp-rat"])("keeps model_key %j independent of family", async (model_key) => {
+  const entity = { model_key, model_family: "rat", structure: true, future: 42 };
+  const write = await openProperties("rat.character.json", {
+    ...ref, type: EntityType.Character, key: "Rat", id: "Octoio:Character:Rat:2", entity,
+  }, "model family");
+  const save = screen.getByRole("button", { name: "Save" });
+  const checkSave = async (key?: unknown) => {
+    const index = write.mock.calls.length;
+    fireEvent.click(save);
+    await waitFor(() => expect(write).toHaveBeenCalledTimes(index + 1));
+    expect(JSON.parse(write.mock.calls[index][2]).entity).toStrictEqual(
+      JSON.parse(JSON.stringify({ ...entity, model_family: "wolf", model_key: key })));
+  };
+  fireEvent.change(screen.getByLabelText("model family"), { target: { value: "wolf" } });
+  if (model_key && typeof model_key !== "string") {
+    fireEvent.click(save);
+    expect(await screen.findByText(/model_key must/)).toBeInTheDocument();
+    expect(write).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Clear invalid model_key" }));
+  } else await checkSave(model_key);
+  const input = screen.getByLabelText("model key");
+  fireEvent.change(input, { target: { value: "lp-wolf.2_a" } });
+  await checkSave("lp-wolf.2_a");
+  fireEvent.change(input, { target: { value: "" } });
+  await checkSave();
 });
