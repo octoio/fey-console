@@ -122,6 +122,13 @@ const openVillage = () => {
   fireEvent.click(screen.getByText("thevillage.stage.json"));
 };
 
+const add = (key: string) => {
+  fireEvent.change(screen.getByPlaceholderText("New anchor key"), {
+    target: { value: key },
+  });
+  fireEvent.click(screen.getByText("Add Anchor"));
+};
+
 describe("StageEditor", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -442,12 +449,6 @@ describe("StageEditor", () => {
       { target: { value: key } },
     );
     fireEvent.click(screen.getByText("Create Stage"));
-  };
-  const add = (key: string) => {
-    fireEvent.change(screen.getByPlaceholderText("New anchor key"), {
-      target: { value: key },
-    });
-    fireEvent.click(screen.getByText("Add Anchor"));
   };
 
   it("rejects manual creation over scanned files including untyped case variants", () => {
@@ -934,5 +935,143 @@ describe("StageEditor", () => {
     });
     const second = JSON.parse(mockWriteFile.mock.calls[1][2] as string);
     expect("ground" in second.entity).toBe(false);
+  });
+});
+
+describe("StageEditor ground spans", { timeout: 30000 }, () => {
+  const box = { shape: "Box", x: 0, z: 0, half_x: 7, half_z: 2 };
+  const deck = { group: "stream", deck_id: "east" };
+  const ground = [
+    { ...box, kind: "Water", span: ["River", "stream"] },
+    { ...box, kind: "Paved", span: ["Deck", deck], yaw: 15, effects: [] },
+    {
+      ...box,
+      kind: "Paved",
+      span: ["Bay", { ...deck, positive: true, negative: false }],
+      radius: 4.5,
+      yaw: 15,
+    },
+  ];
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    mockReadFile
+      .mockReset()
+      .mockResolvedValueOnce(
+        JSON.stringify({
+          ...villageStage,
+          entity: { ...villageStage.entity, ground },
+        }),
+      )
+      .mockResolvedValueOnce(serializeDefinition(villagePortal));
+    renderEditor();
+    openVillage();
+    await screen.findByText("Ground (3)");
+  });
+
+  const save = () =>
+    screen.getByRole("button", { name: "Save Stage & Anchors" });
+  const blocked = (reason: RegExp) => {
+    fireEvent.click(save());
+    expect(mockWriteFile).not.toHaveBeenCalled();
+    expect(screen.getByText(reason)).toBeInTheDocument();
+  };
+  const pick = (name: string, value: string) => {
+    fireEvent.mouseDown(screen.getByRole("combobox", { name }));
+    fireEvent.click(
+      screen
+        .getAllByText(value, { selector: ".ant-select-item-option-content" })
+        .at(-1)!,
+    );
+  };
+
+  it("blocks a Circle Deck and restores its authored box on repair", async () => {
+    pick("ground 1 shape", "Circle");
+    blocked(/ground 1.*Deck.*Box/i);
+    pick("ground 1 shape", "Box");
+    fireEvent.click(save());
+    await waitFor(() => expect(mockWriteFile).toHaveBeenCalledTimes(2));
+    expect(
+      JSON.parse(String(mockWriteFile.mock.calls[0][2])).entity.ground,
+    ).toEqual(ground);
+  });
+
+  it("keeps an authored optional Box radius through a Bay shape repair", async () => {
+    pick("ground 2 shape", "Circle");
+    blocked(/ground 2.*Bay.*Box/i);
+    pick("ground 2 shape", "Box");
+    fireEvent.click(save());
+    await waitFor(() => expect(mockWriteFile).toHaveBeenCalledTimes(2));
+    expect(
+      JSON.parse(String(mockWriteFile.mock.calls[0][2])).entity.ground,
+    ).toEqual(ground);
+  });
+
+  it("preflights a new anchor only after span repair and reuses its saved path", async () => {
+    entries.mockReset().mockReturnValue([]);
+    mockReadFile.mockRejectedValueOnce(
+      new DOMException("Missing", "NotFoundError"),
+    );
+    add("New");
+    pick("ground 1 shape", "Circle");
+    blocked(/ground 1.*Deck.*Box/i);
+    expect(entries).not.toHaveBeenCalled();
+
+    pick("ground 1 shape", "Box");
+    fireEvent.click(save());
+    await waitFor(() => expect(mockNotification.success).toHaveBeenCalled());
+    expect(entries).toHaveBeenCalledTimes(1);
+    expect(mockWriteFile.mock.calls[2][1]).toBe("anchor/new.anchor.json");
+
+    mockReadFile.mockResolvedValue("exists");
+    fireEvent.click(save());
+    await waitFor(() => expect(mockWriteFile).toHaveBeenCalledTimes(6));
+    expect(entries).toHaveBeenCalledTimes(1);
+    expect(mockWriteFile.mock.calls[5][1]).toBe("anchor/new.anchor.json");
+    expect(
+      JSON.parse(String(mockWriteFile.mock.calls[3][2])).entity.ground,
+    ).toEqual(ground);
+  });
+
+  it("checks kind and matching yaw after edits and saves a repaired pair", async () => {
+    pick("ground 0 kind", "Dry");
+    blocked(/ground 0.*River.*Water/i);
+    pick("ground 0 kind", "Water");
+    const turn = (i: number) =>
+      fireEvent.change(screen.getByLabelText(`ground ${i} yaw`), {
+        target: { value: "30" },
+      });
+    turn(2);
+    blocked(/ground 2.*Bay.*yaw.*15/i);
+    turn(1);
+    fireEvent.click(save());
+    await waitFor(() => expect(mockWriteFile).toHaveBeenCalledTimes(2));
+    expect(
+      JSON.parse(String(mockWriteFile.mock.calls[0][2])).entity.ground,
+    ).toEqual([
+      ground[0],
+      { ...ground[1], yaw: 30 },
+      { ...ground[2], yaw: 30 },
+    ]);
+  });
+
+  it("blocks orphaned spans until their dependents are removed", async () => {
+    const remove = () =>
+      fireEvent.click(
+        screen
+          .getByText("ground 0")
+          .closest(".ant-card-head")!
+          .querySelector("button")!,
+      );
+    remove();
+    blocked(/Deck.*River.*stream/i);
+    remove();
+    blocked(/Bay.*Deck.*east/i);
+    remove();
+    fireEvent.click(save());
+    await waitFor(() => expect(mockWriteFile).toHaveBeenCalledTimes(2));
+    expect(
+      JSON.parse(String(mockWriteFile.mock.calls[0][2])).entity,
+    ).not.toHaveProperty("ground");
   });
 });

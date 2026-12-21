@@ -5,6 +5,7 @@ import {
   ALL_GROUND_KINDS,
   createDefaultGroundZone,
   GroundZone,
+  ObstacleShape,
 } from "@models/stage.types";
 import { GroundEffectsEditor } from "./ground-effects-editor";
 import { ShapeInputs } from "./shape-inputs";
@@ -27,6 +28,22 @@ const GroundZoneCard: React.FC<GroundZoneCardProps> = ({
   const label = `ground ${index}`;
   // An optional field is absent from the JSON when cleared
   const set = (patch: Partial<GroundZone>) => onChange(dropUndefined({ ...zone, ...patch }));
+
+  // A Deck or Bay must return to Box before saving. Keep its authored
+  // dimensions and yaw through the temporary Circle edit.
+  const changeFootprint = (next: GroundZone) => {
+    if (next.shape === zone.shape || !zone.span || zone.span[0] === "River") {
+      onChange(next);
+    } else if (next.shape === ObstacleShape.Circle) {
+      set({ shape: next.shape });
+    } else {
+      set({
+        shape: next.shape,
+        half_x: zone.half_x ?? next.half_x,
+        half_z: zone.half_z ?? next.half_z,
+      });
+    }
+  };
 
   return (
     <Card
@@ -54,7 +71,7 @@ const GroundZoneCard: React.FC<GroundZoneCardProps> = ({
             options={ALL_GROUND_KINDS.map((kind) => ({ value: kind, label: kind }))}
           />
           {/* stage.atd: a ground zone's radius and half extents are at least 0.1 */}
-          <ShapeInputs label={label} value={zone} onChange={onChange} minSize={0.1} />
+          <ShapeInputs label={label} value={zone} onChange={changeFootprint} minSize={0.1} />
         </Space>
         <GroundEffectsEditor
           label={label}
