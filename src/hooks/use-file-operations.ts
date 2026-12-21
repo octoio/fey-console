@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { DraftState } from "@hooks/use-json-operations";
 import { useSkillStore } from "@store/skill.store";
+import { scanFolderForEntities } from "@utils/entity-scanner";
 import { fileUtils } from "@utils/file-utils";
 import { skillSaveProblem } from "@utils/release-status";
 
@@ -12,7 +13,7 @@ export const useFileOperations = (
   invalidateDraft?: () => void,
   draft: DraftState = "exported",
 ) => {
-  const { importFromJson, comboFiles, dominateStatuses = [] } = useSkillStore();
+  const { importFromJson, comboFiles, dominateStatuses, manaFacts } = useSkillStore();
   const [loadedFile, setSelectedFile] = useState("");
   const [destinationFile, setDestinationFile] = useState("");
 
@@ -73,7 +74,13 @@ export const useFileOperations = (
       const dirHandle =
         directoryHandle ?? (await fileUtils.requestDirectoryHandle());
       if (!dirHandle || request.signal.aborted) return;
-      const problem = await skillSaveProblem(dirHandle, filePath, jsonInput, dominateStatuses, comboFiles);
+      const facts = directoryHandle
+        ? { comboFiles, dominateStatuses, manaFacts }
+        : await scanFolderForEntities(dirHandle.name, dirHandle);
+      if (request.signal.aborted) return;
+      const problem = await skillSaveProblem(
+        dirHandle, filePath, jsonInput, facts.dominateStatuses, facts.comboFiles, facts.manaFacts.weaponAttacks,
+      );
       if (request.signal.aborted) return;
       if (problem) {
         setSuccess(null);

@@ -685,9 +685,12 @@ export const useSkillStore = create<SkillEditorState>()(
       exportToJson: () => {
         // Update skill data from nodes first
         get().nodesToSkill();
-        const { skillData } = get();
-        // JSON.stringify would silently turn an overflowing duration into null.
-        const problem = skillData && skillPresentationProblem(skillData.entity);
+        const { skillData, manaFacts } = get();
+        // Validate the actual export, including the retained tree when the canvas is empty.
+        const problem = skillData && (
+          actionProblem(skillData, manaFacts.weaponAttacks) ??
+          skillPresentationProblem(skillData.entity)
+        );
         if (problem) throw new Error(problem);
         return JSON.stringify(skillData, null, 2);
       },
@@ -711,8 +714,6 @@ export const useSkillStore = create<SkillEditorState>()(
           get().edges,
         );
         if (executionTree) {
-          const problem = actionProblem(executionTree, skillData.entity.attack_timing != null);
-          if (problem) throw new Error(problem);
           get().updateSkillEntity((entity) => ({
             ...entity,
             execution_root: executionTree,

@@ -48,6 +48,78 @@ afterEach(() => {
   useSkillStore.setState(useSkillStore.getInitialState());
 });
 
+function weaponFolder() {
+  const slash = { type: "Skill", owner: "Octoio", key: "Slash", version: 1, id: "Octoio:Skill:Slash:1" };
+  const weapon = { type: "Weapon", owner: "Octoio", key: "Falchion", version: 1, id: "Octoio:Weapon:Falchion:1",
+    entity: { basic_attack: slash } };
+  const text = (timing: object, action = { type: "Hit" }) => JSON.stringify({
+    ...slash,
+    entity: { ...timing, execution_root: { type: "Requirement", child: {
+      type: "Sequence", loop: 1, children: [{ type: "Parallel", loop: 1, children: [action] }],
+    } } },
+  });
+  const directory = folder(null, {
+    "blade.weapon.json": JSON.stringify(weapon),
+    "renamed.skill.json": text({ attack_timing: { type: "Strike" }, hit_delay: 0.2 }),
+  });
+  return { directory, text };
+}
+
+it.each([{}, { attack_timing: { type: "FirstEffectFor", weapon: "Bow" } }])(
+  "requires Strike on direct weapon hits for export and Save As with %j", async (timing) => {
+    const { directory, text } = weaponFolder();
+    const { manaFacts } = await scanFolderForEntities("test", directory);
+    const store = useSkillStore.getState();
+    store.setManaFacts(manaFacts);
+    store.importFromJson(text(timing));
+    expect(() => store.exportToJson()).toThrow(/Strike.*hit_delay/);
+    const write = vi.spyOn(fileUtils, "writeFile").mockResolvedValue();
+    const error = vi.fn();
+    const { result, rerender } = renderHook((input: string) =>
+      useFileOperations(directory, input, vi.fn(), error), { initialProps: text(timing) });
+    const expectBlocked = async (path: string) => {
+      error.mockClear();
+      act(() => result.current.setDestinationFile(path));
+      await act(() => result.current.handleSaveToFile());
+      expect(error).toHaveBeenLastCalledWith(expect.stringMatching(/Strike.*hit_delay/));
+      expect(write).not.toHaveBeenCalled();
+    };
+    await expectBlocked("renamed.skill.json");
+    await expectBlocked("copy.skill.json");
+    const repaired = text({ attack_timing: { type: "Strike" }, hit_delay: 0.2 });
+    rerender(repaired);
+    await act(() => result.current.handleSaveToFile());
+    expect(write).toHaveBeenCalledWith(directory, "copy.skill.json", repaired);
+
+    const projectile = text(timing, { type: "Projectile" });
+    act(() => { store.importFromJson(projectile); });
+    act(() => { expect(JSON.parse(store.exportToJson())).toEqual(JSON.parse(projectile)); });
+    rerender(projectile);
+    await act(() => result.current.handleSaveToFile());
+    expect(write).toHaveBeenLastCalledWith(directory, "copy.skill.json", projectile);
+  },
+);
+
+it("checks the picked folder and protects a weapon attack from a different skill id", async () => {
+  const { directory, text } = weaponFolder();
+  const pick = vi.spyOn(fileUtils, "requestDirectoryHandle").mockResolvedValue(directory);
+  const write = vi.spyOn(fileUtils, "writeFile").mockResolvedValue();
+  const error = vi.fn();
+  try {
+    const { result, rerender } = renderHook((input: string) =>
+      useFileOperations(null, input, vi.fn(), error), { initialProps: text({}) });
+    act(() => result.current.setDestinationFile("renamed.skill.json"));
+    await act(() => result.current.handleSaveToFile());
+    expect(error).toHaveBeenCalledWith(expect.stringMatching(/Strike.*hit_delay/));
+    rerender(skill(null));
+    await act(() => result.current.handleSaveToFile());
+    expect(error).toHaveBeenLastCalledWith(expect.stringContaining("weapon"));
+    expect(write).not.toHaveBeenCalled();
+  } finally {
+    pick.mockRestore();
+  }
+});
+
 it("picks the renamed Dominate by identity and clears the shortcut", async () => {
   const { dominateStatuses, releaseProblems } = await scanFolderForEntities("test", folder(ref));
   expect(releaseProblems).toEqual([]);

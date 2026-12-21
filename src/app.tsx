@@ -16,6 +16,7 @@ import { useSkillStore } from "@store/skill.store";
 import { armourProblems } from "@utils/armour-check";
 import { balanceTuningProblems } from "@utils/balance-check";
 import { scanFolderForEntities } from "@utils/entity-scanner";
+import { emptyManaFacts } from "@utils/free-skill-check";
 import { prefixProblems } from "@utils/prefix-check";
 
 // Lazy load the heavy SkillEditor component
@@ -93,7 +94,7 @@ const AppContent: React.FC = () => {
     const id = ++scanId.current;
     setSelectedFolder(folderPath);
     setFolder(emptyFolder);
-    useSkillStore.setState({ dominateStatuses: [], comboFiles: [] });
+    useSkillStore.setState({ dominateStatuses: [], comboFiles: [], manaFacts: emptyManaFacts() });
     setLoading(!!dirHandle);
     if (!dirHandle) return;
     try {
