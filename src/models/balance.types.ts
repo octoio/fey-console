@@ -4,7 +4,9 @@ import { EntityReference, IntRange, Metadata } from "./common.types";
 import { DamageKind } from "./effect.types";
 import { EquipmentCategory, Purpose } from "./equipment.types";
 import { XpChart } from "./progression.types";
+import { QualityType } from "./quality.types";
 import { StatType } from "./stat.types";
+import { StatusDuration } from "./status.types";
 import { Trigger, TriggerOn } from "./trigger.types";
 
 export type FactionRelationKind = "Hostile" | "Friendly";
@@ -43,6 +45,7 @@ export interface Balance {
   threat: BalanceThreat;
   /** The skill book chance, the cards of a pick and the loot range (#38). */
   loot: BalanceLoot;
+  personal: { oath_broken: { status: EntityReference; durations: StatusDuration[] } };
   /** The flask, revive and health globe numbers (#38). */
   survival: BalanceSurvival;
   /** The mitigation, level difference, attack speed and crowd-control numbers (#38). */
@@ -145,6 +148,10 @@ export interface BalanceLoot {
   pick_options: number;
   /** How close, on the ground plane, a character must stand to open a corpse. */
   loot_range: number;
+  personal_book: EntityReference;
+  reward_table: EntityReference;
+  reward_book_quality: QualityType;
+  gear_table: EntityReference;
 }
 
 /** How a skill's level scales it when its own experience table does not say (#38). */
@@ -196,8 +203,8 @@ export interface BalanceDelirium {
 
 /**
  * The Whispering Shrine (#541): a player gives a price (a toll on its Health, gold or an item), once per shrine and
- * visit, and one draw answers: a reward, the party's delirium, or nothing. The toll and the boon are the statuses
- * ShrineToll and ShrineBoon, whose magnitudes are their own; the toll's stack size is the most a hero may carry.
+ * visit, and one draw answers: a reward, the party's delirium, or nothing. The toll and boon statuses set their own
+ * magnitudes. The toll's stack size is the most a hero may carry.
  */
 export interface BalanceSacrificeShrine {
   /** The gold price before any quest is won (min 0). */
@@ -214,6 +221,8 @@ export interface BalanceSacrificeShrine {
   boon_chance: number;
   /** The chance a generated combat stage carries one, in [0, 1]. */
   place_chance: number;
+  toll: EntityReference;
+  boon: EntityReference;
 }
 
 /** How much threat each kind of hit draws, and how long a fight lasts without activity (#38). */

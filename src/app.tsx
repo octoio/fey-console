@@ -101,15 +101,16 @@ const AppContent: React.FC = () => {
       useSkillStore.getState().setManaFacts(result.manaFacts);
       useSkillStore.getState().setStatusDurations(result.statusDurations);
       const facts = result.armourFacts;
-      const armour = [
+      const balanceProblems = [
+        ...result.balanceProblems,
         ...armourProblems(facts),
         ...prefixProblems(facts),
         ...(facts.balance !== undefined && facts.tuning
           ? balanceTuningProblems(facts.balance, facts.tuning)
           : []),
       ];
-      if (armour.length > 0)
-        notification.warning({ message: "Balance data refused by fey-data", description: armour.join("\n") });
+      if (balanceProblems.length > 0)
+        notification.warning({ message: "Balance data refused by fey-data", description: balanceProblems.join("\n") });
       if (result.blockProblems.length > 0)
         notification.warning({ message: "Block data refused by fey-data", description: result.blockProblems.join("\n") });
       setFolder({

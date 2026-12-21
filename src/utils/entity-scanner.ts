@@ -6,6 +6,7 @@ import {
 } from "@models/common.types";
 import { ShellStatus, shellStatus } from "@models/curse.types";
 import { ArmourFacts, collectArmourFacts, emptyArmourFacts } from "@utils/armour-check";
+import { BalanceRules } from "@utils/balance-rules";
 import { blockShareProblems } from "@utils/block-check";
 import { ManaFacts, collectManaFacts, emptyManaFacts } from "@utils/free-skill-check";
 import { StatusDurations, collectStatusDurations } from "@utils/status-duration";
@@ -47,12 +48,13 @@ const mapEntityReferencesFromFileEntityReferences = (
 export async function scanFolderForEntities(
   folderPath: string,
   dirHandle: FileSystemDirectoryHandle | null,
-): Promise<ScanFacts & { entities: EntityReferences; files: FileInfo[] }> {
+): Promise<Omit<ScanFacts, "rules"> & { balanceProblems: string[]; entities: EntityReferences; files: FileInfo[] }> {
   // Group entities by type
   const entityReferences: FileEntityReferences =
     getDefaultEntityReferences() as FileEntityReferences;
   const allFiles: FileInfo[] = [];
   const facts: ScanFacts = {
+    rules: new BalanceRules(),
     manaFacts: emptyManaFacts(),
     shellStatuses: [],
     statusDurations: {},
@@ -69,10 +71,12 @@ export async function scanFolderForEntities(
       console.log(`Found ${allFiles.length} files`);
     } else throw new Error("Directory handle is required for scanning");
 
+    const { rules, ...result } = facts;
     return {
+      balanceProblems: rules.problems(entityReferences),
       entities: mapEntityReferencesFromFileEntityReferences(entityReferences),
       files: allFiles,
-      ...facts,
+      ...result,
     };
   } catch (error) {
     console.error("Error scanning folder for entities:", error);
@@ -84,6 +88,7 @@ export async function scanFolderForEntities(
 
 /** What the scan gathers from the files besides the references. */
 interface ScanFacts {
+  rules: BalanceRules;
   manaFacts: ManaFacts;
   statusDurations: StatusDurations;
   shellStatuses: ShellStatus[];
@@ -152,7 +157,7 @@ async function processJsonFile(
   filePath: string,
   entityReferences: FileEntityReferences,
   fileList: FileInfo[],
-  { manaFacts, statusDurations, shellStatuses, armourFacts, blockProblems }: ScanFacts,
+  { rules, manaFacts, statusDurations, shellStatuses, armourFacts, blockProblems }: ScanFacts,
 ): Promise<void> {
   try {
     // Get file handle
@@ -196,6 +201,7 @@ async function processJsonFile(
 
       // Add to appropriate category
       entityReferences[entityType].push(entityRef);
+      rules.collect(json);
       if (entityType === EntityType.Status) {
         const shield = shellStatus(mapEntityReferenceFromFileEntityReference(entityRef), json.entity);
         if (shield) shellStatuses.push(shield);

@@ -75,10 +75,11 @@ describe.skipIf(!hasShippedData)(shippedTitle("shipped data through the editor")
   it("indexes every entity file in the folder scan", async () => {
     vi.spyOn(console, "log").mockImplementation(() => undefined);
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const { entities, files } = await scanFolderForEntities(
+    const { entities, files, balanceProblems } = await scanFolderForEntities(
       "data/json",
       handleOf(JSON_DIR),
     );
+    expect(balanceProblems).toEqual([]);
     const indexed = Object.values(entities).reduce((n, r) => n + r.length, 0);
     expect(warn.mock.calls.map((c) => String(c[0]))).toEqual([]);
     expect(indexed).toBe(files.filter((f) => f.name.endsWith(".json")).length);
