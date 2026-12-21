@@ -13,7 +13,7 @@ export const useFileOperations = (
   invalidateDraft?: () => void,
   draft: DraftState = "exported",
 ) => {
-  const { importFromJson, comboFiles, projectiles, dominateStatuses, manaFacts } = useSkillStore();
+  const { importFromJson, comboFiles, projectiles, dominateStatuses, manaFacts, loadedStrikeId } = useSkillStore();
   const [loadedFile, setSelectedFile] = useState("");
   const [destinationFile, setDestinationFile] = useState("");
 
@@ -79,7 +79,7 @@ export const useFileOperations = (
         : await scanFolderForEntities(dirHandle.name, dirHandle);
       if (request.signal.aborted) return;
       const problem = await skillSaveProblem(
-        dirHandle, filePath, jsonInput, facts.dominateStatuses, facts.comboFiles, facts.projectiles, facts.manaFacts.weaponAttacks,
+        dirHandle, filePath, jsonInput, facts.dominateStatuses, facts.comboFiles, facts.projectiles, facts.manaFacts, loadedStrikeId,
       );
       if (request.signal.aborted) return;
       if (problem) {

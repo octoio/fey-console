@@ -35,6 +35,7 @@ const facts = (
   weaponAttacks: string[] = [],
   autoAttacks: string[] = [],
 ): ManaFacts => ({
+  ...emptyManaFacts(),
   skillCosts: Object.fromEntries(Object.entries(costs).map(([k, v]) => [id(k), v])),
   weaponAttacks: weaponAttacks.map(id),
   autoAttacks: autoAttacks.map(id),

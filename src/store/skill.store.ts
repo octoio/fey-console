@@ -31,7 +31,7 @@ import {
   SkillMoveMode,
   SkillTargetType,
 } from "@models/skill.types";
-import { actionProblem, isActionNode, projectileProblem, type PreviewProjectile } from "@utils/action-presentation";
+import { actionProblem, authoredStrike, strikeRequirement, isActionNode, projectileProblem, type PreviewProjectile } from "@utils/action-presentation";
 import { ManaFacts, emptyManaFacts, withSkillCost } from "@utils/free-skill-check";
 import type { DominateStatus } from "@utils/release-status";
 import { StatusDurations } from "@utils/status-duration";
@@ -83,6 +83,7 @@ interface SkillEditorState {
 
   // What the free-skill rule (#478) reads of the scanned folder
   manaFacts: ManaFacts;
+  loadedStrikeId: string | undefined;
   setManaFacts: (facts: ManaFacts) => void;
 
   // The statuses that own their duration (#559), by id
@@ -287,9 +288,11 @@ const convertFlowToExecutionTree = (
   return buildTree(rootNode.id);
 };
 
-function checkPresentation(skill: Skill, projectiles: PreviewProjectile[], weaponAttack: boolean) {
+function checkPresentation(skill: Skill, state: SkillEditorState) {
+  const { projectiles, manaFacts, loadedStrikeId, skillData } = state;
+  if (!skillData) return;
   const problem = actionProblem(skill, (id) =>
-    projectileProblem(skill, projectiles.find((p) => p.id === id)?.entity), weaponAttack);
+    projectileProblem(skill, projectiles.find((p) => p.id === id)?.entity), strikeRequirement(skillData.id, manaFacts, loadedStrikeId));
   if (problem) throw new Error(problem);
 }
 
@@ -328,10 +331,13 @@ export const useSkillStore = create<SkillEditorState>()(
           return false;
         }
 
-        const { manaFacts } = get();
+        const { manaFacts, loadedStrikeId } = get();
+        // Reimporting a manual edit of the same skill must not erase its known timing.
+        const keepStrike = authoredStrike(data.entity) || loadedStrikeId === data.id;
         set(
           {
             skillData: data,
+            loadedStrikeId: keepStrike ? data.id : undefined,
             ...graph,
             manaFacts: data.id
               ? withSkillCost(manaFacts, data.id, data.entity.cost?.mana ?? 0)
@@ -690,8 +696,8 @@ export const useSkillStore = create<SkillEditorState>()(
 
       exportToJson: () => {
         const synced = get().nodesToSkill();
-        const { skillData, projectiles } = get();
-        if (!synced && skillData) checkPresentation(skillData.entity, projectiles, get().manaFacts.weaponAttacks.includes(skillData.id));
+        const { skillData } = get();
+        if (!synced && skillData) checkPresentation(skillData.entity, get());
         return JSON.stringify(skillData, null, 2);
       },
 
@@ -706,13 +712,13 @@ export const useSkillStore = create<SkillEditorState>()(
       },
 
       nodesToSkill: () => {
-        const { skillData, nodes, edges, projectiles } = get();
+        const { skillData, nodes, edges } = get();
         if (!skillData) return false;
         const execution_root = convertFlowToExecutionTree(nodes, edges);
         if (!execution_root) return false;
 
         const skill = { ...skillData.entity, execution_root };
-        checkPresentation(skill, projectiles, get().manaFacts.weaponAttacks.includes(skillData.id));
+        checkPresentation(skill, get());
         get().updateSkillEntity(() => skill);
         return true;
       },
@@ -779,6 +785,7 @@ export const useSkillStore = create<SkillEditorState>()(
       },
 
       manaFacts: emptyManaFacts(),
+      loadedStrikeId: undefined,
       setManaFacts: (facts) => {
         set({ manaFacts: facts });
       },

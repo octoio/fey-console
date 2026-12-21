@@ -2,9 +2,10 @@ import { EntityReference, EntityType, validReference } from "@models/common.type
 import { iconProblem, skillIconFields } from "@models/icon.types";
 import { fallbackClipProblem, type SkillEntityDefinition } from "@models/skill.types";
 import { Status, StatusControlMode } from "@models/status.types";
-import { actionProblem, projectileProblem, type PreviewProjectile } from "./action-presentation";
+import { actionProblem, authoredStrike, hasDirectHit, preserveStrike, strikeRequirement, projectileProblem, type PreviewProjectile } from "./action-presentation";
 import { cardComboProblem } from "./card-combo";
 import { fileUtils } from "./file-utils";
+import { emptyManaFacts, type ManaFacts } from "./free-skill-check";
 
 export interface DominateStatus {
   reference: EntityReference;
@@ -40,14 +41,17 @@ function isSkill(value: Partial<SkillEntityDefinition> | null): value is SkillEn
 async function destinationProblem(
   directory: FileSystemDirectoryHandle,
   path: string,
-  id: string,
-  weaponAttacks: readonly string[],
+  { id, entity }: SkillEntityDefinition,
+  facts: ManaFacts,
 ) {
   try {
     const existing = JSON.parse(await fileUtils.readFile(directory, path));
     if (!isSkill(existing)) return "Only an existing Skill may be overwritten.";
-    if (existing.id !== id && weaponAttacks.includes(existing.id))
+    if (existing.id !== id && facts.weaponAttacks.includes(existing.id))
       return "Cannot replace a weapon basic attack with a different skill id.";
+    if (!facts.weaponScanComplete && authoredStrike(existing.entity) &&
+        entity.attack_timing?.type !== "Strike" && hasDirectHit(entity))
+      return preserveStrike;
   } catch (error) {
     if (!(error instanceof DOMException && error.name === "NotFoundError"))
       return `Cannot verify the destination ${path}.`;
@@ -62,7 +66,8 @@ export async function skillSaveProblem(
   statuses: DominateStatus[],
   comboFiles: { id: string; path: string }[] = [],
   projectiles: PreviewProjectile[] = [],
-  weaponAttacks: readonly string[] = [],
+  facts: ManaFacts = emptyManaFacts(),
+  loadedStrikeId?: string,
 ): Promise<string | undefined> {
   let definition;
   try {
@@ -83,7 +88,7 @@ export async function skillSaveProblem(
       return `Cannot read Preview projectile at ${file.path}.`;
     }
     return "Preview projectile reference has changed.";
-  }, weaponAttacks.includes(definition.id));
+  }, strikeRequirement(definition.id, facts, loadedStrikeId));
   if (actionError) return actionError;
   const clipError = fallbackClipProblem(definition.entity.fallback_clip);
   if (clipError) return clipError;
@@ -108,5 +113,5 @@ export async function skillSaveProblem(
     }
   }
   const comboError = await cardComboProblem(directory, path, definition, comboFiles);
-  return comboError ?? destinationProblem(directory, path, definition.id, weaponAttacks);
+  return comboError ?? destinationProblem(directory, path, definition, facts);
 }

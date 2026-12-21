@@ -91,6 +91,13 @@ async function select(path: string) {
   );
 }
 
+it("warns standalone authors until the full weapon context is available", async () => {
+  await setup();
+  expect(screen.getByText(/weapon validation is unavailable/i)).toHaveTextContent(/full data folder/i);
+  act(() => store().setManaFacts({ ...store().manaFacts, weaponScanComplete: true }));
+  expect(screen.queryByText(/weapon validation is unavailable/i)).toBeNull();
+});
+
 it.each(["validation", "write"])(
   "holds Save until the pending %s finishes and then saves the latest edit",
   async (phase) => {
@@ -539,4 +546,67 @@ it("blocks stale saves after export fails and accepts a corrected export or manu
   await waitFor(() =>
     expect(write).toHaveBeenCalledWith(directory, "copy.skill.json", manual),
   );
+});
+
+it("preserves imported Strike on manual Save As into an empty folder", async () => {
+  const directory = {
+    name: "empty",
+    values: () => [],
+    getFileHandle: async () => {
+      throw new DOMException("missing", "NotFoundError");
+    },
+  } as unknown as FileSystemDirectoryHandle;
+  vi.spyOn(fileUtils, "requestDirectoryHandle").mockResolvedValue(directory);
+  const write = vi.spyOn(fileUtils, "writeFile").mockResolvedValue();
+  render(<JsonImportExport files={[]} directoryHandle={null} />);
+  const editor = await screen.findByLabelText("JSON");
+  const save = screen.getByRole("button", { name: "Save to File" });
+  const draft = (key: string, action: string, timing = {}) =>
+    JSON.stringify({
+      type: "Skill",
+      owner: "Octoio",
+      key,
+      version: 1,
+      id: `Octoio:Skill:${key}:1`,
+      entity: {
+        ...timing,
+        execution_root: { type: "Requirement", child: { type: action } },
+      },
+    });
+  const strike = draft("Slash", "Hit", {
+    attack_timing: { type: "Strike" },
+    hit_delay: 0.2,
+  });
+  fireEvent.change(editor, { target: { value: strike } });
+  fireEvent.click(screen.getByText("Import JSON"));
+  await screen.findByText(/imported successfully/);
+  const path = "copy.skill.json";
+  fireEvent.change(screen.getByPlaceholderText("Destination file path"), {
+    target: { value: path },
+  });
+  async function saveDraft(value: string) {
+    fireEvent.change(editor, { target: { value } });
+    await act(async () => {
+      fireEvent.click(save);
+    });
+  }
+
+  await saveDraft(draft("Slash", "Hit"));
+  expect(write).not.toHaveBeenCalled();
+  expect(screen.getByText(/Keep Strike timing/)).toBeInTheDocument();
+
+  fireEvent.click(screen.getByText("Import JSON"));
+  await screen.findByText(/imported successfully/);
+  expect(() => store().exportToJson()).toThrow(/Keep Strike timing/);
+  fireEvent.change(screen.getByPlaceholderText("Destination file path"), {
+    target: { value: path },
+  });
+  await saveDraft(strike);
+  expect(write).toHaveBeenCalledWith(directory, path, strike);
+  const standalone = draft("New", "Hit");
+  await saveDraft(standalone);
+  expect(write).toHaveBeenLastCalledWith(directory, path, standalone);
+  const projectile = draft("Slash", "Projectile");
+  await saveDraft(projectile);
+  expect(write).toHaveBeenLastCalledWith(directory, path, projectile);
 });

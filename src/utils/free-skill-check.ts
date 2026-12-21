@@ -17,11 +17,17 @@ export interface ManaFacts {
   skillCosts: Record<string, number>;
   /** Ids of the skills some weapon names as its basic attack. */
   weaponAttacks: string[];
+  /** A scan with weapon definitions and no skipped reads or parse failures. */
+  weaponScanComplete: boolean;
+  /** Skills with an authored Strike and a direct Hit, for partial folders. */
+  strikeSkills: string[];
   /** Ids of the skills some character names as its auto attack. */
   autoAttacks: string[];
 }
 
-export const emptyManaFacts = (): ManaFacts => ({ skillCosts: {}, weaponAttacks: [], autoAttacks: [] });
+export const emptyManaFacts = (): ManaFacts => ({
+  skillCosts: {}, weaponAttacks: [], autoAttacks: [], weaponScanComplete: false, strikeSkills: [],
+});
 
 /** Adds what `json` (one entity definition file) tells the rule. */
 export const collectManaFacts = (

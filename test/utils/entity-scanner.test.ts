@@ -218,7 +218,9 @@ describe("entity-scanner", () => {
                     type: "Weapon",
                     owner: "test",
                     key: "sword",
-                    id: 1,
+                    id: "test:Weapon:sword:1",
+                    version: 1,
+                    entity: {},
                   }),
                 ),
             }),
@@ -233,6 +235,7 @@ describe("entity-scanner", () => {
       );
       expect(result.files).toHaveLength(1);
       expect(result.entities.Weapon).toHaveLength(1);
+      expect(result.manaFacts.weaponScanComplete).toBe(false);
     });
 
     it("should handle file processing errors gracefully", async () => {
