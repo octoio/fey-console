@@ -117,6 +117,7 @@ const createMockScanResult = (files: FileInfo[] = []) => ({
   armourFacts: emptyArmourFacts(),
   balanceProblems: [],
   dominateStatuses: [],
+  comboFiles: [],
   releaseProblems: [],
   blockProblems: [],
 });
@@ -340,6 +341,7 @@ describe("App Component", () => {
         armourFacts: emptyArmourFacts(),
         balanceProblems: [],
         dominateStatuses: [],
+        comboFiles: [],
         releaseProblems: [],
         blockProblems: [],
       };

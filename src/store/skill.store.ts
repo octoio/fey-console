@@ -87,6 +87,7 @@ interface SkillEditorState {
   setManaFacts: (facts: ManaFacts) => void;
 
   // The statuses that own their duration (#559), by id
+  comboFiles: { id: string; path: string }[];
   dominateStatuses: DominateStatus[];
   statusDurations: StatusDurations;
   setStatusDurations: (durations: StatusDurations) => void;
@@ -784,6 +785,7 @@ export const useSkillStore = create<SkillEditorState>()(
       setManaFacts: (facts) => {
         set({ manaFacts: facts });
       },
+      comboFiles: [],
       dominateStatuses: [],
       statusDurations: {},
       setStatusDurations: (statusDurations) => {

@@ -71,12 +71,14 @@ export const triggerFreeSkillProblems = (
   facts: ManaFacts,
 ): string[] => {
   if (facts.weaponAttacks.includes(id) || facts.autoAttacks.includes(id)) return [];
-  return (skill.triggers ?? []).flatMap((trigger) =>
-    trigger.effects
-      .filter((effect) => effect.skill && facts.skillCosts[effect.skill.id] === 0)
+  if (!Array.isArray(skill.triggers)) return [];
+  return skill.triggers.flatMap((trigger) => {
+    if (!Array.isArray(trigger?.effects)) return [];
+    return trigger.effects
+      .filter((effect) => effect?.skill && facts.skillCosts[effect.skill.id] === 0)
       .map(
         (effect) =>
           `Skill ${key}: its trigger ${trigger.key} casts ${effect.skill?.key}, which costs no mana; only a basic attack's trigger may cast a free skill`,
-      ),
-  );
+      );
+  });
 };

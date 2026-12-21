@@ -10,7 +10,7 @@ export const useFileOperations = (
   setError: (message: string | null) => void,
   invalidateDraft?: () => void,
 ) => {
-  const { importFromJson, dominateStatuses = [] } = useSkillStore();
+  const { importFromJson, comboFiles, dominateStatuses = [] } = useSkillStore();
   const [selectedFile, setSelectedFile] = useState("");
   const [destinationFile, setDestinationFile] = useState("");
 
@@ -50,7 +50,7 @@ export const useFileOperations = (
     if (!filePath) return;
 
     try {
-      const problem = await skillSaveProblem(dirHandle, filePath, jsonInput, dominateStatuses);
+      const problem = await skillSaveProblem(dirHandle, filePath, jsonInput, dominateStatuses, comboFiles);
       if (problem) {
         setSuccess(null);
         setError(problem);
