@@ -330,7 +330,7 @@ describe("useFileOperations Hook", () => {
     it("should request directory handle when none provided", async () => {
       const testJsonInput = skill("lightning");
       const testFilePath = "skills/lightning.skill.json";
-      const newDirectoryHandle = {} as FileSystemDirectoryHandle;
+      const newDirectoryHandle = { values: () => [] } as unknown as FileSystemDirectoryHandle;
 
       vi.mocked(fileUtils.requestDirectoryHandle).mockResolvedValue(
         newDirectoryHandle,

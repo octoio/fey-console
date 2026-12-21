@@ -287,9 +287,9 @@ const convertFlowToExecutionTree = (
   return buildTree(rootNode.id);
 };
 
-function checkPresentation(skill: Skill, projectiles: PreviewProjectile[]) {
+function checkPresentation(skill: Skill, projectiles: PreviewProjectile[], weaponAttack: boolean) {
   const problem = actionProblem(skill, (id) =>
-    projectileProblem(skill, projectiles.find((p) => p.id === id)?.entity));
+    projectileProblem(skill, projectiles.find((p) => p.id === id)?.entity), weaponAttack);
   if (problem) throw new Error(problem);
 }
 
@@ -691,7 +691,7 @@ export const useSkillStore = create<SkillEditorState>()(
       exportToJson: () => {
         const synced = get().nodesToSkill();
         const { skillData, projectiles } = get();
-        if (!synced && skillData) checkPresentation(skillData.entity, projectiles);
+        if (!synced && skillData) checkPresentation(skillData.entity, projectiles, get().manaFacts.weaponAttacks.includes(skillData.id));
         return JSON.stringify(skillData, null, 2);
       },
 
@@ -712,7 +712,7 @@ export const useSkillStore = create<SkillEditorState>()(
         if (!execution_root) return false;
 
         const skill = { ...skillData.entity, execution_root };
-        checkPresentation(skill, projectiles);
+        checkPresentation(skill, projectiles, get().manaFacts.weaponAttacks.includes(skillData.id));
         get().updateSkillEntity(() => skill);
         return true;
       },

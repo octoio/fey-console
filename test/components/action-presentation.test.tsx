@@ -59,7 +59,7 @@ it("selects multiple Hit roles and distinguishes explicit false from unset", asy
   };
   store().importFromJson(
     JSON.stringify({
-      entity: { target_type: "Position", execution_root: hit },
+      entity: { attack_timing: { type: "Strike" }, hit_delay: 0.1, target_type: "Position", execution_root: hit },
     }),
   );
   const { unmount } = render(<Action />);

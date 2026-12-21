@@ -1,3 +1,4 @@
+import { timingProblem } from "./attack-timing";
 import { EntityReference, Metadata, Vector3 } from "./common.types";
 import {
   DamageKind,
@@ -237,10 +238,10 @@ export function fallbackClipProblem(clip: unknown) {
     return "fallback_clip must be a nonempty string.";
 }
 
-export type AttackTiming = { type: "Cast" | "Strike" } | { type: "FirstEffectFor"; weapon: WeaponCategory };
+export type AttackTiming = { type: "Strike" } | { type: "FirstEffectFor"; weapon: WeaponCategory };
 
 export function validTiming(timing: AttackTiming) {
-  return timing.type === "Cast" || timing.type === "Strike" ||
+  return timing.type === "Strike" ||
     (timing.type === "FirstEffectFor" && ALL_WEAPON_CATEGORIES.includes(timing.weapon));
 }
 
@@ -254,9 +255,12 @@ export function validReleaseScale(scale: unknown): boolean {
   return duration > 0 && Number.isFinite(duration) && Number.isFinite(Math.fround(1 / duration));
 }
 
-export function skillPresentationProblem({ attack_timing, clamp_cursor, vfx, target_type, channel }: Skill) {
+export function skillPresentationProblem(skill: Skill) {
+  const { attack_timing, clamp_cursor, vfx, target_type, channel } = skill;
   if (attack_timing != null && !validTiming(attack_timing))
-    return "attack_timing must be Cast, Strike or FirstEffectFor with a weapon category.";
+    return "Use Strike or FirstEffectFor with a weapon category, or omit attack_timing for Cast.";
+  const timingError = timingProblem(skill);
+  if (timingError) return timingError;
   if (clamp_cursor != null && typeof clamp_cursor !== "boolean") return "clamp_cursor must be a boolean.";
   if (clamp_cursor && (target_type !== SkillTargetType.Position || channel != null))
     return "clamp_cursor requires an unchannelled Position target.";

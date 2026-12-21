@@ -80,6 +80,7 @@ export function isActionNode(
 type Action = {
   type: string;
   presentation_roles?: string[];
+  strike_cue?: unknown;
   hit_effect?: { target_mechanic?: Mechanic };
   status_effect?: { target_mechanic?: Mechanic };
   target_mechanic?: Mechanic;
@@ -184,10 +185,18 @@ export function projectileProblem(skill: Skill, p?: ProjectileEntity) {
   return "Preview requires a ground Arc or Straight projectile, or a channelled Beam with a None target.";
 }
 
+function actionTimingProblem(node: Action, skill: Skill, weaponAttack: boolean) {
+  if (node.strike_cue !== undefined && skill.attack_timing == null)
+    return "strike_cue requires attack_timing.";
+  if (node.type === "Hit" && weaponAttack &&
+      (skill.attack_timing?.type !== "Strike" || skill.hit_delay == null))
+    return "A weapon basic attack with a direct Hit requires Strike timing with hit_delay.";
+}
+
 // Graph export uses the folder scan. JSON save resolves the same source from disk.
 export function actionProblem<
   T extends string | undefined | Promise<string | undefined>,
->(skill: Skill, checkProjectile: (id: string) => T): string | T | undefined {
+>(skill: Skill, checkProjectile: (id: string) => T, weaponAttack: boolean): string | T | undefined {
   const leaves: Action[] = [];
   const problem =
     visit(skill.execution_root, new Set(), leaves) ??
@@ -196,6 +205,8 @@ export function actionProblem<
   const ground = skill.target_type === "Position" && skill.channel == null;
   let projectileId: string | undefined;
   for (const node of leaves) {
+    const timingError = actionTimingProblem(node, skill, weaponAttack);
+    if (timingError) return timingError;
     const m = mechanic(node);
     for (const role of node.presentation_roles ?? []) {
       if (role === "ReleaseReach") {

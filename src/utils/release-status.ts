@@ -37,10 +37,17 @@ function isSkill(value: Partial<SkillEntityDefinition> | null): value is SkillEn
 }
 
 // A new Save As file is allowed. An unreadable file is not evidence that the path is free.
-async function destinationProblem(directory: FileSystemDirectoryHandle, path: string) {
+async function destinationProblem(
+  directory: FileSystemDirectoryHandle,
+  path: string,
+  id: string,
+  weaponAttacks: readonly string[],
+) {
   try {
     const existing = JSON.parse(await fileUtils.readFile(directory, path));
     if (!isSkill(existing)) return "Only an existing Skill may be overwritten.";
+    if (existing.id !== id && weaponAttacks.includes(existing.id))
+      return "Cannot replace a weapon basic attack with a different skill id.";
   } catch (error) {
     if (!(error instanceof DOMException && error.name === "NotFoundError"))
       return `Cannot verify the destination ${path}.`;
@@ -55,6 +62,7 @@ export async function skillSaveProblem(
   statuses: DominateStatus[],
   comboFiles: { id: string; path: string }[] = [],
   projectiles: PreviewProjectile[] = [],
+  weaponAttacks: readonly string[] = [],
 ): Promise<string | undefined> {
   let definition;
   try {
@@ -75,7 +83,7 @@ export async function skillSaveProblem(
       return `Cannot read Preview projectile at ${file.path}.`;
     }
     return "Preview projectile reference has changed.";
-  });
+  }, weaponAttacks.includes(definition.id));
   if (actionError) return actionError;
   const clipError = fallbackClipProblem(definition.entity.fallback_clip);
   if (clipError) return clipError;
@@ -100,5 +108,5 @@ export async function skillSaveProblem(
     }
   }
   const comboError = await cardComboProblem(directory, path, definition, comboFiles);
-  return comboError ?? destinationProblem(directory, path);
+  return comboError ?? destinationProblem(directory, path, definition.id, weaponAttacks);
 }
