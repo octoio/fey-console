@@ -27,7 +27,7 @@ function StatusVfxFields({ entity, saved, onChange }: StatusFormProps) {
       onChange(withField(entity, { kind: saved.kind, vfx: saved.vfx }));
       return;
     }
-    onChange(withField(entity, { vfx: empty ? undefined : next }));
+    onChange(withField(entity, { vfx: next }));
   };
   return (
     <Space wrap>

@@ -540,3 +540,24 @@ it.each([{}, { kind: "Fire" }, { kind: null, vfx: null }])(
     await waitFor(() => expect(write).toHaveBeenCalledOnce());
     expect(JSON.parse(write.mock.calls[0][2]).entity).toStrictEqual({ ...entity, fixed_strength: true });
   });
+
+it("keeps existing VFX editable when the effect is cleared and the ring unchecked", async () => {
+  const write = await openStatus({
+    ...control.entity, kind: "Fire", vfx: { effect: "fire/aura", replaces_borrowed_ring: true },
+  });
+  fireEvent.change(screen.getByLabelText("status effect key"), { target: { value: "" } });
+  await selectProperty("status kind", "Arcane");
+  fireEvent.click(screen.getByLabelText("replaces borrowed ring"));
+  expect(screen.getByLabelText("status effect key")).toHaveValue("");
+  expect(screen.getByRole("combobox", { name: "status kind" })).toBeInTheDocument();
+  const save = screen.getByRole("button", { name: "Save" });
+  fireEvent.click(save);
+  expect(await screen.findByText(/vfx\.effect must/)).toBeInTheDocument();
+  expect(write).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText("status effect key"), { target: { value: "arcane/aura" } });
+  fireEvent.click(save);
+  await waitFor(() => expect(write).toHaveBeenCalledOnce());
+  expect(JSON.parse(write.mock.calls[0][2]).entity).toStrictEqual({
+    ...control.entity, kind: "Arcane", vfx: { effect: "arcane/aura" },
+  });
+});
