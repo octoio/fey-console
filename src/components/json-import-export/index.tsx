@@ -39,6 +39,7 @@ export const JsonImportExport: React.FC<JsonImportExportProps> = ({
   // A stale draft stays visible for editing only.
   const activeInput = draftStale ? "" : jsonInput;
   const {
+    saving,
     selectedFile,
     setSelectedFile,
     resetFile,
@@ -87,7 +88,7 @@ export const JsonImportExport: React.FC<JsonImportExportProps> = ({
           selectedFile={selectedFile}
           onChange={setDestinationFile}
           onSave={handleSaveToFile}
-          disabled={!activeInput}
+          disabled={!activeInput || saving}
         />
       </StyledCard>
     </Container>

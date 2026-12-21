@@ -15,9 +15,19 @@ export const useFileOperations = (
   const [destinationFile, setDestinationFile] = useState("");
 
   const fileRevision = useRef(0);
+  const [saving, setSaving] = useState(false);
+  const pendingSave = useRef<AbortController | null>(null);
+  const filePath = destinationFile || selectedFile;
+
+  // Cancel validation on edits. A write already in progress still owns the lock until close.
+  useLayoutEffect(
+    () => () => pendingSave.current?.abort(),
+    [jsonInput, filePath],
+  );
 
   const resetFile = useCallback(() => {
     fileRevision.current++;
+    pendingSave.current?.abort();
     setSelectedFile("");
     setDestinationFile("");
   }, []);
@@ -30,55 +40,56 @@ export const useFileOperations = (
     };
   }, [directoryHandle, resetFile, invalidateDraft]);
 
-  const handleLoadFromFile = async (filePath: string) => {
+  const handleLoadFromFile = async (loadPath: string) => {
     resetFile();
     const request = fileRevision.current;
     invalidateDraft?.();
     if (!directoryHandle) return;
     try {
-      const content = await fileUtils.readFile(directoryHandle, filePath);
+      const content = await fileUtils.readFile(directoryHandle, loadPath);
       if (request !== fileRevision.current) return;
       if (!importFromJson(content)) throw new Error("Invalid skill graph");
 
-      setSelectedFile(filePath);
+      setSelectedFile(loadPath);
       invalidateDraft?.();
-      setSuccess(`Successfully loaded JSON from ${filePath}.`);
+      setSuccess(`Successfully loaded JSON from ${loadPath}.`);
     } catch {
       if (request !== fileRevision.current) return;
       invalidateDraft?.();
-      setError(`Failed to load JSON from file: ${filePath}`);
+      setError(`Failed to load JSON from file: ${loadPath}`);
     }
   };
 
   const handleSaveToFile = async () => {
-    const request = fileRevision.current;
-    const filePath = destinationFile || selectedFile;
-    if (!jsonInput || !filePath) return;
-
-    let dirHandle = directoryHandle;
-    if (!dirHandle) {
-      dirHandle = await fileUtils.requestDirectoryHandle();
-      if (!dirHandle || request !== fileRevision.current) return;
-    }
-
+    if (!jsonInput || !filePath || pendingSave.current) return;
+    const request = new AbortController();
+    pendingSave.current = request;
+    setSaving(true);
     try {
+      const dirHandle =
+        directoryHandle ?? (await fileUtils.requestDirectoryHandle());
+      if (!dirHandle || request.signal.aborted) return;
       const problem = await skillSaveProblem(dirHandle, filePath, jsonInput, dominateStatuses);
-      if (request !== fileRevision.current) return;
+      if (request.signal.aborted) return;
       if (problem) {
         setSuccess(null);
         setError(problem);
         return;
       }
       await fileUtils.writeFile(dirHandle, filePath, jsonInput);
-      if (request !== fileRevision.current) return;
+      if (request.signal.aborted) return;
       setSuccess(`Successfully wrote JSON to ${filePath}.`);
-    } catch (err) {
-      if (request !== fileRevision.current) return;
+    } catch {
+      if (request.signal.aborted) return;
       setError(`Failed to save JSON to file: ${filePath}`);
+    } finally {
+      pendingSave.current = null;
+      setSaving(false);
     }
   };
 
   return {
+    saving,
     resetFile,
     selectedFile,
     setSelectedFile,

@@ -91,6 +91,114 @@ async function select(path: string) {
   );
 }
 
+it.each(["validation", "write"])(
+  "holds Save until the pending %s finishes and then saves the latest edit",
+  async (phase) => {
+    const { read, write, path, save, editor, directory } = await setup();
+    fireEvent.change(screen.getByPlaceholderText("Destination file path"), {
+      target: { value: path },
+    });
+    let finish!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    if (phase === "validation")
+      read.mockReturnValueOnce(pending.then(() => skill("B", 2)));
+    else write.mockReturnValueOnce(pending);
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(phase === "validation" ? read : write).toHaveBeenCalled(),
+    );
+    const latest = skill("Latest", 7);
+    fireEvent.change(editor, { target: { value: latest } });
+    expect(save).toBeDisabled();
+    fireEvent.click(save);
+    await act(async () => finish());
+    expect(write).toHaveBeenCalledTimes(phase === "validation" ? 0 : 1);
+    expect(save).toBeEnabled();
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(write).toHaveBeenLastCalledWith(directory, path, latest),
+    );
+    expect(save).toBeEnabled();
+  },
+);
+
+it("cancels validation on manual import and releases Save after a failed write", async () => {
+  const { read, write, path, save } = await setup();
+  const destination = screen.getByPlaceholderText("Destination file path");
+  fireEvent.change(destination, { target: { value: path } });
+  let finish!: (text: string) => void;
+  read.mockReturnValueOnce(
+    new Promise<string>((resolve) => {
+      finish = resolve;
+    }),
+  );
+  fireEvent.click(save);
+  await waitFor(() => expect(read).toHaveBeenCalled());
+  fireEvent.click(screen.getByText("Import JSON"));
+  await screen.findByText(/imported successfully/);
+  await act(async () => finish(skill("B", 2)));
+  expect(write).not.toHaveBeenCalled();
+  expect(destination).toHaveValue("");
+
+  fireEvent.change(destination, { target: { value: "copy.skill.json" } });
+  write.mockRejectedValueOnce(new Error("write failed"));
+  fireEvent.click(save);
+  await screen.findByText(/Failed to save/);
+  expect(save).toBeEnabled();
+  fireEvent.click(save);
+  await screen.findByText(/Successfully wrote/);
+  expect(write).toHaveBeenCalledTimes(2);
+});
+
+it("invalidates graph exports during validation but keeps selections and manual copies usable", async () => {
+  const { path, save, exportButton, editor, write, read, directory } =
+    await setup();
+  await select(path);
+  await screen.findByText(/Successfully loaded/);
+  fireEvent.click(exportButton);
+  const id = store().nodes[0].id;
+  act(() => store().onNodesChange([{ type: "select", id, selected: true }]));
+  expect(save).toBeEnabled();
+  let finish!: (text: string) => void;
+  read.mockClear().mockReturnValueOnce(
+    new Promise<string>((resolve) => {
+      finish = resolve;
+    }),
+  );
+  fireEvent.click(save);
+  await waitFor(() => expect(read).toHaveBeenCalled());
+  act(() => store().updateNode(id, { name: "Updated" }));
+  await act(async () => finish(skill("B", 2)));
+  expect(write).not.toHaveBeenCalled();
+  expect(save).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Import JSON" })).toBeDisabled();
+  fireEvent.click(exportButton);
+  fireEvent.click(save);
+  await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
+  expect(JSON.parse(write.mock.calls[0][2]).entity.execution_root.name).toBe(
+    "Updated",
+  );
+
+  act(() => store().updateMetadata("New title", "Description"));
+  expect(save).toBeDisabled();
+  const manual = skill("Manual", 5);
+  fireEvent.change(editor, { target: { value: manual } });
+  fireEvent.change(screen.getByPlaceholderText("Destination file path"), {
+    target: { value: "copy.skill.json" },
+  });
+  act(() => store().updateNode(id, { name: "Again" }));
+  fireEvent.click(save);
+  await waitFor(() =>
+    expect(write).toHaveBeenLastCalledWith(
+      directory,
+      "copy.skill.json",
+      manual,
+    ),
+  );
+});
+
 it.each(["load", "failed export"])(
   "detaches the implicit target on the first stale edit after %s",
   async (operation) => {
