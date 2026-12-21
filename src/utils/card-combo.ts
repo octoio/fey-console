@@ -9,6 +9,7 @@ type Action = {
   children?: Action[];
   combo_summary?: boolean;
   hit_effect?: object;
+  status_effect?: { status?: EntityReference };
 };
 
 // Bubble is a valid leaf even though the graph editor does not expose it.
@@ -27,6 +28,7 @@ function summaryProblem(root?: Action): string | undefined {
       return true;
     }
     if (node.combo_summary !== undefined) return false;
+    if (node.type === "Status") return validReference(node.status_effect?.status, EntityType.Status);
     if (node.type === "Requirement") return visit(node.child);
     if (node.type === "Sequence" || node.type === "Parallel")
       return Array.isArray(node.children) && node.children.every(visit);

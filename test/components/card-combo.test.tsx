@@ -110,7 +110,19 @@ it("accepts external markers and checks every marked cast including non-damage s
   expect(await problem(both, tree([hit]), true)).toMatch(/Renamed/);
 });
 
+it("allows a hitless cast that applies a status without a summary", async () => {
+  const status = {
+    type: "Status",
+    status_effect: {
+      status: marker, target_mechanic: { type: "Selected" }, target: "Enemy", durations: [], scalers: [],
+    },
+  };
+  expect(await problem([{ ...trigger, effects: [claim] }], tree([status]))).toBeUndefined();
+});
+
 it.each([
+  tree([{ type: "Status" }]), tree([{ type: "Status", status_effect: null }]),
+  tree([{ type: "Status", status_effect: { status: cast } }]),
   null, {}, { type: "Requirement" }, { type: "Requirement", child: { type: "Sequence" } },
   tree([null]), tree([{ type: "Unknown" }]), tree([{ type: "Hit" }]),
   tree([{ ...hit, combo_summary: "true" }]), tree([hit, hit]), tree([{ ...hit, type: "Status" }]),
