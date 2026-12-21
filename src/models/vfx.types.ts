@@ -21,6 +21,8 @@ export const ALL_VFX_ELEMENTS: VfxElement[] = Object.values(VfxElement);
  * Absent: the colour of the skill's kind; it never repeats the kind.
  */
 export type SkillVfx = {
+  triggered_release?: { mirror?: boolean | null; duration_scale?: number | null } | null;
+  show_all_links?: boolean | null;
   element?: VfxElement;
   /** On the caster from the start of the cast until it lands. */
   cast?: string;

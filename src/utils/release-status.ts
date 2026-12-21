@@ -1,6 +1,6 @@
 import { EntityReference, EntityType, validReference } from "@models/common.types";
 import { iconProblem, skillIconFields } from "@models/icon.types";
-import { fallbackClipProblem, type SkillEntityDefinition } from "@models/skill.types";
+import { fallbackClipProblem, skillPresentationProblem, type SkillEntityDefinition } from "@models/skill.types";
 import { Status, StatusControlMode } from "@models/status.types";
 import { fileUtils } from "./file-utils";
 
@@ -61,6 +61,8 @@ export async function skillSaveProblem(
   if (!isSkill(definition)) return "Only a Skill definition can be saved here.";
   const clipError = fallbackClipProblem(definition.entity.fallback_clip);
   if (clipError) return clipError;
+  const presentationError = skillPresentationProblem(definition.entity);
+  if (presentationError) return presentationError;
   const iconError = iconProblem(definition.entity, skillIconFields);
   if (iconError) return iconError;
   const segments = path.split("/");
