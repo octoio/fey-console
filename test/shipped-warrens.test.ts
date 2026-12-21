@@ -1,8 +1,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it, expect } from "vitest";
-import { QuestAction, QuestActionStartDrains } from "@models/quest.types";
+import { parsePropertiesFile } from "@components/properties-editor/properties-file";
+import { serializeDefinition } from "@components/stage-editor/stage-file-utils";
+import { stageLookProblems } from "@components/stage-editor/stage-look";
+import { drainProblem, QuestAction, QuestActionStartDrains } from "@models/quest.types";
 import { SkillActionNodeType } from "@models/skill.types";
+import { StageEntityDefinition } from "@models/stage.types";
 import { useSkillStore } from "@store/skill.store";
 import { SHIPPED_JSON_DIR, hasShippedData, shippedTitle } from "@test-utils/shipped-data";
 
@@ -13,7 +17,10 @@ const read = (path: string) =>
 
 describe.skipIf(!hasShippedData)(shippedTitle("the Rat Warrens"), () => {
   it("has a quest that starts drains with a call-only anchor", () => {
-    const quest = JSON.parse(read("quest/ratwarrensquest.quest.json"));
+    const original = read("quest/ratwarrensquest.quest.json");
+    const quest = JSON.parse(serializeDefinition(parsePropertiesFile(original)));
+    expect(quest).toStrictEqual(JSON.parse(original));
+    expect(drainProblem(quest.entity.root)).toBeUndefined();
     const actions: QuestAction[] = quest.entity.root.children
       .filter((n: { type: string }) => n.type === "Action")
       .map((n: { action: QuestAction }) => n.action);
@@ -23,6 +30,13 @@ describe.skipIf(!hasShippedData)(shippedTitle("the Rat Warrens"), () => {
     expect(drains?.call_anchor?.key).toBe("TheWarrensCallDrain");
     expect(drains?.batch).toEqual({ min: 8, max: 12 });
     expect(drains?.flanker?.key).toBe("SewerRat");
+    expect(drains?.flanker_arrives_under?.status.key).toBe("Submerged");
+    const stage: StageEntityDefinition = JSON.parse(read("stage/thewarrens.stage.json"));
+    expect(stageLookProblems(stage.entity.look)).toEqual([]);
+    const warning = stage.entity.look?.drain_warning;
+    expect(warning?.sounds.length).toBeGreaterThan(0);
+    for (const sound of warning!.sounds)
+      expect(Math.max(...sound.offset_ticks)).toBeLessThan(drains!.warning_ticks);
   });
 
   it("stops its drains after the kill objective and before the message", () => {

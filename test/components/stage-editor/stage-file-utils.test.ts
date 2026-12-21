@@ -7,6 +7,7 @@ import {
   entityId,
   referenceOf,
   serializeDefinition,
+  validateAnchor,
 } from "@components/stage-editor/stage-file-utils";
 import { AnchorType, createDefaultAnchor } from "@models/anchor.types";
 import { EntityType } from "@models/common.types";
@@ -111,4 +112,14 @@ describe("serializeDefinition", () => {
     expect(json).toContain("\n  \"owner\": \"Octoio\"");
     expect(JSON.parse(json)).toEqual(definition);
   });
+});
+
+it.each(["YardBell", "SilkPuff", null])("round trips zone cue %s and rejects a gate cue", (cue) => {
+  const zone = createAnchorDefinition("Yard", createDefaultAnchor(AnchorType.Zone));
+  const ref = referenceOf(zone, EntityType.Anchor);
+  const loaded = JSON.parse(serializeDefinition(zone));
+  loaded.entity.completion_cue = cue;
+  expect(JSON.parse(serializeDefinition(validateAnchor(loaded, ref)))).toEqual(loaded);
+  loaded.entity.completion_cue = "FenceBreak";
+  expect(() => validateAnchor(loaded, ref)).toThrow(/completion_cue/);
 });

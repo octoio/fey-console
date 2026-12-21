@@ -1,5 +1,7 @@
 import {
   ALL_ANCHOR_TYPES,
+  AnchorType,
+  completionCues,
   AnchorEntityDefinition,
   createDefaultAnchor,
 } from "@models/anchor.types";
@@ -245,6 +247,10 @@ export const validateAnchor = (
     !hasRequiredFields(anchor.entity, createDefaultAnchor(anchor.entity.type))
   )
     throw new Error(`Invalid anchor structure for ${key}`);
+
+  const zone = anchor.entity;
+  if (zone.type === AnchorType.Zone && zone.completion_cue != null && !completionCues.includes(zone.completion_cue))
+    throw new Error(`Invalid completion_cue for ${key}`);
 
   return anchor;
 };

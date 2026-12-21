@@ -41,7 +41,21 @@ export const lightAnchors = ["Portal", "Board", "Zone"] as const;
 type LightAnchor = typeof lightAnchors[number];
 type StepSurface = typeof steps[number];
 
+export interface DrainWarning {
+  sounds: {
+    sound: EntityReference;
+    offset_ticks: number[];
+    gain: number;
+    pitched: boolean;
+  }[];
+  eye_rows: number;
+  eye_columns: number;
+  notice: string;
+  notice_gap_ticks: number;
+}
+
 export interface StageLook {
+  drain_warning?: DrainWarning | null;
   music_scene?: AudioChoice<"music_scene"> | null;
   paint: typeof paints[number];
   backdrop: typeof backdrops[number];
@@ -179,6 +193,7 @@ export interface Gate {
   id: string; // unique on the stage; what a quest names
   obstacle: Obstacle;
   opening: GateOpening;
+  opening_cue?: "FenceBreak" | null;
   open_prop?: string; // a pack prop that stands where the obstacle stood once the gate is open
 }
 

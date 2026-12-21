@@ -130,6 +130,10 @@ export const StageEditor: React.FC<StageEditorProps> = ({
   const stage = stageDefinition?.entity;
   const spanProblem = groundSpanProblem(stage?.ground);
   const problems = stageLookProblems(stage?.look);
+  stage?.gates?.forEach((gate, i) => {
+    if (gate.opening_cue != null && gate.opening_cue !== "FenceBreak")
+      problems.push(`Invalid gates[${i}].opening_cue. Only FenceBreak can open a gate.`);
+  });
   if (spanProblem) problems.push(spanProblem);
   if (stage?.opens_lobby != null && typeof stage.opens_lobby !== "boolean")
     problems.push("opens_lobby must be a boolean or null.");

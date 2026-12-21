@@ -23,6 +23,7 @@ import {
 } from "@models/effect.types";
 import { GENERATOR_VERSION } from "@models/generator.types";
 import {
+  drainProblem,
   questNodeChildren,
   questNodesDepthFirst,
   type Quest,
@@ -120,6 +121,8 @@ describe("drains (fey-rs #412)", () => {
   it("has the StartDrains action with its call-only anchor and the CallDrain node", () => {
     const action: QuestAction = {
       type: "StartDrains",
+      wake_radius: 12, call_reach: 24, flank_reach: 16, flank_min_gap: 6,
+      warning_ticks: 30, quiet_ticks: 300,
       anchor: ref(EntityType.Anchor, "TheWarrensDrainSpawn"),
       call_anchor: ref(EntityType.Anchor, "TheWarrensCallDrain"),
       spawn: ref(EntityType.Character, "PlagueRat"),
@@ -139,6 +142,8 @@ describe("drains (fey-rs #412)", () => {
   it("has the StartDrains flanker, a character (fey-rs #421)", () => {
     const action: QuestActionStartDrains = {
       type: "StartDrains",
+      wake_radius: 12, call_reach: 24, flank_reach: 16, flank_min_gap: 6,
+      warning_ticks: 30, quiet_ticks: 300,
       anchor: ref(EntityType.Anchor, "TheWarrensDrainSpawn"),
       spawn: ref(EntityType.Character, "PlagueRat"),
       flanker: ref(EntityType.Character, "SewerRat"),
@@ -147,6 +152,20 @@ describe("drains (fey-rs #412)", () => {
       gap: 60,
       cap: 24,
     };
+    const root: QuestNode = { type: "Action", id: 1, name: "Start", action };
+    const arrival = { status: ref(EntityType.Status, "Submerged"), durations: [] };
+    const withArrival = { ...action, flanker_arrives_under: arrival };
+    expect(drainProblem({ ...root, action: withArrival })).toBeUndefined();
+    expect(drainProblem({ ...root, action: { ...withArrival, flanker: undefined } })).toContain("flanker");
+    expect(drainProblem(root)).toBeUndefined();
+    for (const key of ["wake_radius", "call_reach", "flank_reach", "flank_min_gap", "warning_ticks", "quiet_ticks"])
+      expect(drainProblem({ ...root, action: { ...action, [key]: 0 } })).toContain(key);
+
+    expect(drainProblem({ ...root, action: { ...action, warning_ticks: 0.5 } })).toContain("warning_ticks");
+    expect(drainProblem({
+      type: "Sequence", name: "Both", id: 0,
+      children: [root, { ...root, id: 2, action: { ...action, quiet_ticks: 301 } }],
+    })).toContain("conflicting");
     expect(action.flanker?.type).toBe(EntityType.Character);
     expect(action.flanker?.key).toBe("SewerRat");
   });

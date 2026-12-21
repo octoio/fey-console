@@ -30,7 +30,10 @@ export interface AnchorBound extends AnchorBase {
   binding?: AnchorBinding; // on a generated stage: which generated slot this anchor is
 }
 
+export const completionCues = ["YardBell", "SilkPuff"] as const;
+
 export interface AnchorZone extends AnchorBound {
+  completion_cue?: typeof completionCues[number] | null;
   type: AnchorType.Zone;
   radius: number; // min 0.1
   color: Color;

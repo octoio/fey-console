@@ -1,8 +1,9 @@
 import { AchievementType } from "./achievement.types";
 import { CharacterType, MonsterRank } from "./character.types";
-import { Color, EntityReference, IntRange, Metadata } from "./common.types";
+import { Color, EntityReference, EntityType, IntRange, Metadata, validReference } from "./common.types";
 import { Spawn } from "./spawn.types";
 import { StatType } from "./stat.types";
+import { ALL_STATUS_DURATION_TYPES, StatusDuration } from "./status.types";
 
 // Quest difficulty entity
 // Normal is the one base tier of a run; Custom is the lobby's own, whose tier record is where the
@@ -217,21 +218,21 @@ export interface QuestActionStartReinforcements {
   rewards: boolean;
 }
 
-// The drains pour: every anchor `anchor` expands to (a template) is a drain of the stage. A living
-// player near a drain with batches left wakes it; a second later it pours a batch of `batch` `spawn`
-// monsters at the party and rests `gap` seconds. A drain has `batches` batches, then it is spent.
-// `cap` counts every living monster of the `spawn` kind on the stage: a resting drain does not wake
-// while that many live; a call ignores it. The drains of `call_anchor` (another template) wake for
-// no passing player, only for a CallDrain skill node, which opens them first. `flanker`: at every
-// pour of a drain a player woke that brought a monster, one of it surfaces in the water behind the
-// party (the pouring drain is the front); it does not count against `cap`, and a call's pour
-// brings none.
+// Starts on one stage share timing (ticks) and distances. A call uses the call-only
+// drains first and respects the living spawn cap. Only a player-woken pour brings a flanker.
 export interface QuestActionStartDrains {
   type: "StartDrains";
   anchor: EntityReference; // Anchor
   call_anchor?: EntityReference; // Anchor
   spawn: EntityReference; // Character
   flanker?: EntityReference; // Character
+  flanker_arrives_under?: { status: EntityReference; durations: StatusDuration[] } | null;
+  wake_radius: number;
+  call_reach: number;
+  flank_reach: number;
+  flank_min_gap: number;
+  warning_ticks: number;
+  quiet_ticks: number;
   batch: IntRange; // 1..100
   batches: IntRange; // 1..100
   gap: number; // min 1
@@ -412,6 +413,29 @@ export const questNodesDepthFirst = (root: QuestNode): QuestNode[] => [
   root,
   ...questNodeChildren(root).flatMap(questNodesDepthFirst),
 ];
+
+// Check the open quest here. The pipeline also compares starts in other quests on the stage.
+export function drainProblem(root: QuestNode): string | undefined {
+  const distances = ["wake_radius", "call_reach", "flank_reach", "flank_min_gap"] as const;
+  const ticks = ["warning_ticks", "quiet_ticks"] as const;
+  let first: QuestActionStartDrains | undefined;
+  for (const node of questNodesDepthFirst(root)) {
+    if (node.type !== "Action" || node.action.type !== "StartDrains") continue;
+    const action = node.action;
+    for (const key of distances)
+      if (!Number.isFinite(action[key]) || action[key] <= 0) return `StartDrains.${key} must be positive.`;
+    for (const key of ticks)
+      if (!Number.isInteger(action[key]) || action[key] <= 0) return `StartDrains.${key} must be a positive integer.`;
+    first ??= action;
+    for (const key of [...distances, ...ticks])
+      if (action[key] !== first[key]) return `StartDrains has conflicting ${key} values.`;
+    const arrival = action.flanker_arrives_under;
+    if (arrival != null && (!validReference(action.flanker, EntityType.Character) ||
+        !validReference(arrival.status, EntityType.Status) || !Array.isArray(arrival.durations) ||
+        !arrival.durations.every((d) => ALL_STATUS_DURATION_TYPES.includes(d?.type) && Number.isFinite(d.value) && d.value >= 0)))
+      return "StartDrains.flanker_arrives_under requires a flanker, a status and valid durations.";
+  }
+}
 
 export const collectDuplicateQuestNodeIds = (root: QuestNode): number[] => {
   const seen = new Set<number>();
