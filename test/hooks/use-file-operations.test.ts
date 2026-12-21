@@ -12,6 +12,12 @@ vi.mock("@utils/file-utils", () => ({
   },
 }));
 
+const skill = (name: string) =>
+  JSON.stringify({
+    type: "Skill",
+    entity: { execution_root: { type: "Hit", name } },
+  });
+
 describe("useFileOperations Hook", () => {
   const mockSetSuccess = vi.fn();
   const mockSetError = vi.fn();
@@ -171,7 +177,7 @@ describe("useFileOperations Hook", () => {
 
   describe("Save To File", () => {
     it("should save file successfully with selected file", async () => {
-      const testJsonInput = JSON.stringify({ type: "Skill", entity: { skill: "fireball" } });
+      const testJsonInput = skill("fireball");
       const testFilePath = "skills/fireball.skill.json";
 
       vi.mocked(fileUtils.writeFile).mockResolvedValue();
@@ -205,7 +211,7 @@ describe("useFileOperations Hook", () => {
     });
 
     it("should prioritize destination file over selected file", async () => {
-      const testJsonInput = JSON.stringify({ type: "Skill", entity: { skill: "icebolt" } });
+      const testJsonInput = skill("icebolt");
       const selectedFile = "skills/fireball.skill.json";
       const destinationFile = "skills/icebolt.skill.json";
 
@@ -284,7 +290,7 @@ describe("useFileOperations Hook", () => {
     });
 
     it("should handle write errors", async () => {
-      const testJsonInput = JSON.stringify({ type: "Skill", entity: { skill: "fireball" } });
+      const testJsonInput = skill("fireball");
       const testFilePath = "readonly/skills.skill.json";
 
       vi.mocked(fileUtils.writeFile).mockRejectedValue(
@@ -322,7 +328,7 @@ describe("useFileOperations Hook", () => {
 
   describe("Directory Handle Management", () => {
     it("should request directory handle when none provided", async () => {
-      const testJsonInput = JSON.stringify({ type: "Skill", entity: { skill: "lightning" } });
+      const testJsonInput = skill("lightning");
       const testFilePath = "skills/lightning.skill.json";
       const newDirectoryHandle = {} as FileSystemDirectoryHandle;
 

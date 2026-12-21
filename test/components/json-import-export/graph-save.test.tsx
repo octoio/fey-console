@@ -51,22 +51,35 @@ async function setup() {
   const read = vi.spyOn(fileUtils, "readFile").mockResolvedValue(skill("B", 2));
   const write = vi.spyOn(fileUtils, "writeFile").mockResolvedValue();
   store().importFromJson(skill("A", 1));
-  render(
+  const pane = (handle: FileSystemDirectoryHandle | null) => (
     <JsonImportExport
-      directoryHandle={directory}
+      directoryHandle={handle}
       files={[path, "c.skill.json"].map((name) => ({
         name,
         path: name,
         isEntity: true,
       }))}
-    />,
+    />
   );
+  const { rerender } = render(pane(directory));
+  const switchFolder = (handle: FileSystemDirectoryHandle | null) =>
+    rerender(pane(handle));
   const exportButton = screen.getByText("Export Current Skill");
   const save = screen.getByRole("button", { name: "Save to File" });
   const editor = await screen.findByLabelText("JSON");
   fireEvent.click(exportButton);
   const draft = JSON.stringify(JSON.parse(skill("A", 1)), null, 2);
-  return { read, write, directory, path, save, editor, draft, exportButton };
+  return {
+    read,
+    write,
+    directory,
+    path,
+    save,
+    editor,
+    draft,
+    exportButton,
+    switchFolder,
+  };
 }
 
 async function select(path: string) {
@@ -77,6 +90,120 @@ async function select(path: string) {
     }),
   );
 }
+
+it("cannot import A over B from the stale pane or inherit B's target after a manual import", async () => {
+  const { path, save, editor, write, exportButton, draft, directory } =
+    await setup();
+  await select(path);
+  await screen.findByText(/Successfully loaded/);
+  const load = screen.getByRole("button", { name: "Import JSON" });
+  expect(editor).toHaveValue(draft);
+  expect(load).toBeDisabled();
+  fireEvent.click(load);
+  fireEvent.click(exportButton);
+  fireEvent.click(save);
+  await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
+  expect(JSON.parse(write.mock.calls[0][2])).toEqual(JSON.parse(skill("B", 2)));
+
+  fireEvent.change(editor, { target: { value: draft } });
+  fireEvent.click(load);
+  await screen.findByText(/imported successfully/);
+  fireEvent.click(exportButton);
+  const destination = screen.getByPlaceholderText("Destination file path");
+  expect(destination).toHaveValue("");
+  await act(async () => {
+    fireEvent.click(save);
+  });
+  expect(write).toHaveBeenCalledTimes(1);
+  fireEvent.change(destination, { target: { value: "copy.skill.json" } });
+  fireEvent.click(save);
+  await waitFor(() =>
+    expect(write).toHaveBeenLastCalledWith(directory, "copy.skill.json", draft),
+  );
+});
+
+it("clears both targets and invalidates the editable draft when switching folders", async () => {
+  const { switchFolder, path, save, write, editor, exportButton } =
+    await setup();
+  await select(path);
+  await screen.findByText(/Successfully loaded/);
+  fireEvent.click(exportButton);
+  const destination = screen.getByPlaceholderText("Destination file path");
+  fireEvent.change(destination, { target: { value: "copy.skill.json" } });
+  const next = {} as FileSystemDirectoryHandle;
+  switchFolder(null);
+  switchFolder(next);
+  expect(destination).toHaveValue("");
+  expect(save).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Import JSON" })).toBeDisabled();
+  fireEvent.click(exportButton);
+  await act(async () => {
+    fireEvent.click(save);
+  });
+  expect(write).not.toHaveBeenCalled();
+  const manual = skill("Manual", 5);
+  fireEvent.change(editor, { target: { value: manual } });
+  fireEvent.change(destination, { target: { value: path } });
+  fireEvent.click(save);
+  await waitFor(() => expect(write).toHaveBeenCalledWith(next, path, manual));
+});
+
+it.each(["load", "save"])(
+  "ignores a pending %s after switching folders",
+  async (operation) => {
+    const { switchFolder, path, read, save, write } = await setup();
+    let finish!: (value: string) => void;
+    read.mockReturnValueOnce(
+      new Promise<string>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    if (operation === "load") await select(path);
+    else {
+      fireEvent.change(screen.getByPlaceholderText("Destination file path"), {
+        target: { value: path },
+      });
+      fireEvent.click(save);
+    }
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(1));
+    switchFolder({} as FileSystemDirectoryHandle);
+    await act(async () => finish(skill("B", 2)));
+    expect(write).not.toHaveBeenCalled();
+    expect(store().nodes[0].data.name).toBe("A");
+    expect(screen.getByPlaceholderText("Destination file path")).toHaveValue(
+      "",
+    );
+  },
+);
+
+it.each([
+  undefined,
+  { type: "Sequence", children: [null] },
+  { type: "Parallel", children: [{}] },
+  { type: "Requirement", child: null },
+])(
+  "rejects manual saves of an invalid action tree %j even after editing",
+  async (root) => {
+    const { path, editor, save, write } = await setup();
+    await select(path);
+    await screen.findByText(/Successfully loaded/);
+    const text = JSON.stringify({
+      type: "Skill",
+      entity: { execution_root: root },
+    });
+    fireEvent.change(editor, { target: { value: text } });
+    fireEvent.click(screen.getByText("Import JSON"));
+    fireEvent.change(editor, { target: { value: text + " " } });
+    fireEvent.change(screen.getByPlaceholderText("Destination file path"), {
+      target: { value: "copy.skill.json" },
+    });
+    await act(async () => {
+      fireEvent.click(save);
+    });
+    expect(write).not.toHaveBeenCalled();
+    expect(screen.getByText(/action node/i)).toBeInTheDocument();
+  },
+);
 
 it("invalidates a draft immediately and never targets a failed load", async () => {
   const { read, write, path, save, editor, draft, exportButton } =

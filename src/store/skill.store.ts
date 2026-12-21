@@ -32,7 +32,7 @@ import {
   skillPresentationProblem,
   SkillTargetType,
 } from "@models/skill.types";
-import { actionProblem } from "@utils/action-presentation";
+import { actionProblem, isActionNode } from "@utils/action-presentation";
 import { ManaFacts, emptyManaFacts, withSkillCost } from "@utils/free-skill-check";
 import type { DominateStatus } from "@utils/release-status";
 import { StatusDurations } from "@utils/status-duration";
@@ -160,7 +160,7 @@ const convertExecutionTreeToFlow = (
     parentId: string | null = null,
     position = { x: 0, y: 0 },
   ): string => {
-    if (typeof node?.type !== "string" || !node.type)
+    if (!isActionNode(node))
       throw new Error("Missing skill action type");
     const id = generateId();
 

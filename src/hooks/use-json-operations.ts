@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useSkillStore } from "@store/skill.store";
 
 export const useJsonOperations = () => {
@@ -8,11 +8,11 @@ export const useJsonOperations = () => {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  const invalidateDraft = () => {
+  const invalidateDraft = useCallback(() => {
     setDraftStale(true);
     setError(null);
     setSuccess(null);
-  };
+  }, []);
 
   const handleExport = () => {
     try {
@@ -36,6 +36,7 @@ export const useJsonOperations = () => {
       if (!importFromJson(jsonInput)) throw new Error("Invalid skill graph");
       setSuccess("JSON imported successfully.");
       setError(null);
+      return true;
     } catch (e) {
       setDraftStale(true);
       setError(
@@ -43,6 +44,7 @@ export const useJsonOperations = () => {
           (e instanceof Error ? e.message : String(e)),
       );
       setSuccess(null);
+      return false;
     }
   };
 
