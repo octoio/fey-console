@@ -199,6 +199,34 @@ it("invalidates graph exports during validation but keeps selections and manual 
   );
 });
 
+it("requires Save As after editing a fresh export, even for whitespace", async () => {
+  const { path, save, editor, write, exportButton, directory } = await setup();
+  await select(path);
+  await screen.findByText(/Successfully loaded/);
+  fireEvent.click(exportButton);
+  const destination = screen.getByPlaceholderText("Destination file path");
+  expect(destination).toHaveValue(path);
+  const edited = JSON.stringify(JSON.parse(skill("B", 2)), null, 2) + " ";
+  fireEvent.change(editor, { target: { value: edited } });
+  act(() => store().updateNode(store().nodes[0].id, { name: "Changed" }));
+  await act(async () => {
+    fireEvent.click(save);
+  });
+  expect(write).not.toHaveBeenCalled();
+  expect(destination).toHaveValue("");
+
+  fireEvent.change(destination, { target: { value: "copy.skill.json" } });
+  fireEvent.change(editor, { target: { value: edited + " " } });
+  fireEvent.click(save);
+  await waitFor(() =>
+    expect(write).toHaveBeenCalledWith(
+      directory,
+      "copy.skill.json",
+      edited + " ",
+    ),
+  );
+});
+
 it.each(["load", "failed export"])(
   "detaches the implicit target on the first stale edit after %s",
   async (operation) => {

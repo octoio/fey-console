@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useState } from "react";
 import { useSkillStore } from "@store/skill.store";
 
+export type DraftState = "manual" | "exported" | "stale";
 type SkillState = ReturnType<typeof useSkillStore.getState>;
 
 // React Flow also replaces nodes and edges for selection and measurement.
@@ -28,7 +29,7 @@ function exportChanged(next: SkillState, previous: SkillState) {
 export const useJsonOperations = () => {
   const { exportToJson, importFromJson } = useSkillStore();
   const [jsonInput, setJsonInput] = useState("");
-  const [draft, setDraft] = useState<"manual" | "exported" | "stale">("manual");
+  const [draft, setDraft] = useState<DraftState>("manual");
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -89,7 +90,7 @@ export const useJsonOperations = () => {
 
   return {
     jsonInput,
-    draftStale: draft === "stale",
+    draft,
     invalidateDraft,
     setJsonInput,
     error,

@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import type { DraftState } from "@hooks/use-json-operations";
 import { useSkillStore } from "@store/skill.store";
 import { fileUtils } from "@utils/file-utils";
 import { skillSaveProblem } from "@utils/release-status";
@@ -9,14 +10,17 @@ export const useFileOperations = (
   setSuccess: (message: string | null) => void,
   setError: (message: string | null) => void,
   invalidateDraft?: () => void,
+  draft: DraftState = "exported",
 ) => {
   const { importFromJson, comboFiles, dominateStatuses = [] } = useSkillStore();
-  const [selectedFile, setSelectedFile] = useState("");
+  const [loadedFile, setSelectedFile] = useState("");
   const [destinationFile, setDestinationFile] = useState("");
 
   const fileRevision = useRef(0);
   const [saving, setSaving] = useState(false);
   const pendingSave = useRef<AbortController | null>(null);
+  // The loaded path belongs to the graph. A manual copy needs an explicit destination.
+  const selectedFile = draft === "manual" ? "" : loadedFile;
   const filePath = destinationFile || selectedFile;
 
   // Cancel validation on edits. A write already in progress still owns the lock until close.
