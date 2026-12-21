@@ -388,7 +388,7 @@ describe("Balance rule references", () => {
     reward_book_quality: "Rare",
   };
   const grant = { status: oath, durations: [{ type: "Room", value: 0 }] };
-  const scan = async (changes: Record<string, unknown> = {}) => {
+  const scan = async (changes: Record<string, unknown> = {}, reverse = false) => {
     const files: Record<string, string> = {};
     const add = (r: ReturnType<typeof ref>, entity: unknown) => {
       files[r.key + ".json"] = JSON.stringify({ ...r, entity: changes[r.key] ?? entity });
@@ -415,9 +415,73 @@ describe("Balance rule references", () => {
     add(oath, { ...health, duration: 4 });
     add(book, {});
     add(table, {});
-    const directory = createMockFileSystemHandle(files) as unknown as FileSystemDirectoryHandle;
+    for (const key of ["Second", "Other"])
+      if (key in changes) add(ref("Quest", key), changes[key]);
+    const ordered = reverse ? Object.fromEntries(Object.entries(files).reverse()) : files;
+    const directory = createMockFileSystemHandle(ordered) as unknown as FileSystemDirectoryHandle;
     return (await scanFolderForEntities("rules", directory)).balanceProblems;
   };
+
+  describe("stage drain rules", () => {
+    const tuning = {
+      warning_ticks: 10, quiet_ticks: 5, wake_radius: 8,
+      call_reach: 6, flank_reach: 4, flank_min_gap: 2,
+    };
+    const drains = (changes = {}, target = stage) => ({
+      stage: target,
+      root: { type: "Sequence", children: [{ type: "Protect", child: {
+        type: "Parallel", children: [{
+          type: "Action", action: { type: "StartDrains", spawn: slime, ...tuning, ...changes },
+        }],
+      } }] },
+    });
+    const warning = (...ticks: unknown[]) => ({
+      quest, look: { drain_warning: { sounds: [{ offset_ticks: [0] }, { offset_ticks: ticks }] } },
+    });
+    const check = async (changes: Record<string, unknown>, problems: string[]) => {
+      const expected = problems.map((problem) => stage.id + ": " + problem);
+      expect(await scan(changes)).toEqual(expected);
+      expect(await scan(changes, true)).toEqual(expected);
+    };
+
+    it.each(Object.keys(tuning))("rejects a shared stage with conflicting %s", async (field) => {
+      await check({ Swap: drains(), Second: drains({ [field]: 12 }) }, ["conflicting StartDrains tuning"]);
+    });
+
+    it("allows replacement spawns, unrelated tuning and the last tick before the pour", async () => {
+      await check({
+        Swap: drains(), Second: drains({ spawn: spider, cap: 3 }), Destination: warning(9),
+        Other: drains({ warning_ticks: 3 }, ref("Stage", "Elsewhere")),
+      }, []);
+    });
+
+    it("requires a start on the warning's own stage", async () => {
+      await check({ Destination: warning(0), Other: drains({}, ref("Stage", "Elsewhere")) },
+        ["drain warning without StartDrains"]);
+    });
+
+    it("reports a sound that is late for only one of two conflicting starts", async () => {
+      await check({ Swap: drains(), Second: drains({ warning_ticks: 12 }), Destination: warning(10) },
+        ["conflicting StartDrains tuning", "drain sound must precede the pour"]);
+    });
+
+    it.each([undefined, { toString: null }, "1", 0, 1.5])("keeps valid pours alongside warning_ticks %j", async (value) => {
+      await check({ Swap: drains(), Second: drains({ warning_ticks: value }), Destination: warning(10) },
+        ["StartDrains.warning_ticks must be a positive integer.", "drain sound must precede the pour"]);
+    });
+
+    it("reports malformed offsets without losing later valid offsets or tuning conflicts", async () => {
+      const destination = warning({ toString: null }, 10);
+      await check({ Swap: drains(), Second: drains({ quiet_ticks: 6 }), Destination: destination }, [
+        "conflicting StartDrains tuning", "drain sound must precede the pour",
+        "drain_warning.sounds[1].offset_ticks must be strictly increasing nonnegative integers",
+      ]);
+    });
+
+    it.each([10, 11])("rejects a sound at tick %i", async (tick) => {
+      await check({ Destination: warning(tick), Second: drains() }, ["drain sound must precede the pour"]);
+    });
+  });
 
   const escalation = (nest: ReturnType<typeof ref>) => ({
     stage,
