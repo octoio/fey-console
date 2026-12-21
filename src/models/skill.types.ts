@@ -264,6 +264,8 @@ export function skillPresentationProblem({ attack_timing, clamp_cursor, vfx, tar
   if (!isVfxRecord(vfx)) return "vfx must be an object.";
   if (vfx.show_all_links != null && typeof vfx.show_all_links !== "boolean")
     return "vfx.show_all_links must be a boolean.";
+  if (vfx.release != null && !validVfxKey(vfx.release))
+    return "vfx.release must use lowercase letters, digits or hyphens in nonempty groups separated by /.";
   const release = vfx.triggered_release;
   if (release == null) return;
   if (!isVfxRecord(release)) return "vfx.triggered_release must be an object.";
@@ -272,8 +274,7 @@ export function skillPresentationProblem({ attack_timing, clamp_cursor, vfx, tar
   const scale = release.duration_scale;
   if (scale != null && !validReleaseScale(scale))
     return "vfx.triggered_release.duration_scale and its reciprocal must be positive finite f32 values.";
-  if (!validVfxKey(vfx.release))
-    return "vfx.release must be a valid effect key for triggered_release.";
+  if (vfx.release == null) return "vfx.release is required for triggered_release.";
 }
 
 export type Skill = SkillIcon & {

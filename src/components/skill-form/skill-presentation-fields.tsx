@@ -1,5 +1,5 @@
 import { Alert, Button, Form, InputNumber, Select, Space, Switch } from "antd";
-import { SelectField, withField } from "@components/properties-editor/fields";
+import { SelectField, TextField, withField } from "@components/properties-editor/fields";
 import { AttackTiming, isVfxRecord, Skill, skillPresentationProblem, validReleaseScale, validTiming } from "@models/skill.types";
 import type { SkillVfx } from "@models/vfx.types";
 import { ALL_WEAPON_CATEGORIES } from "@models/weapon.types";
@@ -41,6 +41,9 @@ function VfxFields({ vfx, onChange }: {
 
   return <>
     <Flag label="Show all links" value={vfx?.show_all_links} onChange={(show_all_links) => patchVfx({ show_all_links })} />
+    {vfx?.release != null && (typeof vfx.release !== "string" || !vfx.release)
+      ? <Button danger onClick={() => patchVfx({ release: undefined })}>Clear invalid vfx.release</Button>
+      : <TextField label="Release key" value={vfx?.release} onChange={(key) => patchVfx({ release: key })} />}
     {release != null && !isVfxRecord(release)
       ? <Button danger onClick={() => patchVfx({ triggered_release: undefined })}>Clear invalid triggered_release</Button>
       : <Space>Triggered release <Switch aria-label="Triggered release" checked={release != null}
