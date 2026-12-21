@@ -165,6 +165,12 @@ describe("StageEditor", () => {
     expect(screen.getByText("No anchors in this stage")).toBeInTheDocument();
   });
 
+  const savedEntity = async () => {
+    fireEvent.click(screen.getByText("Save Stage & Anchors"));
+    await waitFor(() => expect(mockWriteFile).toHaveBeenCalledTimes(1));
+    return JSON.parse(mockWriteFile.mock.calls[0][2]).entity;
+  };
+
   const look: StageLook = {
     paint: "Grass", backdrop: "Grass", torches: [],
     light: {
@@ -192,13 +198,48 @@ describe("StageEditor", () => {
     expect(mockWriteFile).not.toHaveBeenCalled();
   });
 
-  it("checks other stage paths for duplicate daylight references on each save", async () => {
+  it.each([
+    null,
+    {
+      ...look, light: { ...look.light, tone_reference: null, vault: null },
+      grass: null, water: null, dress: null, pack_parent: null, dry_step: null,
+      water_step: null, wade_depth: null, brazier: null,
+    },
+  ])("preserves explicit null in optional look data (%#)", async (value) => {
+    const entity = { ...createDefaultStage(), look: value };
+    mockReadFile.mockResolvedValueOnce(serializeDefinition(createStageDefinition("TheVillage", entity)));
+    renderEditor();
+    openVillage();
+    await screen.findByText("Save Stage & Anchors");
+    expect(await savedEntity()).toEqual(entity);
+  });
+
+  it("rejects missing or null required look fields", async () => {
+    const invalid = {
+      ...look, torches: null, light: { ...look.light, fog: null, moon: undefined },
+      water: {}, brazier: {},
+    };
+    mockReadFile.mockResolvedValueOnce(serializeDefinition({
+      ...villageStage, entity: { ...createDefaultStage(), look: invalid },
+    }));
+    renderEditor();
+    openVillage();
+    const save = await screen.findByText("Save Stage & Anchors");
+    expect(save.closest("button")).toBeDisabled();
+    for (const field of ["torches", "light.fog", "light.moon", "water.stretch", "brazier.anchors"])
+      expect(screen.getByText(new RegExp("look\\." + field))).toBeInTheDocument();
+    expect(mockWriteFile).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { ...stageFiles[0], name: "other.stage.json", path: "sub/other.stage.json" },
+    { name: "other.STAGE.JSON", path: "sub/other.STAGE.JSON", isEntity: false },
+  ])("checks $path for duplicate daylight references on each save", async (other) => {
     const reference = {
       ...look, light: { ...look.light, tone_reference: true, future: 42 },
       wade_depth: 0, grass: [look.light.sky, look.light.sky, look.light.sky],
     };
     const entity = { ...createDefaultStage(), look: reference };
-    const other = { ...stageFiles[0], name: "other.stage.json", path: "sub/other.stage.json" };
     mockReadFile.mockResolvedValueOnce(serializeDefinition(createStageDefinition("TheVillage", entity)))
       .mockResolvedValueOnce("{")
       .mockResolvedValueOnce(serializeDefinition(createStageDefinition("Other", entity)))
@@ -231,12 +272,6 @@ describe("StageEditor", () => {
     openVillage();
     await screen.findByRole("combobox", { name: "Generator kind" });
     return entity;
-  };
-
-  const savedEntity = async () => {
-    fireEvent.click(screen.getByText("Save Stage & Anchors"));
-    await waitFor(() => expect(mockWriteFile).toHaveBeenCalledTimes(1));
-    return JSON.parse(mockWriteFile.mock.calls[0][2]).entity;
   };
 
   it("keeps Forest settings and look on a switch to Crypt, reporting conflicts", async () => {

@@ -83,8 +83,11 @@ const checkDaylightReference = async (
   files: FileInfo[],
   currentPath: string,
 ) => {
-  for (const { path, entityType } of files) {
-    if (entityType !== EntityType.Stage || path === currentPath) continue;
+  for (const { name, path, entityType } of files) {
+    if (path === currentPath) continue;
+    // A failed scan leaves the file untyped, even if it has since been repaired.
+    if (entityType !== EntityType.Stage && !name.toLowerCase().endsWith(".stage.json"))
+      continue;
     let isReference: boolean;
     try {
       const other: StageEntityDefinition = JSON.parse(

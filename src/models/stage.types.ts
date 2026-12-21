@@ -40,7 +40,7 @@ export interface StageLook {
   paint: "Grass" | "Mire" | "Channel" | "Slab";
   backdrop: "Grass" | "Stone" | "Mire";
   light: {
-    tone_reference?: boolean;
+    tone_reference?: boolean | null;
     moon: number;
     ambient: number;
     lamps: number;
@@ -59,9 +59,9 @@ export interface StageLook {
       fill_reach: number;
       rock_self_lit: number;
       stone: Colour;
-    };
+    } | null;
   };
-  grass?: Colour[];
+  grass?: Colour[] | null;
   water?: {
     deep_a: Colour;
     deep_b: Colour;
@@ -74,20 +74,20 @@ export interface StageLook {
     crest: number;
     trough: number;
     shore_strength: number;
-  };
+  } | null;
   dress?: {
     rock_shell: boolean;
     slab_floor: boolean;
     door_frames: boolean;
     channel_dress: boolean;
     growth: boolean;
-  };
-  pack_parent?: StageTheme;
-  dry_step?: StepSurface;
-  water_step?: StepSurface;
-  wade_depth?: number;
+  } | null;
+  pack_parent?: StageTheme | null;
+  dry_step?: StepSurface | null;
+  water_step?: StepSurface | null;
+  wade_depth?: number | null;
   torches: { anchor: LightAnchor; offsets: Pair[] }[];
-  brazier?: { anchors: LightAnchor[]; offset: Pair };
+  brazier?: { anchors: LightAnchor[]; offset: Pair } | null;
 }
 
 export const ALL_STAGE_THEMES: StageTheme[] = Object.values(StageTheme);
@@ -202,7 +202,7 @@ export interface Stage {
   metadata: Metadata;
   scene_name: string;
   theme: StageTheme;
-  look?: StageLook;
+  look?: StageLook | null;
   thumbnail_reference?: EntityReference; // Image
   anchors: EntityReference[]; // Anchor
   quest?: EntityReference; // Quest
