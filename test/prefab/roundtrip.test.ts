@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it, expect } from "vitest";
 import { serializeDefinition } from "@components/stage-editor/stage-file-utils";
+import { stageLookProblems } from "@components/stage-editor/stage-look";
 import { AnchorEntityDefinition } from "@models/anchor.types";
 import { RoomPrefabEntityDefinition } from "@models/roomprefab.types";
 import { StageEntityDefinition } from "@models/stage.types";
@@ -77,6 +78,8 @@ describe.skipIf(!shipped)(shippedTitle("shipped mapgen data"), () => {
       for (const name of files(dir, ".json")) {
         const text = readFileSync(join(JSON_DIR, dir, name), "utf8");
         const original = JSON.parse(text) as StageEntityDefinition | AnchorEntityDefinition;
+        if (dir === "stage")
+          expect(stageLookProblems((original as StageEntityDefinition).entity.look), name).toEqual([]);
         expect(JSON.parse(serializeDefinition(original))).toEqual(original);
       }
     }

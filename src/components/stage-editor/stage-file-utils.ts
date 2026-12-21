@@ -78,6 +78,29 @@ const checkNewFileNames = async (
   }
 };
 
+const checkDaylightReference = async (
+  directory: FileSystemDirectoryHandle,
+  files: FileInfo[],
+  currentPath: string,
+) => {
+  for (const { path, entityType } of files) {
+    if (entityType !== EntityType.Stage || path === currentPath) continue;
+    let isReference: boolean;
+    try {
+      const other: StageEntityDefinition = JSON.parse(
+        await fileUtils.readFile(directory, path),
+      );
+      isReference = other.entity.look?.light?.tone_reference === true;
+    } catch (error) {
+      throw new Error(`Cannot check daylight reference in ${path}: ${String(error)}`);
+    }
+    if (isReference)
+      throw new Error(
+        `Only one stage can be the daylight reference. Clear look.light.tone_reference in ${path} or ${currentPath}.`,
+      );
+  }
+};
+
 // Resolve the whole batch before writing the stage. The scan may predate a
 // newly created file, so only reuse paths this selection loaded or saved.
 export const prepareStageWrites = async (
@@ -114,6 +137,8 @@ export const prepareStageWrites = async (
       if (content !== null) throw new Error(`File already exists: ${path}`);
     }),
   );
+  if (stage.entity.look?.light?.tone_reference === true)
+    await checkDaylightReference(directory, files, writes[0].path);
   return { paths, writes };
 };
 

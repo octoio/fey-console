@@ -12,7 +12,7 @@ import {
   AnchorSlot, GeneratorKind, RoomRole, createDefaultGeneratorSpec,
   createDefaultMazeRules, createDefaultRequirement, createDefaultWaterRules,
 } from "@models/generator.types";
-import { createDefaultStage } from "@models/stage.types";
+import { createDefaultStage, StageLook } from "@models/stage.types";
 import { act, render, screen, waitFor, fireEvent } from "@testing-library/react";
 import * as scanner from "@utils/entity-scanner";
 import { fileUtils } from "@utils/file-utils";
@@ -165,10 +165,66 @@ describe("StageEditor", () => {
     expect(screen.getByText("No anchors in this stage")).toBeInTheDocument();
   });
 
+  const look: StageLook = {
+    paint: "Grass", backdrop: "Grass", torches: [],
+    light: {
+      moon: 6750, ambient: 1, lamps: 1, moon_colour: [1, 1, 1],
+      ambient_colour: [1, 1, 1], sky: [0, 0, 1], fog: [1, 2], sun: [0, 1],
+      dark: false, lantern: false, outside: true, indoor: false,
+    },
+  };
+
+  it("blocks stage and anchor writes and identifies invalid look fields", async () => {
+    const invalid = {
+      ...look, grass: [], light: { ...look.light, fog: [2, 2] },
+      water: { stretch: 0 }, brazier: { anchors: [] }, wade_depth: -1,
+    };
+    mockReadFile.mockResolvedValueOnce(serializeDefinition({
+      ...villageStage, entity: { ...villageStage.entity, look: invalid },
+    })).mockResolvedValueOnce(serializeDefinition(villagePortal));
+    renderEditor();
+    openVillage();
+    const save = await screen.findByText("Save Stage & Anchors");
+    expect(save.closest("button")).toBeDisabled();
+    for (const field of ["grass", "light.fog", "water.stretch", "brazier.anchors", "wade_depth"])
+      expect(screen.getByText(new RegExp("look\\." + field))).toBeInTheDocument();
+    fireEvent.click(save);
+    expect(mockWriteFile).not.toHaveBeenCalled();
+  });
+
+  it("checks other stage paths for duplicate daylight references on each save", async () => {
+    const reference = {
+      ...look, light: { ...look.light, tone_reference: true, future: 42 },
+      wade_depth: 0, grass: [look.light.sky, look.light.sky, look.light.sky],
+    };
+    const entity = { ...createDefaultStage(), look: reference };
+    const other = { ...stageFiles[0], name: "other.stage.json", path: "sub/other.stage.json" };
+    mockReadFile.mockResolvedValueOnce(serializeDefinition(createStageDefinition("TheVillage", entity)))
+      .mockResolvedValueOnce("{")
+      .mockResolvedValueOnce(serializeDefinition(createStageDefinition("Other", entity)))
+      .mockResolvedValueOnce(serializeDefinition(createStageDefinition("Other", createDefaultStage())));
+    renderEditor([...stageFiles, other]);
+    openVillage();
+    fireEvent.click(await screen.findByText("Save Stage & Anchors"));
+    await waitFor(() => expect(mockNotification.error).toHaveBeenCalledWith(
+      expect.objectContaining({ description: expect.stringContaining("Cannot check daylight reference in " + other.path) }),
+    ));
+    expect(mockWriteFile).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("Save Stage & Anchors"));
+    await waitFor(() => expect(mockNotification.error).toHaveBeenCalledWith(
+      expect.objectContaining({ description: expect.stringContaining("Clear look.light.tone_reference in " + other.path) }),
+    ));
+    expect(mockWriteFile).not.toHaveBeenCalled();
+    expect(await savedEntity()).toEqual(entity);
+    expect(mockReadFile.mock.calls.map(([, path]) => path)).toEqual([
+      stageFiles[0].path, other.path, other.path, other.path,
+    ]);
+  });
+
   const openGenerator = async (generator: ReturnType<typeof createDefaultGeneratorSpec>) => {
     const entity = {
       ...createDefaultStage(), generator,
-      look: { paint: "Grass", backdrop: "Grass", light: { moon: 6750 }, torches: [] },
+      look,
     };
     mockReadFile.mockResolvedValueOnce(serializeDefinition(createStageDefinition("TheVillage", entity)));
     renderEditor();
