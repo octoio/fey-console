@@ -67,6 +67,8 @@ export function Tuple({
 }:
   | { label: string; value: Colour; axes?: undefined; onChange: (value: Colour) => void }
   | { label: string; value: Pair; axes: [string, string]; onChange: (value: Pair) => void }) {
+  const component = (i: number) =>
+    Array.isArray(value) && Number.isFinite(value[i]) ? value[i] : null;
   return (
     <Space wrap>
       <Typography.Text strong>{label}</Typography.Text>
@@ -77,9 +79,9 @@ export function Tuple({
           size="small"
           aria-label={`${label} ${axis}`}
           style={{ width: 115 }}
-          value={Number.isFinite(value?.[i]) ? value[i] : null}
+          value={component(i)}
           onChange={(n) => {
-            const at = (j: number) => (i === j ? (n ?? 0) : (value?.[j] ?? 0));
+            const at = (j: number) => (i === j ? (n ?? 0) : (component(j) ?? 0));
             if (axes) onChange([at(0), at(1)]);
             else onChange([at(0), at(1), at(2)]);
           }}

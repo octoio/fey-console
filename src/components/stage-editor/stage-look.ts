@@ -1,73 +1,129 @@
-import { StageLook } from "@models/stage.types";
+import { ALL_STAGE_THEMES, backdrops, lightAnchors, paints, StageLook, steps } from "@models/stage.types";
 
-const requiredLookProblems = (look: StageLook): string[] => {
-  const problems: string[] = [];
-  const { light, brazier, water, dress, torches } = look;
+const tuple = (value: unknown, length: number) =>
+  Array.isArray(value) && value.length === length && value.every(Number.isFinite);
 
-  // ATD reads null as absent only for optional fields. Check required members
-  // of each present record, leaving fields with range checks to those checks.
-  const requireFields = <T extends object>(
-    path: string,
-    record: T,
-    fields: (keyof T & string)[],
-  ) => {
-    for (const field of fields)
-      if (record?.[field] == null) problems.push(`Provide ${path}.${field}.`);
-  };
-  requireFields("look", look, ["paint", "backdrop", "light"]);
-  if (!Array.isArray(torches)) problems.push("Provide a list in look.torches.");
-  else {
-    torches.forEach((group, i) =>
-      requireFields(`look.torches[${i}]`, group, ["anchor", "offsets"]),
+function fields<T extends object>(
+  problems: string[],
+  path: string,
+  record: T,
+  keys: (keyof T & string)[],
+  kind: "number" | "boolean" | "colour",
+) {
+  for (const key of keys) {
+    const value = record[key];
+    const valid =
+      kind === "colour"
+        ? tuple(value, 3)
+        : kind === "number"
+          ? Number.isFinite(value)
+          : typeof value === "boolean";
+    if (!valid)
+      problems.push(`Provide a ${kind === "colour" ? "numeric RGB triple" : kind} for ${path}.${key}.`);
+  }
+}
+
+function checkLight(problems: string[], light: StageLook["light"]) {
+  if (light == null) {
+    problems.push("Add lighting to look.light.");
+    return;
+  }
+  fields(problems, "look.light", light, ["moon", "ambient", "lamps"], "number");
+  fields(problems, "look.light", light, ["moon_colour", "ambient_colour", "sky"], "colour");
+  fields(problems, "look.light", light, ["dark", "lantern", "outside", "indoor"], "boolean");
+  const { fog, sun, vault, tone_reference } = light;
+  if (!tuple(fog, 2) || fog[0] >= fog[1])
+    problems.push("Set look.light.fog to two distances with the first below the second.");
+  // The client divides by the tangent of the elevation to place the light.
+  if (!tuple(sun, 2) || sun[0] === 0)
+    problems.push("Set look.light.sun to a nonzero elevation and a numeric rotation.");
+  if (tone_reference != null && typeof tone_reference !== "boolean")
+    problems.push("Set look.light.tone_reference to true or false.");
+  if (tone_reference === true && Number.isFinite(light.moon) && light.moon <= 0)
+    problems.push("A daylight reference requires a positive look.light.moon.");
+  const lit = (intensity: number, colour: StageLook["light"]["sky"]) =>
+    Number.isFinite(intensity) && intensity > 0 && tuple(colour, 3) && colour.some((channel) => channel > 0);
+  if (!lit(light.moon, light.moon_colour) && !lit(light.ambient, light.ambient_colour)) {
+    problems.push(
+      "Lighting is blank. Set a positive Moon or Ambient intensity and a nonblack matching colour.",
     );
   }
-  if (light != null) {
-    requireFields("look.light", light, [
-      "moon", "ambient", "lamps", "moon_colour", "ambient_colour", "sky",
-      "sun", "dark", "lantern", "outside", "indoor",
-    ]);
+  if (vault != null) {
+    fields(
+      problems,
+      "look.light.vault",
+      vault,
+      ["fill_intensity", "fill_height", "fill_reach", "rock_self_lit"],
+      "number",
+    );
+    fields(problems, "look.light.vault", vault, ["stone"], "colour");
   }
-  if (light?.vault != null) {
-    requireFields("look.light.vault", light.vault, [
-      "fill_intensity", "fill_height", "fill_reach", "rock_self_lit", "stone",
-    ]);
-  }
-  if (water != null) {
-    requireFields("look.water", water, [
-      "deep_a", "deep_b", "sheen", "sheen_strength", "shallows", "flow",
-      "ripple_mix", "crest", "trough", "shore_strength",
-    ]);
-  }
-  if (dress != null) {
-    requireFields("look.dress", dress, [
-      "rock_shell", "slab_floor", "door_frames", "channel_dress", "growth",
-    ]);
-  }
-  if (brazier != null) requireFields("look.brazier", brazier, ["offset"]);
+}
 
-  return problems;
-};
+function checkAnchors(problems: string[], { torches, brazier }: StageLook) {
+  if (!Array.isArray(torches)) problems.push("Provide a list in look.torches.");
+  else {
+    torches.forEach((group, i) => {
+      if (!lightAnchors.includes(group?.anchor)) problems.push(`Choose a valid look.torches[${i}].anchor.`);
+      if (!Array.isArray(group?.offsets) || !group.offsets.every((offset) => tuple(offset, 2)))
+        problems.push(`Provide numeric pairs in look.torches[${i}].offsets.`);
+    });
+  }
+  if (brazier != null) {
+    if (
+      !Array.isArray(brazier.anchors) ||
+      !brazier.anchors.length ||
+      !brazier.anchors.every((anchor) => lightAnchors.includes(anchor))
+    )
+      problems.push("Choose at least one valid anchor in look.brazier.anchors.");
+    if (!tuple(brazier.offset, 2)) problems.push("Provide a numeric pair for look.brazier.offset.");
+  }
+}
 
-// Mirror stage.atd and validate_stage_look without rewriting the loaded JSON.
-export const stageLookProblems = (look?: StageLook | null): string[] => {
-  if (look == null) return [];
-  if (typeof look !== "object" || Array.isArray(look))
-    return ["Provide a stage look object or remove look."];
+function checkGround(problems: string[], look: StageLook) {
+  const { grass, water, dress, wade_depth } = look;
+  if (!paints.includes(look.paint)) problems.push("Choose a valid look.paint.");
+  if (!backdrops.includes(look.backdrop)) problems.push("Choose a valid look.backdrop.");
+  if (look.pack_parent != null && !ALL_STAGE_THEMES.includes(look.pack_parent))
+    problems.push("Choose a stage theme for look.pack_parent.");
+  for (const key of ["dry_step", "water_step"] as const)
+    if (look[key] != null && !steps.includes(look[key])) problems.push(`Choose a valid look.${key}.`);
 
-  const problems = requiredLookProblems(look);
-  const { grass, light, brazier, water, wade_depth } = look;
-  if (grass != null && (!Array.isArray(grass) || grass.length !== 3))
-    problems.push("Provide exactly three colours in look.grass.");
-  const fog = light?.fog;
-  if (!Array.isArray(fog) || fog.length !== 2 || !fog.every(Number.isFinite) || fog[0] >= fog[1])
-    problems.push("Set look.light.fog to two distances with the first below the second.");
-  if (brazier != null && (!Array.isArray(brazier.anchors) || !brazier.anchors.length))
-    problems.push("Add at least one entry to look.brazier.anchors.");
-  if (water != null && (!Number.isFinite(water.stretch) || water.stretch <= 0))
-    problems.push("Set look.water.stretch above zero.");
   if (wade_depth != null && (!Number.isFinite(wade_depth) || wade_depth < 0))
     problems.push("Set look.wade_depth to zero or greater.");
-  if (light?.tone_reference != null && typeof light.tone_reference !== "boolean")
-    problems.push("Set look.light.tone_reference to true or false.");
+  if (grass != null && (!Array.isArray(grass) || grass.length !== 3 || !grass.every((c) => tuple(c, 3))))
+    problems.push("Provide exactly three numeric RGB triples in look.grass.");
+  if (dress != null) {
+    fields(
+      problems,
+      "look.dress",
+      dress,
+      ["rock_shell", "slab_floor", "door_frames", "channel_dress", "growth"],
+      "boolean",
+    );
+  }
+  if (water != null) {
+    fields(problems, "look.water", water, ["deep_a", "deep_b", "sheen", "shallows"], "colour");
+    fields(
+      problems,
+      "look.water",
+      water,
+      ["sheen_strength", "ripple_mix", "crest", "trough", "shore_strength"],
+      "number",
+    );
+    if (!tuple(water.flow, 2)) problems.push("Provide a numeric pair for look.water.flow.");
+    if (!Number.isFinite(water.stretch) || water.stretch <= 0)
+      problems.push("Set look.water.stretch above zero.");
+  }
+}
+
+// ATD treats null as absent for optional fields. Never normalize the loaded JSON.
+export const stageLookProblems = (look?: StageLook | null): string[] => {
+  if (look == null) return [];
+  if (typeof look !== "object" || Array.isArray(look)) return ["Provide a stage look object or remove look."];
+  const problems: string[] = [];
+  checkLight(problems, look.light);
+  checkGround(problems, look);
+  checkAnchors(problems, look);
   return problems;
 };

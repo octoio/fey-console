@@ -4,9 +4,10 @@ import {
   createDefaultAnchor,
 } from "@models/anchor.types";
 import { EntityReference, EntityType } from "@models/common.types";
-import { StageEntityDefinition } from "@models/stage.types";
+import { StageEntityDefinition, StageLook } from "@models/stage.types";
 import { FileInfo } from "@utils/entity-scanner";
 import { fileUtils } from "@utils/file-utils";
+import { stageLookProblems } from "./stage-look";
 
 export const readIfPresent = async (
   directory: FileSystemDirectoryHandle,
@@ -76,6 +77,29 @@ const checkNewFileNames = async (
     } else if (newFiles.has(entry.name.toLowerCase()))
       throw new Error(`File already exists: ${path}`);
   }
+};
+
+// Read fresh snapshots only when the author starts creating a look. Parsing
+// each file gives the draft its own light, including nested and unknown fields.
+export const lightingSources = async (
+  directory: FileSystemDirectoryHandle | null,
+  files: FileInfo[],
+) => {
+  const sources = new Map<string, StageLook["light"]>();
+  if (!directory) return sources;
+  await Promise.all(files.map(async ({ path }) => {
+    try {
+      const stage: StageEntityDefinition = JSON.parse(await fileUtils.readFile(directory, path));
+      const look = stage.entity.look;
+      if (stage.type !== EntityType.Stage || !look || stageLookProblems(look).length) return;
+      const light = look.light;
+      delete light.tone_reference;
+      sources.set(path, light);
+    } catch {
+      // Unreadable files cannot supply lighting. Manual entry remains available.
+    }
+  }));
+  return sources;
 };
 
 const checkDaylightReference = async (

@@ -12,7 +12,7 @@ export const newLight = (): Light => ({
   moon_colour: [0, 0, 0],
   ambient_colour: [0, 0, 0],
   sky: [0, 0, 0],
-  fog: [0, 1],
+  fog: [0, 0],
   sun: [0, 0],
   dark: false,
   lantern: false,
@@ -54,7 +54,12 @@ export function Lighting({ look, set }: LookProps) {
       />
       <Tuple label="Sky" value={light.sky} onChange={(sky) => edit({ sky })} />
       <Tuple label="Fog" axes={["Near", "Far"]} value={light.fog} onChange={(fog: Pair) => edit({ fog })} />
-      <Tuple label="Sun" axes={["X", "Y"]} value={light.sun} onChange={(sun: Pair) => edit({ sun })} />
+      <Tuple
+        label="Sun"
+        axes={["Elevation", "Rotation"]}
+        value={light.sun}
+        onChange={(sun: Pair) => edit({ sun })}
+      />
       <Space wrap>
         {(["dark", "lantern", "outside", "indoor"] as const).map((key) => (
           <Checkbox

@@ -1,10 +1,9 @@
 import { Button, Space } from "antd";
-import { StageLook } from "@models/stage.types";
+import { lightAnchors as anchors, StageLook } from "@models/stage.types";
 import { Choice, list, LookProps, Pair, Tuple } from "./look-fields";
 
 type Torch = StageLook["torches"][number];
 type Anchor = Torch["anchor"];
-const anchors: Anchor[] = ["Portal", "Board", "Zone"];
 
 function AddAnchor({ kind, add }: { kind: string; add: (anchor: Anchor) => void }) {
   return (

@@ -6,6 +6,7 @@ import {
   createStageDefinition,
   serializeDefinition,
 } from "@components/stage-editor/stage-file-utils";
+import { stageLookProblems } from "@components/stage-editor/stage-look";
 import { AnchorType, createDefaultAnchor } from "@models/anchor.types";
 import { EntityType, getDefaultEntityReferences } from "@models/common.types";
 import {
@@ -184,7 +185,7 @@ describe("StageEditor", () => {
     paint: "Grass", backdrop: "Grass", torches: [],
     light: {
       moon: 6750, ambient: 1, lamps: 1, moon_colour: [1, 1, 1],
-      ambient_colour: [1, 1, 1], sky: [0, 0, 1], fog: [1, 2], sun: [0, 1],
+      ambient_colour: [1, 1, 1], sky: [0, 0, 1], fog: [1, 2], sun: [45, 1],
       dark: false, lantern: false, outside: true, indoor: false,
     },
   };
@@ -285,16 +286,33 @@ describe("StageEditor", () => {
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
   it("authors a stage look from explicit choices and adds optional details", async () => {
-    await openLook(undefined);
+    renderEditor([]);
+    fireEvent.change(screen.getByPlaceholderText("New stage key (e.g. TheSwamp)"), {
+      target: { value: "NewStage" },
+    });
+    click("Create Stage");
     click("Add stage look");
+    await screen.findByText("Create look");
     pick("Paint", "Slab");
     pick("Backdrop", "Mire");
+    expect(screen.getByText("Create look").closest("button")).toBeDisabled();
+    pick("Lighting source", "Manual lighting");
     click("Create look");
+    expect(screen.getByText(/lighting is blank/i)).toBeInTheDocument();
+    expect(screen.getByText("Save Stage & Anchors").closest("button")).toBeDisabled();
     click("Ground and steps");
     pick("Dry step", "Stone");
     editNumber("Wade depth", "0.25");
     click("Lighting");
     click("Daylight reference");
+    editNumber("Sun Elevation", "35");
+    editNumber("Fog Far", "62");
+    editNumber("Ambient", "25");
+    editNumber("Ambient colour R", "1");
+    expect(screen.getByText(/daylight reference requires/i)).toBeInTheDocument();
+    expect(screen.getByText("Save Stage & Anchors").closest("button")).toBeDisabled();
+    editNumber("Moon", "200");
+    editNumber("Moon colour G", "1");
     click("Add vault");
     editNumber("Stone R", "5.125");
     click("Grass and water");
@@ -315,6 +333,98 @@ describe("StageEditor", () => {
     expect(saved.grass).toHaveLength(3);
     expect(saved.pack_parent).toBeUndefined();
   }, 20000);
+
+  it("copies only authored lighting from a chosen source without its daylight designation", async () => {
+    const source = { ...stageFiles[0], name: "source.stage.json", path: "sub/source.stage.json" };
+    const light = { ...look.light, tone_reference: true, vault: null, future: { keep: 1 } };
+    const sourceText = serializeDefinition(createStageDefinition("Source", {
+      ...createDefaultStage(), look: { ...look, light, wade_depth: 7 },
+    }));
+    mockReadFile.mockImplementation(async (_, path) => path === source.path ? sourceText :
+      serializeDefinition(createStageDefinition("TheVillage", createDefaultStage())));
+    renderEditor([...stageFiles, source]);
+    openVillage();
+    fireEvent.click(await screen.findByText("Add stage look"));
+    await screen.findByText("Create look");
+    pick("Paint", "Slab");
+    pick("Backdrop", "Mire");
+    pick("Lighting source", source.path);
+    await waitFor(() => expect(screen.getByText("Create look").closest("button")).toBeEnabled());
+    click("Create look");
+    click("Lighting");
+    editNumber("Moon colour G", "3.75");
+    expect((await savedEntity()).look).toEqual({
+      paint: "Slab", backdrop: "Mire", torches: [],
+      light: { ...look.light, moon_colour: [1, 3.75, 1], vault: null, future: { keep: 1 } },
+    });
+    expect(mockWriteFile.mock.calls[0][1]).toBe(stageFiles[0].path);
+    expect(mockReadFile.mock.calls.some(([, path]) => path === source.path)).toBe(true);
+  });
+
+  it("offers manual lighting when a source is missing and never silently creates a look", async () => {
+    const missing = { ...stageFiles[0], name: "missing.stage.json", path: "missing.stage.json" };
+    mockReadFile.mockResolvedValueOnce(serializeDefinition(createStageDefinition("TheVillage", createDefaultStage())));
+    renderEditor([...stageFiles, missing]);
+    openVillage();
+    fireEvent.click(await screen.findByText("Add stage look"));
+    await screen.findByText(/No usable lighting/i);
+    pick("Paint", "Grass");
+    pick("Backdrop", "Mire");
+    expect(screen.getByText("Create look").closest("button")).toBeDisabled();
+    pick("Lighting source", "Manual lighting");
+    click("Cancel");
+    expect(await savedEntity()).not.toHaveProperty("look");
+  });
+
+  it("checks every typed look block even when required keys are present", () => {
+    const malformed = {
+      ...look, backdrop: "Unknown", pack_parent: "Unknown", dry_step: false, water_step: "Unknown",
+      grass: [[1, 2], look.light.sky, look.light.sky],
+      light: {
+        ...look.light, sky: [1, 2, Infinity], ambient: "1",
+        vault: { fill_intensity: 1, fill_height: 0, fill_reach: "3", rock_self_lit: false, stone: [] },
+      },
+      torches: [{ anchor: "Lamp", offsets: "invalid" }],
+      brazier: { anchors: ["Zone", "Unknown"], offset: [1, 2, 3] },
+      dress: { rock_shell: 1, slab_floor: true, door_frames: false, channel_dress: false, growth: false },
+      water: {
+        deep_a: [0, 1, 2], deep_b: [0, 1, 2], sheen: [0, 1, 2], sheen_strength: null,
+        shallows: [0, "1", 2], flow: [1, 2, 3], stretch: 1, ripple_mix: 1, crest: 1, trough: 0, shore_strength: 1,
+      },
+    };
+    const problems = stageLookProblems(malformed as unknown as StageLook).join("\n");
+    for (const path of [
+      "backdrop", "pack_parent", "dry_step", "water_step", "grass", "light.sky", "light.ambient",
+      "light.vault.fill_reach", "light.vault.rock_self_lit", "light.vault.stone", "torches[0].anchor",
+      "torches[0].offsets", "brazier.anchors", "brazier.offset", "dress.rock_shell", "water.sheen_strength",
+      "water.shallows", "water.flow",
+    ]) expect(problems).toContain("look." + path);
+  });
+
+  it("blocks malformed stage look values until explicitly repaired", async () => {
+    await openLook({
+      ...look, paint: "Bogus", grass: null, future: 3,
+      light: { ...look.light, moon_colour: "bad", sun: [0, 31], dark: "no", lamps: "2" },
+      torches: [{ anchor: "Zone", offsets: [[null, 7]] }],
+    });
+    const save = screen.getByText("Save Stage & Anchors").closest("button");
+    expect(save).toBeDisabled();
+    click("Ground and steps");
+    pick("Paint", "Mire");
+    click("Lighting");
+    editNumber("Moon colour G", "2");
+    click("Dark");
+    editNumber("Lamps", "3");
+    click("Torches and brazier");
+    editNumber("Torch 1 offset 1 X", "4");
+    expect(save).toBeDisabled();
+    editNumber("Sun Elevation", "42");
+    expect((await savedEntity()).look).toEqual({
+      ...look, paint: "Mire", grass: null, future: 3,
+      light: { ...look.light, moon_colour: [0, 2, 0], sun: [42, 31], dark: true, lamps: 3 },
+      torches: [{ anchor: "Zone", offsets: [[4, 7]] }],
+    });
+  }, 15000);
 
   it("edits a stage look without rounding siblings or replacing unknowns and nulls", async () => {
     const original = {

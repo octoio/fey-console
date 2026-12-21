@@ -33,12 +33,16 @@ export enum StageTheme {
 
 type Colour = [number, number, number];
 type Pair = [number, number];
-type LightAnchor = "Portal" | "Board" | "Zone";
-type StepSurface = "Grass" | "Stone" | "SewerStone" | "Water" | "SewerWater";
+export const paints = ["Grass", "Mire", "Channel", "Slab"] as const;
+export const backdrops = ["Grass", "Stone", "Mire"] as const;
+export const steps = ["Grass", "Stone", "SewerStone", "Water", "SewerWater"] as const;
+export const lightAnchors = ["Portal", "Board", "Zone"] as const;
+type LightAnchor = typeof lightAnchors[number];
+type StepSurface = typeof steps[number];
 
 export interface StageLook {
-  paint: "Grass" | "Mire" | "Channel" | "Slab";
-  backdrop: "Grass" | "Stone" | "Mire";
+  paint: typeof paints[number];
+  backdrop: typeof backdrops[number];
   light: {
     tone_reference?: boolean | null;
     moon: number;

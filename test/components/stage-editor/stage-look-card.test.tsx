@@ -15,7 +15,7 @@ it.skipIf(!hasShippedData)(shippedTitle("opening every stage look section leaves
     const look = definition.entity.look;
     const before = JSON.stringify(look);
     const onChange = vi.fn();
-    const card = render(<StageLookCard look={look} onChange={onChange} />);
+    const card = render(<StageLookCard loadSources={vi.fn()} look={look} onChange={onChange} />);
     if (look) {
       for (const label of ["Ground and steps", "Lighting", "Grass and water", "Dressing", "Torches and brazier"])
         fireEvent.click(card.getByText(label));

@@ -49,6 +49,7 @@ import {
   createStageDefinition,
   entityFileName,
   entityFilePath,
+  lightingSources,
   prepareStageWrites,
   readIfPresent,
   referenceOf,
@@ -419,6 +420,7 @@ export const StageEditor: React.FC<StageEditorProps> = ({
           <StageLookCard
             key={stageDefinition.id}
             look={stage.look}
+            loadSources={() => lightingSources(directoryHandle, stageFiles)}
             onChange={(look) => updateStage({ ...stage, look })}
           />
 

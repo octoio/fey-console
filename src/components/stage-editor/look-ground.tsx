@@ -1,5 +1,5 @@
 import { Button, Checkbox, Space } from "antd";
-import { ALL_STAGE_THEMES, StageLook } from "@models/stage.types";
+import { ALL_STAGE_THEMES, backdrops, paints, StageLook, steps } from "@models/stage.types";
 import {
   Choice,
   Colour,
@@ -11,10 +11,6 @@ import {
   Scalar,
   Tuple,
 } from "./look-fields";
-
-export const paints = ["Grass", "Mire", "Channel", "Slab"] as const;
-export const backdrops = ["Grass", "Stone", "Mire"] as const;
-const steps = ["Grass", "Stone", "SewerStone", "Water", "SewerWater"] as const;
 
 export function LookGround({ look, set }: LookProps) {
   return (
