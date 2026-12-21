@@ -2,7 +2,7 @@ import { EntityReference, HitType } from "./common.types";
 import { ALL_DAMAGE_KINDS, type DamageKind } from "./effect.types";
 import { StatType } from "./stat.types";
 import { Trigger } from "./trigger.types";
-import { StatusVfx } from "./vfx.types";
+import { StatusVfx, validVfxKey } from "./vfx.types";
 import type { StatusIcon } from "./icon.types";
 
 export enum StatusDurationType {
@@ -186,7 +186,7 @@ export function statusVfxProblem({ vfx, kind }: Status) {
   if (vfx == null) return;
   if (invalidVfxRecord(vfx)) return "vfx must be an object or null.";
   if (invalidRingFlag(vfx)) return "vfx.replaces_borrowed_ring must be a boolean or null.";
-  if (typeof vfx.effect !== "string" || !/^[a-z0-9-]+(\/[a-z0-9-]+)*$/.test(vfx.effect))
+  if (!validVfxKey(vfx.effect))
     return "vfx.effect must be a lowercase effect key.";
   if (!kind || !ALL_DAMAGE_KINDS.includes(kind)) return "A status with VFX requires a valid kind.";
 }

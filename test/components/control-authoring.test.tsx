@@ -571,7 +571,7 @@ it("saves timing, cursor and release edits without losing extension fields or ex
   const store = useSkillStore.getState();
   const original = JSON.parse(skill(null));
   const release = { future: 3, mirror: false };
-  const vfx = { future: 2, cast: "fire/gather", triggered_release: release };
+  const vfx = { future: 2, cast: "fire/gather", release: "fire/burst", triggered_release: release };
   Object.assign(original.entity, { attack_timing: { type: "Strike", future: 1 }, vfx });
   store.importFromJson(JSON.stringify(original));
   const entity = () => useSkillStore.getState().skillData!.entity;
@@ -598,7 +598,7 @@ it("saves timing, cursor and release edits without losing extension fields or ex
   fireEvent.click(screen.getByLabelText("Triggered release"));
   expect(entity()).not.toHaveProperty("attack_timing");
   expect(entity()).not.toHaveProperty("clamp_cursor");
-  expect(entity().vfx).toEqual({ future: 2, cast: "fire/gather" });
+  expect(entity().vfx).toEqual({ future: 2, cast: "fire/gather", release: "fire/burst" });
   fireEvent.click(screen.getByLabelText("Triggered release"));
   expect(entity().vfx?.triggered_release).toEqual({});
   await pickChoice("Mirror", "Yes");
@@ -627,7 +627,7 @@ it("keeps unknown timing and malformed release values until explicit repair", ()
 it("rejects duration overflow before export and allows a repaired release to round-trip", () => {
   const store = useSkillStore.getState();
   const original = JSON.parse(skill(null));
-  original.entity.vfx = { triggered_release: { mirror: false, duration_scale: "overflow" } };
+  original.entity.vfx = { release: "fire/burst", triggered_release: { mirror: false, duration_scale: "overflow" } };
   store.importFromJson(JSON.stringify(original).replace("\"overflow\"", "1e400"));
   expect(() => store.exportToJson()).toThrow(/duration_scale/);
   const { unmount } = render(<SkillPropertiesSection />);
@@ -639,7 +639,7 @@ it("rejects duration overflow before export and allows a repaired release to rou
 it("keeps an explicit null duration scale on export", () => {
   const store = useSkillStore.getState();
   const original = JSON.parse(skill(null));
-  original.entity.vfx = { triggered_release: { duration_scale: null } };
+  original.entity.vfx = { release: "fire/burst", triggered_release: { duration_scale: null } };
   store.importFromJson(JSON.stringify(original));
   expect(JSON.parse(store.exportToJson()).entity.vfx).toEqual(original.entity.vfx);
 });

@@ -93,7 +93,10 @@ describe.skipIf(!hasShippedData)(shippedTitle("shipped data through the editor")
     expect([...new Set(unknown)]).toEqual([]);
   });
 
-  it("saves every file back as it was read", () => {
+  it("saves every file back as it was read", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const { projectiles } = await scanFolderForEntities("data/json", handleOf(JSON_DIR));
+    useSkillStore.setState({ projectiles });
     const damaged: string[] = [];
     for (const { path, text } of entityFiles()) {
       const original = JSON.parse(text, noNegativeZero);

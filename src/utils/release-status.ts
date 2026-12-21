@@ -1,8 +1,8 @@
 import { EntityReference, EntityType, validReference } from "@models/common.types";
 import { iconProblem, skillIconFields } from "@models/icon.types";
-import { fallbackClipProblem, skillPresentationProblem, type SkillEntityDefinition } from "@models/skill.types";
+import { fallbackClipProblem, type SkillEntityDefinition } from "@models/skill.types";
 import { Status, StatusControlMode } from "@models/status.types";
-import { actionProblem } from "./action-presentation";
+import { actionProblem, projectileProblem, type PreviewProjectile } from "./action-presentation";
 import { cardComboProblem } from "./card-combo";
 import { fileUtils } from "./file-utils";
 
@@ -54,6 +54,7 @@ export async function skillSaveProblem(
   text: string,
   statuses: DominateStatus[],
   comboFiles: { id: string; path: string }[] = [],
+  projectiles: PreviewProjectile[] = [],
 ): Promise<string | undefined> {
   let definition;
   try {
@@ -62,12 +63,22 @@ export async function skillSaveProblem(
     return "Invalid JSON";
   }
   if (!isSkill(definition)) return "Only a Skill definition can be saved here.";
-  const actionError = actionProblem(definition.entity.execution_root);
+  const skill = definition.entity;
+  const actionError = await actionProblem(skill, async (id) => {
+    const file = projectiles.find((p) => p.id === id);
+    if (!file) return "Preview projectile is missing from the scanned folder.";
+    try {
+      const current = JSON.parse(await fileUtils.readFile(directory, file.path));
+      if (current.id === id && current.type === EntityType.Projectile)
+        return projectileProblem(skill, current.entity);
+    } catch {
+      return `Cannot read Preview projectile at ${file.path}.`;
+    }
+    return "Preview projectile reference has changed.";
+  });
   if (actionError) return actionError;
   const clipError = fallbackClipProblem(definition.entity.fallback_clip);
   if (clipError) return clipError;
-  const presentationError = skillPresentationProblem(definition.entity);
-  if (presentationError) return presentationError;
   const iconError = iconProblem(definition.entity, skillIconFields);
   if (iconError) return iconError;
   const segments = path.split("/");

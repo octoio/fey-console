@@ -29,10 +29,9 @@ import {
   SkillChannel,
   SkillEntityDefinition,
   SkillMoveMode,
-  skillPresentationProblem,
   SkillTargetType,
 } from "@models/skill.types";
-import { actionProblem, isActionNode } from "@utils/action-presentation";
+import { actionProblem, isActionNode, projectileProblem, type PreviewProjectile } from "@utils/action-presentation";
 import { ManaFacts, emptyManaFacts, withSkillCost } from "@utils/free-skill-check";
 import type { DominateStatus } from "@utils/release-status";
 import { StatusDurations } from "@utils/status-duration";
@@ -73,7 +72,7 @@ interface SkillEditorState {
   exportToJson: () => string;
   importFromJson: (json: string) => boolean;
 
-  nodesToSkill: () => void;
+  nodesToSkill: () => boolean;
 
   // Update the reorderNode function signature
   reorderNode: (nodeId: string, direction: "left" | "right") => void;
@@ -87,6 +86,7 @@ interface SkillEditorState {
   setManaFacts: (facts: ManaFacts) => void;
 
   // The statuses that own their duration (#559), by id
+  projectiles: PreviewProjectile[];
   comboFiles: { id: string; path: string }[];
   dominateStatuses: DominateStatus[];
   statusDurations: StatusDurations;
@@ -286,6 +286,12 @@ const convertFlowToExecutionTree = (
 
   return buildTree(rootNode.id);
 };
+
+function checkPresentation(skill: Skill, projectiles: PreviewProjectile[]) {
+  const problem = actionProblem(skill, (id) =>
+    projectileProblem(skill, projectiles.find((p) => p.id === id)?.entity));
+  if (problem) throw new Error(problem);
+}
 
 export const useSkillStore = create<SkillEditorState>()(
   devtools(
@@ -683,12 +689,9 @@ export const useSkillStore = create<SkillEditorState>()(
       },
 
       exportToJson: () => {
-        // Update skill data from nodes first
-        get().nodesToSkill();
-        const { skillData } = get();
-        // JSON.stringify would silently turn an overflowing duration into null.
-        const problem = skillData && skillPresentationProblem(skillData.entity);
-        if (problem) throw new Error(problem);
+        const synced = get().nodesToSkill();
+        const { skillData, projectiles } = get();
+        if (!synced && skillData) checkPresentation(skillData.entity, projectiles);
         return JSON.stringify(skillData, null, 2);
       },
 
@@ -703,21 +706,15 @@ export const useSkillStore = create<SkillEditorState>()(
       },
 
       nodesToSkill: () => {
-        const skillData = get().skillData;
-        if (!skillData) return;
+        const { skillData, nodes, edges, projectiles } = get();
+        if (!skillData) return false;
+        const execution_root = convertFlowToExecutionTree(nodes, edges);
+        if (!execution_root) return false;
 
-        const executionTree = convertFlowToExecutionTree(
-          get().nodes,
-          get().edges,
-        );
-        if (executionTree) {
-          const problem = actionProblem(executionTree);
-          if (problem) throw new Error(problem);
-          get().updateSkillEntity((entity) => ({
-            ...entity,
-            execution_root: executionTree,
-          }));
-        }
+        const skill = { ...skillData.entity, execution_root };
+        checkPresentation(skill, projectiles);
+        get().updateSkillEntity(() => skill);
+        return true;
       },
 
       reorderNode: (nodeId, direction) => {
@@ -785,6 +782,7 @@ export const useSkillStore = create<SkillEditorState>()(
       setManaFacts: (facts) => {
         set({ manaFacts: facts });
       },
+      projectiles: [],
       comboFiles: [],
       dominateStatuses: [],
       statusDurations: {},

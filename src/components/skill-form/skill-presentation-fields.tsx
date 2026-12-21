@@ -1,6 +1,6 @@
 import { Alert, Button, Form, InputNumber, Select, Space, Switch } from "antd";
 import { SelectField, withField } from "@components/properties-editor/fields";
-import { AttackTiming, isVfxRecord, Skill, skillPresentationProblem, validTiming } from "@models/skill.types";
+import { AttackTiming, isVfxRecord, Skill, skillPresentationProblem, validReleaseScale, validTiming } from "@models/skill.types";
 import type { SkillVfx } from "@models/vfx.types";
 import { ALL_WEAPON_CATEGORIES } from "@models/weapon.types";
 
@@ -48,7 +48,7 @@ function VfxFields({ vfx, onChange }: {
     {release != null && isVfxRecord(release) && <>
       <Flag label="Mirror" value={release.mirror}
         onChange={(mirror) => patchVfx({ triggered_release: withField(release, { mirror }) })} />
-      {scale != null && !Number.isFinite(scale)
+      {scale != null && !validReleaseScale(scale)
         ? <Button danger onClick={() => setScale(null)}>Clear invalid duration_scale</Button>
         : <Space>Duration scale <InputNumber aria-label="Duration scale" step={0.1} placeholder="1"
             value={scale ?? null} onChange={setScale} /></Space>}
