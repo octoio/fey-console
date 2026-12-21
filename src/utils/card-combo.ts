@@ -1,5 +1,5 @@
 import { EntityReference, EntityType, validReference } from "@models/common.types";
-import type { SkillEntityDefinition } from "@models/skill.types";
+import { SkillActionNodeType, type SkillEntityDefinition } from "@models/skill.types";
 import { Trigger, TriggerOn } from "@models/trigger.types";
 import { fileUtils } from "./file-utils";
 
@@ -7,18 +7,33 @@ type Action = {
   type: string;
   child?: Action;
   children?: Action[];
-  status_effect?: { status?: EntityReference; dispel?: boolean };
   combo_summary?: boolean;
   hit_effect?: object;
 };
 
-// Inspect the saved execution tree, including annotations unknown to the graph editor.
-function* actions(node?: Action): Generator<Action> {
-  if (!node) return;
-  yield node;
-  if (node.type === "Requirement") yield* actions(node.child);
-  if ((node.type === "Sequence" || node.type === "Parallel") && Array.isArray(node.children))
-    for (const child of node.children) yield* actions(child);
+// Bubble is a valid leaf even though the graph editor does not expose it.
+const actionTypes = new Set<string>([...Object.values(SkillActionNodeType), "Bubble"]);
+
+function summaryProblem(root?: Action): string | undefined {
+  let hits = 0;
+  let summaries = 0;
+  function visit(node?: Action): boolean {
+    if (!node || !actionTypes.has(node.type)) return false;
+    if (node.type === "Hit") {
+      if (!node.hit_effect || typeof node.hit_effect !== "object" || Array.isArray(node.hit_effect) ||
+          (node.combo_summary !== undefined && typeof node.combo_summary !== "boolean")) return false;
+      hits++;
+      if (node.combo_summary) summaries++;
+      return true;
+    }
+    if (node.combo_summary !== undefined) return false;
+    if (node.type === "Requirement") return visit(node.child);
+    if (node.type === "Sequence" || node.type === "Parallel")
+      return Array.isArray(node.children) && node.children.every(visit);
+    return true;
+  }
+  if (root?.type !== "Requirement" || !visit(root)) return "requires a valid execution tree";
+  if (hits && summaries !== 1) return "requires exactly one combo_summary Hit";
 }
 
 export async function cardComboProblem(
@@ -43,7 +58,7 @@ export async function cardComboProblem(
     }
   }
 
-  const { triggers, execution_root } = definition.entity;
+  const { triggers } = definition.entity;
   if (triggers == null) return;
   if (!Array.isArray(triggers)) return "Cannot check card_combo without a trigger list.";
   async function checkTrigger(trigger: Trigger) {
@@ -56,23 +71,20 @@ export async function cardComboProblem(
     }
     const marked = trigger.effects.filter((effect) => effect.card_combo);
     if (!marked.length) return;
-    if (marked.length > 1) return `${prefix} must select just one cast per trigger.`;
-    const [effect] = marked;
-    if (!validReference(effect.skill, EntityType.Skill) || effect.hit != null || effect.status != null)
-      return `${prefix} requires a skill-only effect.`;
     const marker = trigger.status;
     if (trigger.on !== TriggerOn.StatusApplied || !validReference(marker, EntityType.Status) ||
         !Number.isSafeInteger(trigger.min_stacks) || (trigger.min_stacks ?? 0) < 1)
       return `${prefix} requires StatusApplied, a status marker and a positive stack threshold.`;
-    const applied = [...actions(execution_root)].some(({ type, status_effect: application }) =>
-      type === "Status" && !application?.dispel && validReference(application?.status, EntityType.Status) &&
-      application.status.id === marker.id);
-    if (!applied || !await resolve(marker)) return `${prefix} requires an applied marker ${marker.id}.`;
-    const target = await resolve(effect.skill);
-    if (!target) return `${prefix} cannot resolve ${effect.skill.id}.`;
-    const summaries = [...actions(target.execution_root)].filter((node) => node.combo_summary === true);
-    if (summaries.length !== 1 || summaries[0].type !== "Hit" || !summaries[0].hit_effect)
-      return `${prefix} requires exactly one combo_summary Hit in ${effect.skill.id}.`;
+    if (!await resolve(marker)) return `${prefix} cannot resolve marker ${marker.id}.`;
+    const errors = await Promise.all(marked.map(async (effect) => {
+      if (!validReference(effect.skill, EntityType.Skill) || effect.hit != null || effect.status != null)
+        return `${prefix} requires a skill-only effect.`;
+      const target = await resolve(effect.skill);
+      if (!target) return `${prefix} cannot resolve ${effect.skill.id}.`;
+      const problem = summaryProblem(target.execution_root);
+      if (problem) return `${prefix} ${problem} in ${effect.skill.id}.`;
+    }));
+    return errors.find(Boolean);
   }
 
   const problems = await Promise.all(triggers.map(checkTrigger));

@@ -52,9 +52,12 @@ it("marks the selected cast across reorder and round trip without changing sibli
 
 const hit = { type: "Hit", hit_effect: {}, combo_summary: true };
 const claim = { skill: cast, card_combo: true };
-async function problem(triggers: unknown, hits: unknown[] = [hit], ownerRoot = root, stale = false) {
+const tree = (children: unknown[]) => ({ type: "Requirement", child: { type: "Parallel", children } });
+const utility = { type: "Delay", delay: 1 };
+async function problem(triggers: unknown, target: unknown = tree([hit]), stale = false) {
   const files = [
-    { ...cast, path: "renamed.skill.json", entity: { execution_root: { type: "Requirement", child: { type: "Parallel", children: hits } } } },
+    { ...cast, path: "renamed.skill.json", entity: { execution_root: target } },
+    { ...other, path: "other.skill.json", entity: { execution_root: tree([utility]) } },
     { ...marker, path: "rhythm.status.json", entity: {} },
   ];
   const directory = {
@@ -69,29 +72,59 @@ async function problem(triggers: unknown, hits: unknown[] = [hit], ownerRoot = r
   } as unknown as FileSystemDirectoryHandle;
   const { comboFiles } = await scanFolderForEntities("test", directory);
   if (stale) Object.assign(files[0], other);
-  return skillSaveProblem(directory, "new.skill.json", text(triggers, ownerRoot), [], comboFiles);
+  return skillSaveProblem(directory, "new.skill.json", text(triggers, tree([utility])), [], comboFiles);
 }
 
 it("resolves the marked cast and summary after decoys, leaving absent and false alone", async () => {
-  expect(await problem([{ ...trigger, effects: [...trigger.effects, claim] }], [{ type: "Hit" }, hit])).toBeUndefined();
+  expect(await problem([{ ...trigger, effects: [...trigger.effects, claim] }], tree([{ type: "Hit", hit_effect: {} }, hit]))).toBeUndefined();
   expect(await problem([trigger])).toBeUndefined();
 });
 
 it.each([
   { effects: [{ skill: cast, card_combo: "false" }] }, { effects: [{ card_combo: null }] },
   { effects: [{ status: {}, card_combo: true }] }, { effects: [{ ...claim, hit: {} }] },
-  { effects: [{ ...claim, skill: other }] }, { effects: [{ ...claim, skill: { ...cast, version: 1 } }] },
+  { effects: [{ ...claim, skill: reference("Skill", "Missing") }] }, { effects: [{ ...claim, skill: { ...cast, version: 1 } }] },
   { status: undefined }, { status: reference("Status", "Missing") }, { on: "Hit" },
-  { min_stacks: 0 }, { min_stacks: 1.5 }, { effects: [claim, claim] },
+  { min_stacks: 0 }, { min_stacks: 1.5 },
 ])("rejects invalid card_combo claims in the JSON pane %j", async (patch) => {
   expect(await problem([{ ...trigger, effects: [claim], ...patch }])).toMatch(/card_combo/);
 });
 
-it("requires the applied marker and exactly one summary Hit", async () => {
-  const triggers = [{ ...trigger, effects: [claim] }];
-  expect(await problem(triggers, [hit], root, true)).toMatch(/card_combo/);
-  expect(await problem(triggers, [])).toMatch(/card_combo/);
-  expect(await problem(triggers, [hit, hit])).toMatch(/card_combo/);
-  expect(await problem(triggers, [{ ...hit, type: "Status" }])).toMatch(/card_combo/);
-  expect(await problem(triggers, [hit], { ...root, status_effect: { status: other } })).toMatch(/card_combo/);
+it("keeps a marked sibling when enabling a second cast", () => {
+  const store = useSkillStore.getState();
+  const first = { ...claim, skill: other };
+  store.importFromJson(text([{ ...trigger, effects: [first, trigger.effects[2]] }]));
+  render(<SkillPropertiesSection />);
+  fireEvent.click(screen.getByRole("switch", { name: /Card combo.*Renamed:2/ }));
+  expect(JSON.parse(store.exportToJson()).entity.triggers[0].effects).toEqual([
+    first, { ...trigger.effects[2], card_combo: true },
+  ]);
+});
+
+it("accepts external markers and checks every marked cast including non-damage skills", async () => {
+  const first = { ...claim, skill: other };
+  const both = [{ ...trigger, effects: [first, claim] }];
+  expect(await problem(both)).toBeUndefined();
+  expect(await problem(both, tree([utility]))).toBeUndefined();
+  expect(await problem(both, tree([{ ...hit, combo_summary: false }]))).toMatch(/Renamed/);
+  expect(await problem(both, tree([hit]), true)).toMatch(/Renamed/);
+});
+
+it.each([
+  null, {}, { type: "Requirement" }, { type: "Requirement", child: { type: "Sequence" } },
+  tree([null]), tree([{ type: "Unknown" }]), tree([{ type: "Hit" }]),
+  tree([{ ...hit, combo_summary: "true" }]), tree([hit, hit]), tree([{ ...hit, type: "Status" }]),
+])("rejects malformed execution trees or invalid summaries %j", async (target) => {
+  expect(await problem([{ ...trigger, effects: [claim] }], target)).toMatch(/card_combo/);
+});
+
+it.each([
+  { triggers: {} }, { triggers: [null] }, { triggers: [{}] },
+  { triggers: [{ ...trigger, effects: {} }] }, { triggers: [{ ...trigger, effects: [null, { skill: {} }] }] },
+])("renders malformed triggers safely without rewriting them %j", ({ triggers }) => {
+  const store = useSkillStore.getState();
+  store.importFromJson(text(triggers));
+  render(<SkillPropertiesSection />);
+  expect(screen.queryByRole("switch", { name: /Card combo/ })).toBeNull();
+  expect(JSON.parse(store.exportToJson()).entity.triggers).toEqual(triggers);
 });

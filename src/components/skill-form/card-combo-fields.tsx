@@ -1,11 +1,15 @@
 import { Form, Switch } from "antd";
+import { EntityType, validReference } from "@models/common.types";
 import { useSkillStore } from "@store/skill.store";
 
 export function CardComboFields() {
   const { skillData, updateSkillEntity } = useSkillStore();
-  return skillData?.entity.triggers?.flatMap((trigger, i) =>
-    trigger.effects.map((effect, j) => {
-      if (!effect.skill) return null;
+  const triggers = skillData?.entity.triggers;
+  if (!Array.isArray(triggers)) return null;
+  return triggers.flatMap((trigger, i) => {
+    if (!Array.isArray(trigger?.effects)) return [];
+    return trigger.effects.map((effect, j) => {
+      if (!validReference(effect?.skill, EntityType.Skill)) return null;
       const marker = trigger.status?.id ?? "No marker";
       const label = `Card combo · ${trigger.key} (effect ${j + 1})`;
       const detail = `${marker} × ${trigger.min_stacks ?? "?"} → ${effect.skill.id}`;
@@ -24,6 +28,6 @@ export function CardComboFields() {
           />
         </Form.Item>
       );
-    }),
-  ) ?? null;
+    });
+  });
 }
