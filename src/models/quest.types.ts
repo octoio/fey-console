@@ -414,20 +414,21 @@ export const questNodesDepthFirst = (root: QuestNode): QuestNode[] => [
   ...questNodeChildren(root).flatMap(questNodesDepthFirst),
 ];
 
-// Check the open quest here. The pipeline also compares starts in other quests on the stage.
+const drainDistances = ["wake_radius", "call_reach", "flank_reach", "flank_min_gap"] as const;
+const drainTicks = ["warning_ticks", "quiet_ticks"] as const;
+export const drainTuningFields = [...drainDistances, ...drainTicks] as const;
+
 export function drainProblem(root: QuestNode): string | undefined {
-  const distances = ["wake_radius", "call_reach", "flank_reach", "flank_min_gap"] as const;
-  const ticks = ["warning_ticks", "quiet_ticks"] as const;
   let first: QuestActionStartDrains | undefined;
   for (const node of questNodesDepthFirst(root)) {
     if (node.type !== "Action" || node.action.type !== "StartDrains") continue;
     const action = node.action;
-    for (const key of distances)
+    for (const key of drainDistances)
       if (!Number.isFinite(action[key]) || action[key] <= 0) return `StartDrains.${key} must be positive.`;
-    for (const key of ticks)
+    for (const key of drainTicks)
       if (!Number.isInteger(action[key]) || action[key] <= 0) return `StartDrains.${key} must be a positive integer.`;
     first ??= action;
-    for (const key of [...distances, ...ticks])
+    for (const key of drainTuningFields)
       if (action[key] !== first[key]) return `StartDrains has conflicting ${key} values.`;
     const arrival = action.flanker_arrives_under;
     if (arrival != null && (!validReference(action.flanker, EntityType.Character) ||
