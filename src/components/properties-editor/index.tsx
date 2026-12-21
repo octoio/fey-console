@@ -84,9 +84,13 @@ export const PropertiesEditor: React.FC<PropertiesEditorProps> = ({
     setSaving(true);
     try {
       const shield = definition.type === EntityType.Status
-        ? await checkStatusSave(directoryHandle, files, definition as StatusEntityDefinition)
+        ? await checkStatusSave(directoryHandle, files, path, definition as StatusEntityDefinition)
         : undefined;
       if (id !== request.current) return;
+      const current = JSON.parse(await fileUtils.readFile(directoryHandle, path));
+      if (id !== request.current) return;
+      if (current?.type !== definition.type || current.id !== definition.id)
+        throw new Error(`${path} changed. Reopen the file before saving.`);
       await fileUtils.writeFile(directoryHandle, path, serializeDefinition(definition));
       if (id !== request.current) return;
       if (definition.type === EntityType.Status) {

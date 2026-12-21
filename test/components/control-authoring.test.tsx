@@ -1,9 +1,11 @@
+import { App } from "antd";
 import { afterEach, expect, it, vi } from "vitest";
+import { PropertiesEditor } from "@components/properties-editor";
 import { SkillPropertiesSection } from "@components/skill-form/skill-properties-section";
 import { useFileOperations } from "@hooks/use-file-operations";
 import { EntityType } from "@models/common.types";
 import { useSkillStore } from "@store/skill.store";
-import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { scanFolderForEntities } from "@utils/entity-scanner";
 import { fileUtils } from "@utils/file-utils";
 
@@ -15,24 +17,27 @@ const skill = (target: unknown) => JSON.stringify({
   entity: { ...useSkillStore.getInitialState().skillData?.entity, future: 42, releases_status: target },
 });
 
-function folder(target: unknown) {
+function folder(target: unknown, overrides: Record<string, string> = {}) {
   const files: Record<string, string> = {
     "shortcut.skill.json": skill(target),
     "decoy.status.json": JSON.stringify(decoy),
     "actual.status.json": JSON.stringify(control),
+    ...overrides,
   };
   return {
     async *values() {
       for (const name of Object.keys(files)) yield { name, kind: "file" };
     },
     async getFileHandle(name: string) {
+      if (!(name in files)) throw new DOMException("missing", "NotFoundError");
       return { getFile: async () => ({ text: async () => files[name] }) };
     },
   } as unknown as FileSystemDirectoryHandle;
 }
 
 afterEach(() => {
-  vi.restoreAllMocks();
+  if (vi.isMockFunction(fileUtils.readFile)) fileUtils.readFile.mockRestore();
+  if (vi.isMockFunction(fileUtils.writeFile)) fileUtils.writeFile.mockRestore();
   useSkillStore.setState(useSkillStore.getInitialState());
 });
 
@@ -81,8 +86,11 @@ it.each([
     const { dominateStatuses } = await scanFolderForEntities("test", directory);
     useSkillStore.setState({ dominateStatuses });
     const read = vi.spyOn(fileUtils, "readFile");
-    if (current) read.mockResolvedValue(JSON.stringify(current));
-    else read.mockRejectedValue(new Error("deleted"));
+    read.mockImplementation(async (_, path) => {
+      if (path === "shortcut.skill.json") return skill(ref);
+      if (!current) throw new Error("deleted");
+      return JSON.stringify(current);
+    });
     const write = vi.spyOn(fileUtils, "writeFile").mockResolvedValue();
     const error = vi.fn();
     const { result } = renderHook(() => useFileOperations(directory, skill(ref), vi.fn(), error));
@@ -93,3 +101,89 @@ it.each([
     if (current !== control) expect(error).toHaveBeenCalledWith(expect.stringContaining("releases_status"));
   },
 );
+
+it.each([
+  ["actual.status.json", skill(ref)],
+  ["ACTUAL.STATUS.JSON", skill(null)],
+  ["shortcut.skill.json", JSON.stringify(decoy)],
+  ["new.skill.json", JSON.stringify({ entity: {} })],
+  ["new.skill.json", JSON.stringify({ type: "Skill" })],
+  ["alias.skill.json", skill(ref)],
+  ["broken.skill.json", skill(null)],
+  ["SELF.skill.json", skill(ref)],
+  ["new.skill.json", skill(ref)],
+])("protects the skill destination %s for %s", async (path, text) => {
+  const directory = folder(ref, {
+    "alias.skill.json": skill(null),
+    "self.skill.json": JSON.stringify(control),
+  });
+  const { dominateStatuses } = await scanFolderForEntities("test", directory);
+  if (path === "broken.skill.json") vi.spyOn(fileUtils, "readFile").mockResolvedValue("{");
+  if (path === "alias.skill.json") {
+    const read = fileUtils.readFile;
+    vi.spyOn(fileUtils, "readFile").mockImplementation((dir, file) =>
+      file === path ? Promise.resolve(JSON.stringify(decoy)) : read(dir, file));
+  }
+  useSkillStore.setState({ dominateStatuses });
+  const write = vi.spyOn(fileUtils, "writeFile").mockResolvedValue();
+  const error = vi.fn();
+  const { result } = renderHook(() => useFileOperations(directory, text, vi.fn(), error));
+  act(() => result.current.setDestinationFile(path));
+  await act(() => result.current.handleSaveToFile());
+  if (path === "new.skill.json" && text === skill(ref))
+    expect(write).toHaveBeenCalledWith(directory, path, text);
+  else {
+    expect(write).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalled();
+  }
+});
+
+async function openStatus(entity: object) {
+  const directory = folder(null, { "actual.status.json": JSON.stringify({ ...ref, entity }) });
+  const { entities, files, shellStatuses } = await scanFolderForEntities("test", directory);
+  const write = vi.spyOn(fileUtils, "writeFile").mockResolvedValue();
+  render(<App><PropertiesEditor directoryHandle={directory} files={files}
+    entityReferences={entities} shellStatuses={shellStatuses} /></App>);
+  fireEvent.mouseDown(screen.getByRole("combobox", { name: "Properties file" }));
+  fireEvent.click(await screen.findByText("actual.status.json", { selector: ".ant-select-item-option-content" }));
+  await screen.findByLabelText("duration (s)");
+  return write;
+}
+
+it("refuses malformed enrage_badge until explicitly repaired and preserves siblings", async () => {
+  const entity = { ...control.entity, fixed_strength: false, future: null };
+  const write = await openStatus({ ...entity, enrage_badge: "false" });
+  const save = screen.getByRole("button", { name: "Save" });
+  fireEvent.click(save);
+  expect(await screen.findByText(/enrage_badge must/)).toBeInTheDocument();
+  expect(write).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Clear invalid enrage badge" }));
+  fireEvent.click(save);
+  await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
+  expect(JSON.parse(write.mock.calls[0][2])).toEqual({ ...ref, entity });
+});
+
+it("rechecks changed skill references before saving a non-Dominate status", async () => {
+  const write = await openStatus(decoy.entity);
+  const read = fileUtils.readFile;
+  let target: unknown = ref;
+  vi.spyOn(fileUtils, "readFile").mockImplementation((directory, path) =>
+    path === "shortcut.skill.json" ? Promise.resolve(skill(target)) : read(directory, path));
+  const save = screen.getByRole("button", { name: "Save" });
+  fireEvent.click(save);
+  expect(await screen.findByText(/shortcut.skill.json.*releases_status/)).toBeInTheDocument();
+  expect(write).not.toHaveBeenCalled();
+  target = null;
+  fireEvent.click(save);
+  await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
+});
+
+it("does not overwrite a status replaced after opening Properties", async () => {
+  const write = await openStatus(control.entity);
+  const read = fileUtils.readFile;
+  vi.spyOn(fileUtils, "readFile").mockImplementation((directory, path) =>
+    path === "actual.status.json" ? Promise.resolve(JSON.stringify(decoy)) : read(directory, path));
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByText(/actual.status.json.*changed/)).toBeInTheDocument();
+  expect(write).not.toHaveBeenCalled();
+});

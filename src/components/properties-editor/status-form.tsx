@@ -1,8 +1,8 @@
-import { Space, Typography } from "antd";
+import { Button, Space, Typography } from "antd";
 import React from "react";
 import { EntityReferenceSelect } from "@components/common/entity-reference-select";
 import { EntityType } from "@models/common.types";
-import { Status } from "@models/status.types";
+import { Status, invalidEnrageBadge } from "@models/status.types";
 import { FlagField, NumberField, withField } from "./fields";
 
 const { Text } = Typography;
@@ -25,11 +25,20 @@ export const StatusForm: React.FC<StatusFormProps> = ({ entity, onChange }) => (
       step={0.5}
       onChange={(duration) => onChange(withField(entity, { duration }))}
     />
-    <FlagField
-      label="enrage badge"
-      value={entity.enrage_badge ?? undefined}
-      onChange={(enrage_badge) => onChange(withField(entity, { enrage_badge }))}
-    />
+    {invalidEnrageBadge(entity) ? (
+      <Space>
+        <Text type="danger">Invalid enrage badge</Text>
+        <Button onClick={() => onChange(withField(entity, { enrage_badge: undefined }))}>
+          Clear invalid enrage badge
+        </Button>
+      </Space>
+    ) : (
+      <FlagField
+        label="enrage badge"
+        value={entity.enrage_badge ?? undefined}
+        onChange={(enrage_badge) => onChange(withField(entity, { enrage_badge }))}
+      />
+    )}
     <FlagField
       label="fixed strength"
       value={entity.fixed_strength}
