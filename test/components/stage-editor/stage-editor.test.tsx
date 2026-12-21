@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, onTestFinished } from "vitest";
 import { App } from "@/app";
 import { StageEditor } from "@components/stage-editor";
 import {
@@ -183,7 +183,14 @@ describe("StageEditor", () => {
 
   const openLaunchStage = async (fields: Record<string, unknown>) => {
     const entity = { ...villageStage.entity, anchors: [], ...fields };
-    mockReadFile.mockResolvedValueOnce(JSON.stringify({ ...villageStage, entity }));
+    const disk = new Map([[stageFiles[0].path, JSON.stringify({ ...villageStage, entity })]]);
+    mockReadFile.mockImplementation(async (_, path) => {
+      const text = disk.get(path);
+      if (text === undefined) throw new DOMException("Missing", "NotFoundError");
+      return text;
+    });
+    mockWriteFile.mockImplementation(async (_, path, text) => { disk.set(path, text); });
+    onTestFinished(() => { mockWriteFile.mockReset(); });
     renderEditor();
     openVillage();
     const box = await screen.findByRole("checkbox", { name: "open lobby on launch" });
