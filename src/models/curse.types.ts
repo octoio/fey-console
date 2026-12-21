@@ -1,5 +1,6 @@
 import { EntityReference, EntityType, Metadata } from "./common.types";
 import { TierAffix } from "./quest.types";
+import type { Status } from "./status.types";
 
 // Curse entity (curse.atd, fey-rs #591): a modifier the party adds to a run in the lobby. Semantics:
 // fey-rs docs/systems/curses.md.
@@ -27,26 +28,50 @@ export interface CurseEffect {
 // The tier counts shells in a u32 (rule_status::rank_shells).
 export const MAX_SHELLS = 0xffffffff;
 
+// Scan facts stay outside the reference written to a curse.
+export interface ShellStatus {
+  reference: EntityReference;
+  capacity: number;
+}
+
+export function shellStatus(
+  reference: EntityReference,
+  status: Status,
+): ShellStatus | undefined {
+  if (
+    reference.type !== EntityType.Status ||
+    status?.mechanic?.type !== "HitShield" ||
+    status.duration != null ||
+    status.break_burst != null ||
+    !status.stack
+  )
+    return;
+  const capacity =
+    status.stack.accumulate === true ? MAX_SHELLS : status.stack.size;
+  if (Number.isInteger(capacity) && capacity > 0)
+    return { reference, capacity };
+}
+
 // Clearing shells can remove the rank's only effect (validation.ml: curse_effect_changes).
-export const curseRankError = (
-  rank: CurseEffect,
-  statuses: EntityReference[],
-) => {
+export const curseRankError = (rank: CurseEffect, statuses: ShellStatus[]) => {
   const { shells = 0, shell_status: ref } = rank;
   if (!Number.isInteger(shells) || shells < 0 || shells > MAX_SHELLS)
     return `Enter a whole shell count from 0 to ${MAX_SHELLS}.`;
   if (shells > 0) {
     const known =
       ref?.type === EntityType.Status &&
-      statuses.some(
-        (s) =>
+      statuses.find(
+        ({ reference: s }) =>
           s.id === ref.id &&
           s.type === ref.type &&
           s.owner === ref.owner &&
           s.key === ref.key &&
           s.version === ref.version,
       );
-    return known ? undefined : "Select a shell status from the loaded folder.";
+    if (!known) return "Select a HitShield without a duration or break burst.";
+    if (shells > known.capacity)
+      return `This shield holds at most ${known.capacity} shells.`;
+    return;
   }
   if (ref !== undefined) return "Clear the shell status or add shells.";
   if (

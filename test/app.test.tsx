@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { App } from "@/app";
 import { EntityType, getDefaultEntityReferences } from "@models/common.types";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { act, render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { emptyArmourFacts } from "@utils/armour-check";
 import * as entityScanner from "@utils/entity-scanner";
 import { FileInfo } from "@utils/entity-scanner";
@@ -113,6 +113,7 @@ const createMockScanResult = (files: FileInfo[] = []) => ({
   files,
   manaFacts: emptyManaFacts(),
   statusDurations: {},
+  shellStatuses: [],
   armourFacts: emptyArmourFacts(),
   blockProblems: [],
 });
@@ -332,6 +333,7 @@ describe("App Component", () => {
         ],
         manaFacts: emptyManaFacts(),
         statusDurations: {},
+        shellStatuses: [],
         armourFacts: emptyArmourFacts(),
         blockProblems: [],
       };
@@ -482,6 +484,20 @@ describe("App Component", () => {
         expect(skillEditor).toHaveTextContent("Files: 1");
         expect(skillEditor).toHaveTextContent("Directory: available");
       });
+    });
+
+    it("ignores a late scan from the previous handle even for identically named folders", async () => {
+      let finish!: (result: ReturnType<typeof createMockScanResult>) => void;
+      const first = new Promise<ReturnType<typeof createMockScanResult>>((resolve) => { finish = resolve; });
+      mockScanFolderForEntities.mockReturnValueOnce(first).mockResolvedValueOnce(createMockScanResult());
+      render(<App />);
+      fireEvent.click(screen.getByText("Select Folder"));
+      fireEvent.click(screen.getByText("Select Folder"));
+      await waitFor(() => expect(mockNotification.success).toHaveBeenCalledTimes(1));
+      await act(async () => finish(createMockScanResult([{ name: "old", path: "old", isEntity: false }])));
+      expect(mockNotification.success).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByText("File List"));
+      expect(screen.getByTestId("file-list")).toHaveTextContent("0 files");
     });
 
     it("should handle multiple folder selections", async () => {

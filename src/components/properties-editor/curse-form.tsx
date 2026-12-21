@@ -1,8 +1,6 @@
 import { Button, Card, InputNumber, Select, Space, Typography } from "antd";
 import React from "react";
-import { EntityType } from "@models/common.types";
-import { Curse, CurseEffect, MAX_CURSE_RANKS, MAX_SHELLS, curseRankError } from "@models/curse.types";
-import { useSkillStore } from "@store/skill.store";
+import { Curse, CurseEffect, MAX_CURSE_RANKS, MAX_SHELLS, ShellStatus, curseRankError } from "@models/curse.types";
 import { NumberField, withField } from "./fields";
 import { AffixList, PackTraitsField } from "./tier-knobs";
 
@@ -12,13 +10,14 @@ const { Text } = Typography;
 const createDefaultRank = (): CurseEffect => ({ rate: 1.25 });
 
 interface ShellFieldsProps {
+  statuses: ShellStatus[];
   rank: CurseEffect;
   label: string;
   set: (patch: Partial<CurseEffect>) => void;
 }
 
-const ShellFields = ({ rank, label, set }: ShellFieldsProps) => {
-  const statuses = useSkillStore((state) => state.getEntityReferencesByType(EntityType.Status));
+const ShellFields = ({ rank, label, set, statuses }: ShellFieldsProps) => {
+  const eligible = statuses.filter((s) => s.capacity >= (rank.shells || 1));
   const error = curseRankError(rank, statuses);
   return (
     <Space wrap>
@@ -31,9 +30,9 @@ const ShellFields = ({ rank, label, set }: ShellFieldsProps) => {
         allowClear
         showSearch
         value={rank.shell_status?.id ?? null}
-        options={statuses.map(({ id }) => ({ value: id, label: id }))}
+        options={eligible.map(({ reference: { id } }) => ({ value: id, label: id }))}
         onChange={(id) => {
-          const status = statuses.find((s) => s.id === id);
+          const status = eligible.find((s) => s.reference.id === id)?.reference;
           set(status
             ? { shell_status: status, shells: rank.shells || 1 }
             : { shell_status: undefined, shells: undefined });
@@ -58,6 +57,7 @@ const ShellFields = ({ rank, label, set }: ShellFieldsProps) => {
 };
 
 interface RankCardProps {
+  statuses: ShellStatus[];
   number: number;
   rank: CurseEffect;
   canRemove: boolean;
@@ -65,7 +65,7 @@ interface RankCardProps {
   onRemove: () => void;
 }
 
-const RankCard: React.FC<RankCardProps> = ({ number, rank, canRemove, onChange, onRemove }) => {
+const RankCard: React.FC<RankCardProps> = ({ number, rank, statuses, canRemove, onChange, onRemove }) => {
   const label = `rank ${number}`;
   const set = (patch: Partial<CurseEffect>) => onChange(withField(rank, patch));
   return (
@@ -119,7 +119,7 @@ const RankCard: React.FC<RankCardProps> = ({ number, rank, canRemove, onChange, 
             onChange={(volatile) => set({ volatile })}
           />
         </Space>
-        <ShellFields rank={rank} label={label} set={set} />
+        <ShellFields statuses={statuses} rank={rank} label={label} set={set} />
         <AffixList label={`${label} affix`} affixes={rank.affixes} onChange={(affixes) => set({ affixes })} />
         <PackTraitsField
           label={`${label} pack traits`}
@@ -132,12 +132,13 @@ const RankCard: React.FC<RankCardProps> = ({ number, rank, canRemove, onChange, 
 };
 
 interface CurseFormProps {
+  shellStatuses?: ShellStatus[];
   entity: Curse;
   onChange: (entity: Curse) => void;
 }
 
 /** A curse (fey-rs docs/systems/curses.md): its lobby row and 1 to 4 ranks, each the whole effect of that rank. */
-export const CurseForm: React.FC<CurseFormProps> = ({ entity, onChange }) => {
+export const CurseForm: React.FC<CurseFormProps> = ({ entity, onChange, shellStatuses = [] }) => {
   const setRanks = (ranks: CurseEffect[]) => onChange({ ...entity, ranks });
   return (
     <Space direction="vertical" style={{ width: "100%" }}>
@@ -149,6 +150,7 @@ export const CurseForm: React.FC<CurseFormProps> = ({ entity, onChange }) => {
       />
       {entity.ranks.map((rank, index) => (
         <RankCard
+          statuses={shellStatuses}
           key={index}
           number={index + 1}
           rank={rank}
