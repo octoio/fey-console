@@ -34,9 +34,10 @@ function checkLight(problems: string[], light: StageLook["light"]) {
   const { fog, sun, vault, tone_reference } = light;
   if (!tuple(fog, 2) || fog[0] >= fog[1])
     problems.push("Set look.light.fog to two distances with the first below the second.");
-  // The client divides by the tangent of the elevation to place the light.
-  if (!tuple(sun, 2) || sun[0] === 0)
-    problems.push("Set look.light.sun to a nonzero elevation and a numeric rotation.");
+  // A transition to sunset from a negative elevation crosses zero, where
+  // the client divides by tan(0) to place the light.
+  if (!tuple(sun, 2) || sun[0] <= 0)
+    problems.push("Set look.light.sun to a positive elevation and a numeric rotation.");
   if (tone_reference != null && typeof tone_reference !== "boolean")
     problems.push("Set look.light.tone_reference to true or false.");
   if (tone_reference === true && Number.isFinite(light.moon) && light.moon <= 0)

@@ -839,6 +839,79 @@ describe("StageEditor", () => {
     fireEvent.click(screen.getByText("Create Stage"));
   };
 
+  it("keeps the first daylight reference when creating another stage without rescanning", async () => {
+    const seed = stageFiles[0];
+    const first = "stage/first.stage.json";
+    const disk = new Map([[seed.path, serializeDefinition(createStageDefinition("TheVillage", {
+      ...createDefaultStage(), look,
+    }))]]);
+    entries.mockReturnValue([{ kind: "directory", name: "stage" }]);
+    openDirectory.mockResolvedValue({
+      values: () => [...disk.keys()].map((path) => ({ kind: "file", name: path.slice("stage/".length) })),
+    });
+    mockReadFile.mockImplementation(async (_, path) => {
+      const text = disk.get(path);
+      if (!text) throw new DOMException("Missing", "NotFoundError");
+      return text;
+    });
+    mockWriteFile.mockImplementationOnce(async (_, path, text) => { disk.set(path, text); });
+    renderEditor([seed]);
+    const startReference = async (key: string, source: string) => {
+      create(key);
+      click("Add stage look");
+      await screen.findByText("Create look");
+      pick("Paint", "Grass");
+      pick("Backdrop", "Stone");
+      pick("Lighting source", source);
+      click("Create look");
+      click("Lighting");
+      click("Daylight reference");
+    };
+    await startReference("First", seed.path);
+    await savedEntity();
+    const saved = disk.get(first)!;
+    expect(JSON.parse(saved).entity.look.light.tone_reference).toBe(true);
+    await startReference("Second", first);
+    add("SecondPortal");
+    click("Save Stage & Anchors");
+    await waitFor(() => expect(mockNotification.error).toHaveBeenCalledWith(
+      expect.objectContaining({ description: expect.stringContaining("Clear look.light.tone_reference in " + first) }),
+    ));
+    expect(mockWriteFile).toHaveBeenCalledTimes(1);
+    expect(disk.get(first)).toBe(saved);
+  }, 15000);
+
+  it("checks late nested stage files before overwriting an existing daylight reference", async () => {
+    await openLook({ ...look, light: { ...look.light, tone_reference: true } });
+    entries.mockReturnValue([{ kind: "directory", name: "late" }]);
+    openDirectory.mockResolvedValue({ values: () => [{ kind: "file", name: "new.STAGE.JSON" }] });
+    click("Save Stage & Anchors");
+    await waitFor(() => expect(mockNotification.error).toHaveBeenCalledWith(
+      expect.objectContaining({ description: expect.stringContaining("Cannot check daylight reference in late/new.STAGE.JSON") }),
+    ));
+    expect(mockWriteFile).not.toHaveBeenCalled();
+  });
+
+  it("blocks an existing daylight reference when a new folder cannot be listed", async () => {
+    await openLook({ ...look, light: { ...look.light, tone_reference: true } });
+    entries.mockReturnValue([{ kind: "directory", name: "private" }]);
+    openDirectory.mockRejectedValue(new DOMException("Denied", "NotAllowedError"));
+    click("Save Stage & Anchors");
+    await waitFor(() => expect(mockNotification.error).toHaveBeenCalledWith(
+      expect.objectContaining({ description: expect.stringContaining("Cannot verify private") }),
+    ));
+    expect(mockWriteFile).not.toHaveBeenCalled();
+  });
+
+  it("requires positive sun elevation across lighting transitions", async () => {
+    await openLook({ ...look, light: { ...look.light, sun: [-18, 9] } });
+    expect(screen.getByText("Save Stage & Anchors").closest("button")).toBeDisabled();
+    expect(screen.getByText(/positive elevation/)).toBeInTheDocument();
+    click("Lighting");
+    editNumber("Sun Elevation", "18");
+    expect((await savedEntity()).look.light.sun).toEqual([18, 9]);
+  });
+
   it("rejects manual creation over scanned files including untyped case variants", () => {
     renderEditor(
       stageFiles.map((file) => ({
