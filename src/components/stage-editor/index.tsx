@@ -43,6 +43,7 @@ import { MetadataInput } from "./field-inputs";
 import { GateCard } from "./gate-card";
 import { GeneratorCard } from "./generator-card";
 import { GroundCard } from "./ground-card";
+import { groundSpanProblem } from "./ground-span";
 import { ObstacleCard } from "./obstacle-card";
 import {
   createAnchorDefinition,
@@ -120,6 +121,7 @@ export const StageEditor: React.FC<StageEditorProps> = ({
   );
 
   const stage = stageDefinition?.entity;
+  const spanProblem = groundSpanProblem(stage?.ground);
 
   const updateStage = (entity: StageEntityDefinition["entity"]) => {
     if (stageDefinition) setStageDefinition({ ...stageDefinition, entity });
@@ -255,7 +257,7 @@ export const StageEditor: React.FC<StageEditorProps> = ({
   };
 
   const saveStage = async () => {
-    if (!stageDefinition || !directoryHandle) return;
+    if (!stageDefinition || !directoryHandle || spanProblem) return;
     try {
       await fileUtils.writeFile(
         directoryHandle,
@@ -537,7 +539,12 @@ export const StageEditor: React.FC<StageEditorProps> = ({
             </Button>
           )}
 
-          <Button type="primary" onClick={saveStage} disabled={!directoryHandle}>
+          {spanProblem && <Alert type="error" showIcon message={spanProblem} />}
+          <Button
+            type="primary"
+            onClick={saveStage}
+            disabled={!directoryHandle || !!spanProblem}
+          >
             Save Stage & Anchors
           </Button>
         </>
