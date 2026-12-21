@@ -49,7 +49,7 @@ const mapEntityReferencesFromFileEntityReferences = (
 export async function scanFolderForEntities(
   folderPath: string,
   dirHandle: FileSystemDirectoryHandle | null,
-): Promise<Omit<ScanFacts, "rules" | "releases"> & { releaseProblems: string[]; balanceProblems: string[]; entities: EntityReferences; files: FileInfo[] }> {
+): Promise<Omit<ScanFacts, "rules" | "releases"> & { comboFiles: FileEntityReference[]; releaseProblems: string[]; balanceProblems: string[]; entities: EntityReferences; files: FileInfo[] }> {
   // Group entities by type
   const entityReferences: FileEntityReferences =
     getDefaultEntityReferences() as FileEntityReferences;
@@ -76,6 +76,7 @@ export async function scanFolderForEntities(
 
     const { rules, releases, ...result } = facts;
     return {
+      comboFiles: [...entityReferences.Skill, ...entityReferences.Status],
       releaseProblems: releases.flatMap(({ key, ref }) =>
         releaseTarget(ref, result.dominateStatuses) ? [] : [`Skill ${key}: ${releaseError}`],
       ),

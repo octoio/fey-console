@@ -64,6 +64,8 @@ export type TriggerEffect = {
   status?: StatusEffect;
   /** The instant Hit and Status nodes of this skill run as if cast for free by the owner. */
   skill?: EntityReference;
+  /** Show this cast as a combo on the owning skill card. */
+  card_combo?: boolean;
   /** Leave "other" out of the targets (a chain jump). */
   exclude_other?: boolean;
 };
@@ -89,6 +91,7 @@ export type Trigger = {
   min_amount_share?: number;
   /** Only for StatusApplied: the status that was applied. */
   status?: EntityReference;
+  min_stacks?: number;
   /** Only when "other" stands within this many metres of the owner, edge to edge (as a cast distance is measured). */
   max_range?: number;
   /** Only events raised by effects of chain depth up to this one. */

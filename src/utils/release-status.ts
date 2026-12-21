@@ -2,6 +2,7 @@ import { EntityReference, EntityType, validReference } from "@models/common.type
 import { iconProblem, skillIconFields } from "@models/icon.types";
 import { fallbackClipProblem, type SkillEntityDefinition } from "@models/skill.types";
 import { Status, StatusControlMode } from "@models/status.types";
+import { cardComboProblem } from "./card-combo";
 import { fileUtils } from "./file-utils";
 
 export interface DominateStatus {
@@ -51,6 +52,7 @@ export async function skillSaveProblem(
   path: string,
   text: string,
   statuses: DominateStatus[],
+  comboFiles: { id: string; path: string }[] = [],
 ): Promise<string | undefined> {
   let definition;
   try {
@@ -81,5 +83,6 @@ export async function skillSaveProblem(
       return `${releaseError} Cannot read ${target.path}`;
     }
   }
-  return destinationProblem(directory, path);
+  const comboError = await cardComboProblem(directory, path, definition, comboFiles);
+  return comboError ?? destinationProblem(directory, path);
 }

@@ -17,6 +17,7 @@ import {
 import { useSkillStore } from "@store/skill.store";
 import { learnableFreeSkillProblem, triggerFreeSkillProblems } from "@utils/free-skill-check";
 import { releaseError, releaseTarget } from "@utils/release-status";
+import { CardComboFields } from "./card-combo-fields";
 
 const { Option } = Select;
 
@@ -182,6 +183,8 @@ export const SkillPropertiesSection: React.FC = () => {
           }}
         />
       </Form.Item>
+
+      <CardComboFields />
 
       <Form.Item label="Mana Cost">
         <FullWidthInputNumber
