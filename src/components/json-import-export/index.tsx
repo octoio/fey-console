@@ -25,6 +25,7 @@ export const JsonImportExport: React.FC<JsonImportExportProps> = ({
 }) => {
   const {
     jsonInput,
+    exportFailed,
     handleInputChange,
     handleExport,
     handleImport,
@@ -34,6 +35,8 @@ export const JsonImportExport: React.FC<JsonImportExportProps> = ({
     setSuccess,
   } = useJsonOperations();
 
+  // Keep the draft editable, but never offer a previous export to Save.
+  const saveInput = exportFailed ? "" : jsonInput;
   const {
     selectedFile,
     destinationFile,
@@ -41,7 +44,7 @@ export const JsonImportExport: React.FC<JsonImportExportProps> = ({
     handleLoadFromFile,
     handleSaveToFile,
     setSelectedFile,
-  } = useFileOperations(directoryHandle, jsonInput, setSuccess, setError);
+  } = useFileOperations(directoryHandle, saveInput, setSuccess, setError);
 
   return (
     <Container>
@@ -69,7 +72,7 @@ export const JsonImportExport: React.FC<JsonImportExportProps> = ({
           selectedFile={selectedFile}
           onChange={setDestinationFile}
           onSave={handleSaveToFile}
-          disabled={!jsonInput}
+          disabled={!saveInput}
         />
       </StyledCard>
     </Container>

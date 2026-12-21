@@ -4,6 +4,7 @@ import { useSkillStore } from "@store/skill.store";
 export const useJsonOperations = () => {
   const { exportToJson, importFromJson } = useSkillStore();
   const [jsonInput, setJsonInput] = useState("");
+  const [exportFailed, setExportFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
@@ -11,9 +12,11 @@ export const useJsonOperations = () => {
     try {
       const json = exportToJson();
       setJsonInput(json);
+      setExportFailed(false);
       setSuccess("JSON exported successfully.");
       setError(null);
     } catch (e) {
+      setExportFailed(true);
       setError(
         "Failed to export JSON: " +
           (e instanceof Error ? e.message : String(e)),
@@ -38,12 +41,14 @@ export const useJsonOperations = () => {
 
   const handleInputChange = (value: string | undefined) => {
     setJsonInput(value || "");
+    setExportFailed(false);
     setError(null);
     setSuccess(null);
   };
 
   return {
     jsonInput,
+    exportFailed,
     setJsonInput,
     error,
     setError,

@@ -1,0 +1,105 @@
+import { afterEach, expect, it, vi } from "vitest";
+import { JsonImportExport } from "@components/json-import-export";
+import { useSkillStore } from "@store/skill.store";
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { fileUtils } from "@utils/file-utils";
+import { useNodeOperations } from "@utils/node-operations";
+
+vi.mock("@monaco-editor/react", () => ({
+  default: ({
+    value,
+    onChange,
+  }: {
+    value: string;
+    onChange: (text: string) => void;
+  }) => (
+    <textarea
+      aria-label="JSON"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  ),
+}));
+
+const store = useSkillStore.getState;
+const skill = (name: string, radius: number) =>
+  JSON.stringify({
+    type: "Skill",
+    entity: { execution_root: { type: "Bubble", name, radius, duration: 2 } },
+  });
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  act(() => {
+    useSkillStore.setState(useSkillStore.getInitialState());
+  });
+});
+
+it("blocks stale saves after export fails and accepts a corrected export or manual Save As", async () => {
+  const directory = {} as FileSystemDirectoryHandle;
+  const path = "b.skill.json";
+  vi.spyOn(fileUtils, "readFile").mockResolvedValue(skill("B", 2));
+  const write = vi.spyOn(fileUtils, "writeFile").mockResolvedValue();
+  store().importFromJson(skill("A", 1));
+  render(
+    <JsonImportExport
+      directoryHandle={directory}
+      files={[{ name: path, path, isEntity: true }]}
+    />,
+  );
+  const exportButton = screen.getByText("Export Current Skill");
+  const save = screen.getByRole("button", { name: "Save to File" });
+  const editor = await screen.findByLabelText("JSON");
+  fireEvent.click(exportButton);
+  const draft = JSON.stringify(JSON.parse(skill("A", 1)), null, 2);
+  expect(editor).toHaveValue(draft);
+  fireEvent.mouseDown(screen.getByRole("combobox"));
+  fireEvent.click(
+    await screen.findByText(path, {
+      selector: ".ant-select-item-option-content",
+    }),
+  );
+  await screen.findByText(/Successfully loaded/);
+  const bubble = store().nodes.find((node) => node.data.name === "B")!;
+  const { result } = renderHook(() => useNodeOperations(bubble.id));
+  const setRadius = (radius: number | null) =>
+    act(() => result.current.updateNodeData({ radius }));
+  setRadius(null);
+  fireEvent.click(exportButton);
+  expect(
+    screen.getByText(/Failed to export JSON: .*radius/i),
+  ).toBeInTheDocument();
+  await act(async () => {
+    fireEvent.click(save);
+  });
+  expect(write).not.toHaveBeenCalled();
+  expect(editor).toHaveValue(draft);
+  expect(save).toBeDisabled();
+
+  setRadius(3);
+  fireEvent.click(exportButton);
+  fireEvent.click(save);
+  await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
+  expect(write.mock.calls[0].slice(0, 2)).toEqual([directory, path]);
+  expect(JSON.parse(write.mock.calls[0][2])).toEqual(JSON.parse(skill("B", 3)));
+
+  setRadius(null);
+  fireEvent.click(exportButton);
+  fireEvent.change(screen.getByPlaceholderText("Destination file path"), {
+    target: { value: "copy.skill.json" },
+  });
+  expect(save).toBeDisabled();
+  const manual = skill("Manual", 4);
+  fireEvent.change(editor, { target: { value: manual } });
+  fireEvent.click(save);
+  await waitFor(() =>
+    expect(write).toHaveBeenCalledWith(directory, "copy.skill.json", manual),
+  );
+});
