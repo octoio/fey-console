@@ -84,6 +84,8 @@ export type Enrage = {
  * (a fraction of the maximum, 0.05..0.95) it bursts once: `burst_count` monsters of `burst` come out.
  */
 export type Nest = {
+  /** Positive radius around the nest where its offspring appear. */
+  spawn_radius: number;
   burst_at: number;
   burst: EntityReference; // Character
   burst_count: number; // min 1
@@ -181,6 +183,8 @@ export type Character = {
   skittish?: Skittish;
   /** Present: the character is a breeding nest. */
   nest?: Nest;
+  /** Splash below this health share (strictly between 0 and 1) and burst on death, independently of nest.burst_at. */
+  goo_splash_at?: number;
   /** What the director pays in credits to spawn this monster in a wave (>= 1; absent = the default cost). Bosses are never bought. */
   director_cost?: number;
   /** Equipment (entity references) a new player character wears. */

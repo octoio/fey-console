@@ -10,6 +10,7 @@ import { ArmourFacts, collectArmourFacts, emptyArmourFacts } from "@utils/armour
 import { BalanceRules } from "@utils/balance-rules";
 import { blockShareProblems } from "@utils/block-check";
 import { ManaFacts, collectManaFacts, emptyManaFacts } from "@utils/free-skill-check";
+import { nestProblems } from "@utils/nest-check";
 import { DominateStatus, dominateStatus, releaseError, releaseTarget } from "@utils/release-status";
 import { StatusDurations, collectStatusDurations } from "@utils/status-duration";
 import { authoredStrike, type PreviewProjectile } from "./action-presentation";
@@ -51,7 +52,7 @@ const mapEntityReferencesFromFileEntityReferences = (
 export async function scanFolderForEntities(
   folderPath: string,
   dirHandle: FileSystemDirectoryHandle | null,
-): Promise<Omit<ScanFacts, "rules" | "releases"> & { comboFiles: FileEntityReference[]; releaseProblems: string[]; balanceProblems: string[]; entities: EntityReferences; files: FileInfo[] }> {
+): Promise<Omit<ScanFacts, "rules" | "releases"> & { comboFiles: FileEntityReference[]; releaseProblems: string[]; entities: EntityReferences; files: FileInfo[] }> {
   // Group entities by type
   const entityReferences: FileEntityReferences =
     getDefaultEntityReferences() as FileEntityReferences;
@@ -65,6 +66,7 @@ export async function scanFolderForEntities(
     projectiles: [],
     statusDurations: {},
     armourFacts: emptyArmourFacts(),
+    balanceProblems: [],
     blockProblems: [],
   };
 
@@ -79,12 +81,12 @@ export async function scanFolderForEntities(
 
     if (!entityReferences.Weapon.length) facts.manaFacts.weaponScanComplete = false;
     const { rules, releases, ...result } = facts;
+    result.balanceProblems.push(...rules.problems(entityReferences));
     return {
       comboFiles: [...entityReferences.Skill, ...entityReferences.Status],
       releaseProblems: releases.flatMap(({ key, ref }) =>
         releaseTarget(ref, result.dominateStatuses) ? [] : [`Skill ${key}: ${releaseError}`],
       ),
-      balanceProblems: rules.problems(entityReferences),
       entities: mapEntityReferencesFromFileEntityReferences(entityReferences),
       files: allFiles,
       ...result,
@@ -107,6 +109,7 @@ interface ScanFacts {
   dominateStatuses: DominateStatus[];
   releases: { key: string; ref: EntityReference }[];
   armourFacts: ArmourFacts;
+  balanceProblems: string[];
   blockProblems: string[];
 }
 
@@ -174,7 +177,7 @@ async function processJsonFile(
   filePath: string,
   entityReferences: FileEntityReferences,
   fileList: FileInfo[],
-  { rules, manaFacts, projectiles, statusDurations, shellStatuses, dominateStatuses, releases, armourFacts, blockProblems }: ScanFacts,
+  { rules, manaFacts, projectiles, statusDurations, shellStatuses, dominateStatuses, releases, armourFacts, balanceProblems, blockProblems }: ScanFacts,
 ): Promise<void> {
   try {
     // Get file handle
@@ -244,6 +247,7 @@ async function processJsonFile(
       collectStatusDurations(statusDurations, json);
       collectArmourFacts(armourFacts, json);
       blockProblems.push(...blockShareProblems(json));
+      balanceProblems.push(...nestProblems(json));
     }
   } catch (error) {
     manaFacts.weaponScanComplete = false;

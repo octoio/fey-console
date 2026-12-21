@@ -392,6 +392,7 @@ describe("Balance rule references", () => {
       files[r.key + ".json"] = JSON.stringify({ ...r, entity: changes[r.key] ?? entity });
     };
     add(ref("Balance", "Rules"), {
+      nest_speed_per_level: 0,
       player_character: player,
       starting_stage: stage,
       delirium: { quest, shrine: { toll, boon } },
@@ -413,6 +414,26 @@ describe("Balance rule references", () => {
     const directory = createMockFileSystemHandle(files) as unknown as FileSystemDirectoryHandle;
     return (await scanFolderForEntities("rules", directory)).balanceProblems;
   };
+
+  it("reports invalid nest fields together, including nested escalation actions", async () => {
+    const problems = await scan({
+      Hero: { nest: {}, goo_splash_at: 1 },
+      Swap: { stage, root: { type: "Protect", child: {
+        type: "Action", id: 3, action: { type: "StartEscalation", roam_radius: 0 },
+      } } },
+      Rules: { nest_speed_per_level: -1 },
+    });
+    for (const field of ["spawn_radius", "goo_splash_at", "roam_radius", "nest_speed_per_level"])
+      expect(problems).toContainEqual(expect.stringContaining(field));
+  });
+
+  it.each([0, 1, -0.2, 1.2, "0.4"])("rejects goo_splash_at %j even without a nest", async (value) => {
+    expect(await scan({ Hero: { goo_splash_at: value } })).toEqual([expect.stringContaining("goo_splash_at")]);
+  });
+
+  it("accepts a splash threshold independent of the nest burst", async () => {
+    expect(await scan({ Hero: { goo_splash_at: 0.2, nest: { spawn_radius: 0.5, burst_at: 0.7 } } })).toEqual([]);
+  });
 
   it("resolves later files, shared tables and role-specific status rules", async () => {
     expect(await scan()).toEqual([]);
