@@ -42,16 +42,20 @@ afterEach(() => {
   });
 });
 
-it("blocks stale saves after export fails and accepts a corrected export or manual Save As", async () => {
+async function setup() {
   const directory = {} as FileSystemDirectoryHandle;
   const path = "b.skill.json";
-  vi.spyOn(fileUtils, "readFile").mockResolvedValue(skill("B", 2));
+  const read = vi.spyOn(fileUtils, "readFile").mockResolvedValue(skill("B", 2));
   const write = vi.spyOn(fileUtils, "writeFile").mockResolvedValue();
   store().importFromJson(skill("A", 1));
   render(
     <JsonImportExport
       directoryHandle={directory}
-      files={[{ name: path, path, isEntity: true }]}
+      files={[path, "c.skill.json"].map((name) => ({
+        name,
+        path: name,
+        isEntity: true,
+      }))}
     />,
   );
   const exportButton = screen.getByText("Export Current Skill");
@@ -59,13 +63,92 @@ it("blocks stale saves after export fails and accepts a corrected export or manu
   const editor = await screen.findByLabelText("JSON");
   fireEvent.click(exportButton);
   const draft = JSON.stringify(JSON.parse(skill("A", 1)), null, 2);
-  expect(editor).toHaveValue(draft);
+  return { read, write, directory, path, save, editor, draft, exportButton };
+}
+
+async function select(path: string) {
   fireEvent.mouseDown(screen.getByRole("combobox"));
   fireEvent.click(
     await screen.findByText(path, {
       selector: ".ant-select-item-option-content",
     }),
   );
+}
+
+it("invalidates a draft immediately and never targets a failed load", async () => {
+  const { read, write, path, save, editor, draft, exportButton } =
+    await setup();
+  let fail!: () => void;
+  read.mockReturnValueOnce(
+    new Promise<string>((_, reject) => {
+      fail = () => reject(new Error("read failed"));
+    }),
+  );
+  await select(path);
+  expect(save).toBeDisabled();
+  fireEvent.click(exportButton);
+  fireEvent.click(save);
+  await act(async () => fail());
+  await screen.findByText(/Failed to load/);
+  expect(editor).toHaveValue(draft);
+  expect(save).toBeDisabled();
+  fireEvent.click(exportButton);
+  await act(async () => {
+    fireEvent.click(save);
+  });
+  expect(write).not.toHaveBeenCalled();
+});
+
+it("does not assign a destination when the file installs no graph", async () => {
+  const { read, path, save, write, exportButton } = await setup();
+  read.mockResolvedValueOnce(JSON.stringify({ type: "Skill", entity: {} }));
+  await select(path);
+  await screen.findByText(/Failed to load/);
+  expect(save).toBeDisabled();
+  expect(screen.getByPlaceholderText("Destination file path")).toHaveValue("");
+  fireEvent.click(exportButton);
+  await act(async () => {
+    fireEvent.click(save);
+  });
+  expect(write).not.toHaveBeenCalled();
+});
+
+it.each(["success", "failure"])(
+  "ignores a late %s after another selection",
+  async (outcome) => {
+    const { read, write, path, save, exportButton } = await setup();
+    let finish!: () => void;
+    read.mockReturnValueOnce(
+      new Promise<string>((resolve, reject) => {
+        finish = () =>
+          outcome === "success"
+            ? resolve(skill("C", 4))
+            : reject(new Error("late"));
+      }),
+    );
+    await select("c.skill.json");
+    fireEvent.click(exportButton);
+    await select(path);
+    await screen.findByText(/Successfully loaded/);
+    expect(save).toBeDisabled();
+    fireEvent.click(exportButton);
+    await act(async () => finish());
+    expect(screen.queryByText(/Failed to load/)).toBeNull();
+    expect(store().nodes[0].data.name).toBe("B");
+    fireEvent.click(save);
+    await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
+    expect(write.mock.calls[0][1]).toBe(path);
+    expect(JSON.parse(write.mock.calls[0][2])).toEqual(
+      JSON.parse(skill("B", 2)),
+    );
+  },
+);
+
+it("blocks stale saves after export fails and accepts a corrected export or manual Save As", async () => {
+  const { write, directory, path, save, editor, draft, exportButton } =
+    await setup();
+  expect(editor).toHaveValue(draft);
+  await select(path);
   await screen.findByText(/Successfully loaded/);
   const bubble = store().nodes.find((node) => node.data.name === "B")!;
   const { result } = renderHook(() => useNodeOperations(bubble.id));

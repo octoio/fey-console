@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useSkillStore } from "@store/skill.store";
 import { fileUtils } from "@utils/file-utils";
 import { skillSaveProblem } from "@utils/release-status";
@@ -8,18 +8,35 @@ export const useFileOperations = (
   jsonInput: string,
   setSuccess: (message: string | null) => void,
   setError: (message: string | null) => void,
+  invalidateDraft?: () => void,
 ) => {
   const { importFromJson, dominateStatuses = [] } = useSkillStore();
   const [selectedFile, setSelectedFile] = useState("");
   const [destinationFile, setDestinationFile] = useState("");
 
+  const latestLoad = useRef(0);
+
   const handleLoadFromFile = async (filePath: string) => {
+    const request = ++latestLoad.current;
+    setSelectedFile("");
+    setDestinationFile("");
+    invalidateDraft?.();
     if (!directoryHandle) return;
     try {
       const content = await fileUtils.readFile(directoryHandle, filePath);
+      if (request !== latestLoad.current) return;
+      // The store catches import errors internally. Only target a newly installed graph.
+      const previousNodes = useSkillStore.getState().nodes;
       importFromJson(content);
+      if (useSkillStore.getState().nodes === previousNodes)
+        throw new Error("No graph loaded");
+
+      setSelectedFile(filePath);
+      invalidateDraft?.();
       setSuccess(`Successfully loaded JSON from ${filePath}.`);
-    } catch (err) {
+    } catch {
+      if (request !== latestLoad.current) return;
+      invalidateDraft?.();
       setError(`Failed to load JSON from file: ${filePath}`);
     }
   };
