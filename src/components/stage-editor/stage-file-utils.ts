@@ -31,6 +31,25 @@ export const entityId = (
   version: number,
 ): string => `${owner}:${type}:${key}:${version}`;
 
+// A scanned path can now contain a different entity, even when its filename is unchanged.
+export const checkEntityDestination = async (
+  directory: FileSystemDirectoryHandle,
+  path: string,
+  type: EntityType,
+  definition: Omit<EntityReference, "type"> & { type: string },
+  allowNew = false,
+) => {
+  const { owner, key, version, id } = definition;
+  if (definition.type !== type || id !== entityId(owner, type, key, version))
+    throw new Error(`Invalid ${type} identity for ${path}.`);
+  const text = await readIfPresent(directory, path);
+  if (text === null && allowNew) return;
+  const current = text === null ? null : JSON.parse(text);
+  if (current?.type !== type || current.id !== id || current.key !== key ||
+      current.owner !== owner || current.version !== version)
+    throw new Error(`${path} changed. Reopen the file before saving.`);
+};
+
 export const entityFileName = (type: EntityType, key: string): string =>
   `${key.toLowerCase()}.${type.toLowerCase()}.json`;
 
@@ -163,7 +182,7 @@ export const prepareStageWrites = async (
     if (savedPaths.has(name) && savedPaths.get(name) !== path)
       throw new Error(`File path changed for ${name}. Reopen the stage.`);
     paths.set(name, path);
-    return { path, definition };
+    return { path, definition, type };
   };
   const writes = [
     target(EntityType.Stage, stage),
@@ -182,6 +201,10 @@ export const prepareStageWrites = async (
     }),
   );
   if (daylight) await checkDaylightReference(directory, stagePaths, writes[0].path);
+  await Promise.all(writes.map(({ type, path, definition }) => {
+    if (savedPaths.has(entityFileName(type, definition.key)))
+      return checkEntityDestination(directory, path, type, definition);
+  }));
   return { paths, writes };
 };
 

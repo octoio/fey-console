@@ -187,3 +187,27 @@ it("does not overwrite a status replaced after opening Properties", async () => 
   expect(await screen.findByText(/actual.status.json.*changed/)).toBeInTheDocument();
   expect(write).not.toHaveBeenCalled();
 });
+
+it("preserves a same-ID Dominate edit made after opening Shuffle", async () => {
+  const write = await openStatus(decoy.entity);
+  vi.spyOn(fileUtils, "readFile").mockImplementation(async (_, path) =>
+    path === "actual.status.json" ? JSON.stringify(control) : skill(null));
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByText(/actual.status.json.*changed/)).toBeInTheDocument();
+  expect(write).not.toHaveBeenCalled();
+});
+
+it("refreshes the status snapshot after a successful write", async () => {
+  const write = await openStatus(control.entity);
+  const read = fileUtils.readFile;
+  vi.spyOn(fileUtils, "readFile").mockImplementation((dir, path) =>
+    path === "actual.status.json" && write.mock.calls.length
+      ? Promise.resolve(write.mock.calls[0][2]) : read(dir, path));
+  const toggleAndSave = async (count: number) => {
+    fireEvent.click(screen.getByLabelText("enrage badge"));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(write).toHaveBeenCalledTimes(count));
+  };
+  await toggleAndSave(1);
+  await toggleAndSave(2);
+});
