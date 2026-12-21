@@ -126,6 +126,15 @@ const openVillage = () => {
   fireEvent.click(screen.getByText("thevillage.stage.json"));
 };
 
+const pick = (name: string, value: string) => {
+  fireEvent.mouseDown(screen.getByRole("combobox", { name }));
+  fireEvent.click(
+    screen
+      .getAllByText(value, { selector: ".ant-select-item-option-content" })
+      .at(-1)!,
+  );
+};
+
 const add = (key: string) => {
   fireEvent.change(screen.getByPlaceholderText("New anchor key"), {
     target: { value: key },
@@ -261,6 +270,103 @@ describe("StageEditor", () => {
       stageFiles[0].path, other.path, other.path, other.path,
     ]);
   });
+
+  const openLook = async (value: unknown) => {
+    mockReadFile.mockResolvedValueOnce(serializeDefinition({
+      ...villageStage, entity: { ...createDefaultStage(), look: value },
+    }));
+    renderEditor();
+    openVillage();
+    await screen.findByText("Save Stage & Anchors");
+  };
+
+  const click = (text: string) => fireEvent.click(screen.getByText(text));
+  const editNumber = (label: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+  it("authors a stage look from explicit choices and adds optional details", async () => {
+    await openLook(undefined);
+    click("Add stage look");
+    pick("Paint", "Slab");
+    pick("Backdrop", "Mire");
+    click("Create look");
+    click("Ground and steps");
+    pick("Dry step", "Stone");
+    editNumber("Wade depth", "0.25");
+    click("Lighting");
+    click("Daylight reference");
+    click("Add vault");
+    editNumber("Stone R", "5.125");
+    click("Grass and water");
+    click("Add grass");
+    click("Add water");
+    editNumber("Stretch", "0");
+    expect(screen.getByText("Save Stage & Anchors").closest("button")).toBeDisabled();
+    editNumber("Stretch", "2");
+    click("Dressing");
+    click("Add dress");
+    click("Door frames");
+    const saved = (await savedEntity()).look;
+    expect(saved).toMatchObject({
+      paint: "Slab", backdrop: "Mire", dry_step: "Stone", wade_depth: 0.25,
+      light: { tone_reference: true, vault: { stone: [5.125, 0, 0] } },
+      water: { stretch: 2 }, dress: { door_frames: true }, torches: [],
+    });
+    expect(saved.grass).toHaveLength(3);
+    expect(saved.pack_parent).toBeUndefined();
+  }, 20000);
+
+  it("edits a stage look without rounding siblings or replacing unknowns and nulls", async () => {
+    const original = {
+      ...look, future: 11, water: null, dry_step: null,
+      light: { ...look.light, vault: null, moon_colour: [2, -0.123456789012, 3], extra: true },
+      torches: [{ anchor: "Zone", offsets: [[1, 2]], future: "keep" }],
+      brazier: { anchors: ["Board"], offset: [9, 4], extra: 1 },
+    };
+    await openLook(original);
+    click("Lighting");
+    editNumber("Moon colour R", "4.5");
+    click("Torches and brazier");
+    click("Add offset to torch 1");
+    editNumber("Torch 1 offset 2 X", "-7");
+    click("Remove torch 1 offset 1");
+    click("Add Portal anchor");
+    click("Remove brazier anchor 1");
+    expect((await savedEntity()).look).toEqual({
+      ...original, light: { ...original.light, moon_colour: [4.5, -0.123456789012, 3] },
+      torches: [{ ...original.torches[0], offsets: [[-7, 0]] }],
+      brazier: { ...original.brazier, anchors: ["Portal"] },
+    });
+  }, 15000);
+
+  it("clears optional blocks and builds new light groups without filling absent fields", async () => {
+    await openLook({ ...look, grass: [look.light.sky, look.light.sky, look.light.sky] });
+    click("Grass and water");
+    click("Remove grass");
+    click("Torches and brazier");
+    click("Add Board torch");
+    click("Add Zone torch");
+    click("Remove torch 1");
+    click("Add offset to torch 1");
+    click("Add Portal brazier");
+    editNumber("Brazier offset Z", "3.75");
+    expect((await savedEntity()).look).toEqual({
+      ...look, torches: [{ anchor: "Zone", offsets: [[0, 0]] }],
+      brazier: { anchors: ["Portal"], offset: [0, 3.75] },
+    });
+  }, 15000);
+
+  it("opens malformed stage look sections safely and clears the look", async () => {
+    await openLook({
+      ...look, light: { fog: {}, sun: null, moon_colour: "bad" }, grass: [null],
+      water: {}, torches: [null, { offsets: {} }], brazier: { anchors: {} },
+      dress: {}, paint: {},
+    });
+    for (const section of ["Ground and steps", "Lighting", "Grass and water", "Dressing", "Torches and brazier"])
+      click(section);
+    click("Remove stage look");
+    expect(await savedEntity()).not.toHaveProperty("look");
+  }, 15000);
 
   const openGenerator = async (generator: ReturnType<typeof createDefaultGeneratorSpec>) => {
     const entity = {
@@ -1147,14 +1253,6 @@ describe("StageEditor ground spans", { timeout: 30000 }, () => {
     fireEvent.click(save());
     expect(mockWriteFile).not.toHaveBeenCalled();
     expect(screen.getByText(reason)).toBeInTheDocument();
-  };
-  const pick = (name: string, value: string) => {
-    fireEvent.mouseDown(screen.getByRole("combobox", { name }));
-    fireEvent.click(
-      screen
-        .getAllByText(value, { selector: ".ant-select-item-option-content" })
-        .at(-1)!,
-    );
   };
 
   it("blocks a Circle Deck and restores its authored box on repair", async () => {

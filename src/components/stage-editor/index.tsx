@@ -56,6 +56,7 @@ import {
   validateAnchor,
 } from "./stage-file-utils";
 import { stageLookProblems } from "./stage-look";
+import { StageLookCard } from "./stage-look-card";
 
 const { Text } = Typography;
 
@@ -414,6 +415,12 @@ export const StageEditor: React.FC<StageEditorProps> = ({
               />
             </Space>
           </Card>
+
+          <StageLookCard
+            key={stageDefinition.id}
+            look={stage.look}
+            onChange={(look) => updateStage({ ...stage, look })}
+          />
 
           <Card
             size="small"
