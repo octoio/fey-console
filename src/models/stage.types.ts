@@ -31,6 +31,65 @@ export enum StageTheme {
   Maze = "Maze",
 }
 
+type Colour = [number, number, number];
+type Pair = [number, number];
+type LightAnchor = "Portal" | "Board" | "Zone";
+type StepSurface = "Grass" | "Stone" | "SewerStone" | "Water" | "SewerWater";
+
+export interface StageLook {
+  paint: "Grass" | "Mire" | "Channel" | "Slab";
+  backdrop: "Grass" | "Stone" | "Mire";
+  light: {
+    tone_reference?: boolean | null;
+    moon: number;
+    ambient: number;
+    lamps: number;
+    moon_colour: Colour;
+    ambient_colour: Colour;
+    sky: Colour;
+    fog: Pair;
+    sun: Pair;
+    dark: boolean;
+    lantern: boolean;
+    outside: boolean;
+    indoor: boolean;
+    vault?: {
+      fill_intensity: number;
+      fill_height: number;
+      fill_reach: number;
+      rock_self_lit: number;
+      stone: Colour;
+    } | null;
+  };
+  grass?: Colour[] | null;
+  water?: {
+    deep_a: Colour;
+    deep_b: Colour;
+    sheen: Colour;
+    sheen_strength: number;
+    shallows: Colour;
+    flow: Pair;
+    stretch: number;
+    ripple_mix: number;
+    crest: number;
+    trough: number;
+    shore_strength: number;
+  } | null;
+  dress?: {
+    rock_shell: boolean;
+    slab_floor: boolean;
+    door_frames: boolean;
+    channel_dress: boolean;
+    growth: boolean;
+  } | null;
+  pack_parent?: StageTheme | null;
+  dry_step?: StepSurface | null;
+  water_step?: StepSurface | null;
+  wade_depth?: number | null;
+  torches: { anchor: LightAnchor; offsets: Pair[] }[];
+  brazier?: { anchors: LightAnchor[]; offset: Pair } | null;
+}
+
 export const ALL_STAGE_THEMES: StageTheme[] = Object.values(StageTheme);
 
 export const ALL_OBSTACLE_KINDS: ObstacleKind[] = Object.values(ObstacleKind);
@@ -143,6 +202,7 @@ export interface Stage {
   metadata: Metadata;
   scene_name: string;
   theme: StageTheme;
+  look?: StageLook | null;
   thumbnail_reference?: EntityReference; // Image
   anchors: EntityReference[]; // Anchor
   quest?: EntityReference; // Quest

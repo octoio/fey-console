@@ -55,6 +55,7 @@ import {
   serializeDefinition,
   validateAnchor,
 } from "./stage-file-utils";
+import { stageLookProblems } from "./stage-look";
 
 const { Text } = Typography;
 
@@ -126,6 +127,8 @@ export const StageEditor: React.FC<StageEditorProps> = ({
 
   const stage = stageDefinition?.entity;
   const spanProblem = groundSpanProblem(stage?.ground);
+  const problems = stageLookProblems(stage?.look);
+  if (spanProblem) problems.push(spanProblem);
 
   const updateStage = (entity: StageEntityDefinition["entity"]) => {
     if (stageDefinition) setStageDefinition({ ...stageDefinition, entity });
@@ -271,7 +274,7 @@ export const StageEditor: React.FC<StageEditorProps> = ({
   };
 
   const saveStage = async () => {
-    if (!stageDefinition || !directoryHandle || spanProblem) return;
+    if (!stageDefinition || !directoryHandle || problems.length) return;
     const request = selection.current;
     try {
       const { paths, writes } = await prepareStageWrites(
@@ -562,11 +565,13 @@ export const StageEditor: React.FC<StageEditorProps> = ({
             </Button>
           )}
 
-          {spanProblem && <Alert type="error" showIcon message={spanProblem} />}
+          {problems.map((problem) => (
+            <Alert key={problem} type="error" showIcon message={problem} />
+          ))}
           <Button
             type="primary"
             onClick={saveStage}
-            disabled={!directoryHandle || !!spanProblem}
+            disabled={!directoryHandle || problems.length > 0}
           >
             Save Stage & Anchors
           </Button>
