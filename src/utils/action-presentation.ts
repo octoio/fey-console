@@ -53,18 +53,28 @@ function fieldProblem(
   }
 }
 
+export function isActionNode(
+  value: unknown,
+): value is Record<string, unknown> & { type: string } {
+  return (
+    !!value &&
+    typeof value === "object" &&
+    "type" in value &&
+    typeof value.type === "string" &&
+    value.type.length > 0
+  );
+}
+
 // Validate only action nodes, leaving embedded effects and other payloads alone.
-function visit(value: unknown, sources: Set<string>): string | undefined {
-  if (!value || typeof value !== "object") return;
-  const node = value as Record<string, unknown>;
-  const type = typeof node.type === "string" ? node.type : "Unknown";
+function visit(node: unknown, sources: Set<string>): string | undefined {
+  if (!isActionNode(node)) return "Expected a skill action node with a type.";
+  const { type } = node;
   const error = fieldProblem(node, type, sources);
   if (error) return error;
   if (type === "Requirement") return visit(node.child, sources);
-  if (
-    (type === "Sequence" || type === "Parallel") &&
-    Array.isArray(node.children)
-  ) {
+  if (type === "Sequence" || type === "Parallel") {
+    if (!Array.isArray(node.children))
+      return `${type} requires an array of child action nodes.`;
     for (const child of node.children) {
       const problem = visit(child, sources);
       if (problem) return problem;
