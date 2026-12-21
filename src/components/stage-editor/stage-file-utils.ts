@@ -57,6 +57,27 @@ export const entityFilePath = (
   return directory ? `${directory}/${fileName}` : fileName;
 };
 
+// The editor scan tolerates inaccessible folders. Creation needs proof that
+// no other folder has the same filename, even if its JSON cannot be parsed.
+const checkNewFileNames = async (
+  directory: FileSystemDirectoryHandle,
+  newFiles: ReadonlyMap<string, string>,
+  prefix = "",
+): Promise<void> => {
+  for await (const entry of directory.values()) {
+    const path = prefix + entry.name;
+    if (entry.kind === "directory") {
+      try {
+        const child = await directory.getDirectoryHandle(entry.name);
+        await checkNewFileNames(child, newFiles, path + "/");
+      } catch (error) {
+        throw new Error(`Cannot verify ${path}: ${String(error)}`);
+      }
+    } else if (newFiles.has(entry.name.toLowerCase()))
+      throw new Error(`File already exists: ${path}`);
+  }
+};
+
 // Resolve the whole batch before writing the stage. The scan may predate a
 // newly created file, so only reuse paths this selection loaded or saved.
 export const prepareStageWrites = async (
@@ -83,9 +104,10 @@ export const prepareStageWrites = async (
     target(EntityType.Stage, stage),
     ...anchors.map((anchor) => target(EntityType.Anchor, anchor)),
   ];
+  const newFiles = new Map([...paths].filter(([name]) => !savedPaths.has(name)));
+  if (newFiles.size) await checkNewFileNames(directory, newFiles);
   await Promise.all(
-    Array.from(paths, async ([name, path]) => {
-      if (savedPaths.has(name)) return;
+    Array.from(newFiles.values(), async (path) => {
       const content = await readIfPresent(directory, path).catch((error) => {
         throw new Error(`${path}: ${String(error)}`);
       });

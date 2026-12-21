@@ -67,7 +67,12 @@ vi.mock("@components/folder-selector", () => ({
 const mockReadFile = vi.mocked(fileUtils.readFile);
 const mockWriteFile = vi.mocked(fileUtils.writeFile);
 
-const directoryHandle = {} as FileSystemDirectoryHandle;
+const entries = vi.fn<() => { kind: string; name: string }[]>();
+const openDirectory = vi.fn();
+const directoryHandle = {
+  values: entries,
+  getDirectoryHandle: openDirectory,
+} as unknown as FileSystemDirectoryHandle;
 
 const villageStage = createStageDefinition("TheVillage", {
   ...createDefaultStage(),
@@ -120,6 +125,8 @@ const openVillage = () => {
 describe("StageEditor", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    entries.mockReset().mockReturnValue([]);
+    openDirectory.mockReset();
     mockReadFile
       .mockReset()
       .mockRejectedValue(new DOMException("Missing", "NotFoundError"));
@@ -486,6 +493,79 @@ describe("StageEditor", () => {
     },
   );
 
+  it("blocks creation when the root inventory fails", async () => {
+    renderEditor([]);
+    create("Fresh");
+    entries.mockImplementation(() => {
+      throw new Error("Cannot list root");
+    });
+    fireEvent.click(screen.getByText("Save Stage & Anchors"));
+    await waitFor(() =>
+      expect(mockNotification.error).toHaveBeenCalledWith(
+        expect.objectContaining({
+          description: expect.stringContaining("Cannot list root"),
+        }),
+      ),
+    );
+    expect(mockWriteFile).not.toHaveBeenCalled();
+  });
+
+  it.each(["open", "enumerate"])(
+    "stops before writing if it cannot %s a nested folder",
+    async (operation) => {
+      renderEditor([]);
+      create("Fresh");
+      add("New");
+      entries.mockReturnValue([{ kind: "directory", name: "private" }]);
+      const denied = new DOMException("Access denied", "NotAllowedError");
+      if (operation === "open") openDirectory.mockRejectedValue(denied);
+      else {
+        openDirectory.mockResolvedValue({
+          async *values() {
+            yield { kind: "file", name: "other.json" };
+            throw denied;
+          },
+        });
+      }
+      fireEvent.click(screen.getByText("Save Stage & Anchors"));
+      await waitFor(() =>
+        expect(mockNotification.error).toHaveBeenCalledWith(
+          expect.objectContaining({
+            description: expect.stringContaining("private"),
+          }),
+        ),
+      );
+      expect(mockWriteFile).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["THEVILLAGEPORTAL.anchor.json", "Fresh.STAGE.json"])(
+    "rejects a late nested collision with %s without reading file contents",
+    async (name) => {
+      renderEditor([stageFiles[0]]);
+      if (name.endsWith(".anchor.json")) {
+        mockReadFile.mockResolvedValueOnce(serializeDefinition(villageStage));
+        openVillage();
+        await screen.findByText("not saved yet");
+      } else create("Fresh");
+      entries.mockReturnValue([{ kind: "directory", name: "nested" }]);
+      openDirectory.mockResolvedValue({
+        values: () => [{ kind: "file", name }],
+      });
+      mockReadFile.mockClear();
+      fireEvent.click(screen.getByText("Save Stage & Anchors"));
+      await waitFor(() =>
+        expect(mockNotification.error).toHaveBeenCalledWith(
+          expect.objectContaining({
+            description: expect.stringContaining("nested/" + name),
+          }),
+        ),
+      );
+      expect(mockReadFile).not.toHaveBeenCalled();
+      expect(mockWriteFile).not.toHaveBeenCalled();
+    },
+  );
+
   it("blocks the whole save if a new anchor cannot be checked", async () => {
     renderEditor([]);
     create("Fresh");
@@ -530,9 +610,11 @@ describe("StageEditor", () => {
     add("New");
     fireEvent.click(screen.getByText("Save Stage & Anchors"));
     await waitFor(() => expect(mockNotification.success).toHaveBeenCalled());
+    expect(entries).toHaveBeenCalledTimes(1);
     mockReadFile.mockResolvedValue("exists");
     fireEvent.click(screen.getByText("Save Stage & Anchors"));
     await waitFor(() => expect(mockWriteFile).toHaveBeenCalledTimes(4));
+    expect(entries).toHaveBeenCalledTimes(1);
   });
 
   it("adds an anchor to a new stage", async () => {

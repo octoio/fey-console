@@ -47,7 +47,7 @@ const mockDelete = vi.mocked(fileUtils.deleteFile);
 const mockReadFile = vi.mocked(fileUtils.readFile);
 const mockWriteFile = vi.mocked(fileUtils.writeFile);
 
-const directoryHandle = {} as FileSystemDirectoryHandle;
+const directoryHandle = { values: () => [] } as unknown as FileSystemDirectoryHandle;
 
 
 const prefabFile: FileInfo = {
