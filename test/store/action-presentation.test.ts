@@ -48,9 +48,7 @@ it("keeps action fields attached through nested loop edits, reorder and reimport
     future: "keep",
   };
   const rest = [
-    { type: "Status", presentation_roles: ["ReleaseReach"] },
-    { type: "Projectile", presentation_roles: ["Preview"] },
-    { type: "Interrupt", presentation_roles: ["Preview"] },
+    { type: "Hit", name: "disabled", combo_summary: false },
     { type: "Hit", name: "untouched" },
   ];
   store().importFromJson(skill(hit, other, bubble, ...rest));
@@ -64,23 +62,16 @@ it("keeps action fields attached through nested loop edits, reorder and reimport
     ...fields,
     presentation_roles: [...fields.presentation_roles],
   });
-  store().updateNode(id("ward"), { presentation_roles: ["Preview"] });
   store().reorderNode(id("one"), "right");
   store().importFromJson(store().exportToJson());
   expect(JSON.parse(store().exportToJson())).toEqual(
-    JSON.parse(
-      skill(
-        other,
-        { ...hit, ...fields },
-        { ...bubble, presentation_roles: ["Preview"] },
-        ...rest,
-      ),
-    ),
+    JSON.parse(skill(other, { ...hit, ...fields }, bubble, ...rest)),
   );
   store().updateNode(id("one"), {
     presentation_roles: undefined,
     strike_cue: undefined,
   });
+  store().updateNode(id("ward"), { presentation_roles: ["Preview"] });
   expect(JSON.parse(store().exportToJson())).toEqual(
     JSON.parse(
       skill(
@@ -128,3 +119,44 @@ it.each([
     ),
   ).toMatch(/presentation_roles|strike_cue|combo_summary|radius/);
 });
+
+it.each(["Projectile", "Interrupt"])(
+  "round trips %s Preview alongside Status ReleaseReach",
+  (type) => {
+    const json = skill(
+      { type, presentation_roles: ["Preview"] },
+      { type: "Status", presentation_roles: ["ReleaseReach"] },
+    );
+    store().importFromJson(json);
+    expect(JSON.parse(store().exportToJson())).toEqual(JSON.parse(json));
+  },
+);
+
+it.each([
+  ["Preview", "Interrupt"],
+  ["ReleaseReach", "Status"],
+  ["FlightLine", "Hit"],
+  ["combo_summary", "Hit"],
+])(
+  "rejects a second %s source across nested sibling branches",
+  async (source, type) => {
+    const fields =
+      source === "combo_summary"
+        ? { combo_summary: true }
+        : { presentation_roles: [source] };
+    const json = skill(
+      { type: "Sequence", loop: 2, children: [{ type: "Hit", ...fields }] },
+      { type: "Requirement", child: { type, ...fields } },
+    );
+    store().importFromJson(json);
+    expect(
+      await skillSaveProblem(
+        {} as FileSystemDirectoryHandle,
+        "a.skill.json",
+        json,
+        [],
+      ),
+    ).toContain(source);
+    expect(() => store().exportToJson()).toThrow(source);
+  },
+);
