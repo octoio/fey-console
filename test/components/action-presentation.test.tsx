@@ -35,7 +35,9 @@ it("edits a loaded Bubble without adding Hit fields or replacing its payload", a
     future: 4,
   };
   store().importFromJson(
-    JSON.stringify({ entity: { execution_root: bubble } }),
+    JSON.stringify({
+      entity: { target_type: "Position", execution_root: bubble },
+    }),
   );
   const { unmount } = render(<Action />);
   expect(screen.getAllByRole("combobox")).toHaveLength(1);
@@ -50,8 +52,16 @@ it("edits a loaded Bubble without adding Hit fields or replacing its payload", a
 });
 
 it("selects multiple Hit roles and distinguishes explicit false from unset", async () => {
-  const hit = { type: "Hit", name: "Wave" };
-  store().importFromJson(JSON.stringify({ entity: { execution_root: hit } }));
+  const hit = {
+    type: "Hit",
+    name: "Wave",
+    hit_effect: { target_mechanic: { type: "Rectangle", width: 1, height: 2 } },
+  };
+  store().importFromJson(
+    JSON.stringify({
+      entity: { target_type: "Position", execution_root: hit },
+    }),
+  );
   const { unmount } = render(<Action />);
   await choose("Combo summary", "false");
   expect(store().nodes[0].data.combo_summary).toBe(false);

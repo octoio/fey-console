@@ -118,6 +118,7 @@ const createMockScanResult = (files: FileInfo[] = []) => ({
   balanceProblems: [],
   dominateStatuses: [],
   comboFiles: [],
+  projectiles: [],
   releaseProblems: [],
   blockProblems: [],
 });
@@ -342,6 +343,7 @@ describe("App Component", () => {
         balanceProblems: [],
         dominateStatuses: [],
         comboFiles: [],
+        projectiles: [],
         releaseProblems: [],
         blockProblems: [],
       };

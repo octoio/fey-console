@@ -10,7 +10,7 @@ import { SkillExperience } from "./progression.types";
 import { QualityType } from "./quality.types";
 import { RequirementEvaluation } from "./requirement.types";
 import { Trigger } from "./trigger.types";
-import { SkillVfx } from "./vfx.types";
+import { SkillVfx, validVfxKey } from "./vfx.types";
 import { ALL_WEAPON_CATEGORIES, WeaponCategory } from "./weapon.types";
 import type { SkillIcon } from "./icon.types";
 
@@ -248,22 +248,33 @@ export function isVfxRecord(value: unknown) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export function skillPresentationProblem({ attack_timing, clamp_cursor, vfx }: Skill) {
+export function validReleaseScale(scale: unknown): boolean {
+  if (typeof scale !== "number") return false;
+  const duration = Math.fround(scale);
+  return duration > 0 && Number.isFinite(duration) && Number.isFinite(Math.fround(1 / duration));
+}
+
+export function skillPresentationProblem({ attack_timing, clamp_cursor, vfx, target_type, channel }: Skill) {
   if (attack_timing != null && !validTiming(attack_timing))
     return "attack_timing must be Cast, Strike or FirstEffectFor with a weapon category.";
   if (clamp_cursor != null && typeof clamp_cursor !== "boolean") return "clamp_cursor must be a boolean.";
+  if (clamp_cursor && (target_type !== SkillTargetType.Position || channel != null))
+    return "clamp_cursor requires an unchannelled Position target.";
   if (vfx == null) return;
   if (!isVfxRecord(vfx)) return "vfx must be an object.";
   if (vfx.show_all_links != null && typeof vfx.show_all_links !== "boolean")
     return "vfx.show_all_links must be a boolean.";
+  if (vfx.release != null && !validVfxKey(vfx.release))
+    return "vfx.release must use lowercase letters, digits or hyphens in nonempty groups separated by /.";
   const release = vfx.triggered_release;
   if (release == null) return;
   if (!isVfxRecord(release)) return "vfx.triggered_release must be an object.";
   if (release.mirror != null && typeof release.mirror !== "boolean")
     return "vfx.triggered_release.mirror must be a boolean.";
   const scale = release.duration_scale;
-  if (scale != null && (!Number.isFinite(scale) || scale <= 0))
-    return "vfx.triggered_release.duration_scale must be a positive number.";
+  if (scale != null && !validReleaseScale(scale))
+    return "vfx.triggered_release.duration_scale and its reciprocal must be positive finite f32 values.";
+  if (vfx.release == null) return "vfx.release is required for triggered_release.";
 }
 
 export type Skill = SkillIcon & {

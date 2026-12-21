@@ -264,6 +264,7 @@ it.each([
   { attack_timing: "Cast" }, { attack_timing: { type: "Future" } },
   { attack_timing: { type: "FirstEffectFor" } }, { attack_timing: { type: "FirstEffectFor", weapon: "Stick" } },
   { clamp_cursor: 1 }, { vfx: [] }, { vfx: { show_all_links: "false" } },
+  { vfx: { release: "Bad" } }, { vfx: { release: 42 } }, { vfx: { release: "" } },
   { vfx: { triggered_release: true } }, { vfx: { triggered_release: { mirror: 0 } } },
   ...[0, -1, "1"].map((duration_scale) => ({ vfx: { triggered_release: { duration_scale } } })),
   { fallback_clip: "" }, { fallback_clip: ["roar"] }, { fallback_clip: false },
@@ -571,7 +572,7 @@ it("saves timing, cursor and release edits without losing extension fields or ex
   const store = useSkillStore.getState();
   const original = JSON.parse(skill(null));
   const release = { future: 3, mirror: false };
-  const vfx = { future: 2, cast: "fire/gather", triggered_release: release };
+  const vfx = { future: 2, cast: "fire/gather", release: "fire/burst", triggered_release: release };
   Object.assign(original.entity, { attack_timing: { type: "Strike", future: 1 }, vfx });
   store.importFromJson(JSON.stringify(original));
   const entity = () => useSkillStore.getState().skillData!.entity;
@@ -598,7 +599,7 @@ it("saves timing, cursor and release edits without losing extension fields or ex
   fireEvent.click(screen.getByLabelText("Triggered release"));
   expect(entity()).not.toHaveProperty("attack_timing");
   expect(entity()).not.toHaveProperty("clamp_cursor");
-  expect(entity().vfx).toEqual({ future: 2, cast: "fire/gather" });
+  expect(entity().vfx).toEqual({ future: 2, cast: "fire/gather", release: "fire/burst" });
   fireEvent.click(screen.getByLabelText("Triggered release"));
   expect(entity().vfx?.triggered_release).toEqual({});
   await pickChoice("Mirror", "Yes");
@@ -627,7 +628,7 @@ it("keeps unknown timing and malformed release values until explicit repair", ()
 it("rejects duration overflow before export and allows a repaired release to round-trip", () => {
   const store = useSkillStore.getState();
   const original = JSON.parse(skill(null));
-  original.entity.vfx = { triggered_release: { mirror: false, duration_scale: "overflow" } };
+  original.entity.vfx = { release: "fire/burst", triggered_release: { mirror: false, duration_scale: "overflow" } };
   store.importFromJson(JSON.stringify(original).replace("\"overflow\"", "1e400"));
   expect(() => store.exportToJson()).toThrow(/duration_scale/);
   const { unmount } = render(<SkillPropertiesSection />);
@@ -639,7 +640,40 @@ it("rejects duration overflow before export and allows a repaired release to rou
 it("keeps an explicit null duration scale on export", () => {
   const store = useSkillStore.getState();
   const original = JSON.parse(skill(null));
-  original.entity.vfx = { triggered_release: { duration_scale: null } };
+  original.entity.vfx = { release: "fire/burst", triggered_release: { duration_scale: null } };
   store.importFromJson(JSON.stringify(original));
   expect(JSON.parse(store.exportToJson()).entity.vfx).toEqual(original.entity.vfx);
+});
+
+it("keeps an invalid release key blocked after disabling the trigger until repaired or cleared", () => {
+  const store = useSkillStore.getState();
+  const original = JSON.parse(skill(null));
+  original.entity.vfx = { release: "Bad", triggered_release: {}, future: 4 };
+  expect(store.importFromJson(JSON.stringify(original))).toBe(true);
+  const { unmount } = render(<SkillPropertiesSection />);
+  fireEvent.click(screen.getByLabelText("Triggered release"));
+  expect(useSkillStore.getState().skillData?.entity.vfx).toEqual({ release: "Bad", future: 4 });
+  expect(() => store.exportToJson()).toThrow("vfx.release");
+  const field = screen.getByLabelText("Release key");
+  fireEvent.change(field, { target: { value: "fire/burst-2" } });
+  fireEvent.click(screen.getByLabelText("Triggered release"));
+  let text = "";
+  act(() => { text = store.exportToJson(); });
+  expect(JSON.parse(text).entity.vfx).toEqual({ release: "fire/burst-2", triggered_release: {}, future: 4 });
+  fireEvent.change(field, { target: { value: "" } });
+  expect(() => store.exportToJson()).toThrow("vfx.release");
+  fireEvent.click(screen.getByLabelText("Triggered release"));
+  unmount();
+  expect(JSON.parse(store.exportToJson()).entity.vfx).toEqual({ future: 4 });
+});
+
+it.each(["", 42])("clears an invalid imported release key %j", (release) => {
+  const store = useSkillStore.getState();
+  const original = JSON.parse(skill(null));
+  original.entity.vfx = { release };
+  store.importFromJson(JSON.stringify(original));
+  const { unmount } = render(<SkillPropertiesSection />);
+  fireEvent.click(screen.getByText("Clear invalid vfx.release"));
+  unmount();
+  expect(JSON.parse(store.exportToJson()).entity).not.toHaveProperty("vfx");
 });

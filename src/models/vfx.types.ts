@@ -46,3 +46,7 @@ export type StatusVfx = {
   replaces_borrowed_ring?: boolean | null;
   effect: string;
 };
+
+export function validVfxKey(key: unknown): key is string {
+  return typeof key === "string" && /^[a-z0-9-]+(\/[a-z0-9-]+)*$/.test(key);
+}

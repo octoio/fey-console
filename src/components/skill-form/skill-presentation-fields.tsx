@@ -1,6 +1,6 @@
 import { Alert, Button, Form, InputNumber, Select, Space, Switch } from "antd";
-import { SelectField, withField } from "@components/properties-editor/fields";
-import { AttackTiming, isVfxRecord, Skill, skillPresentationProblem, validTiming } from "@models/skill.types";
+import { SelectField, TextField, withField } from "@components/properties-editor/fields";
+import { AttackTiming, isVfxRecord, Skill, skillPresentationProblem, validReleaseScale, validTiming } from "@models/skill.types";
 import type { SkillVfx } from "@models/vfx.types";
 import { ALL_WEAPON_CATEGORIES } from "@models/weapon.types";
 
@@ -41,6 +41,9 @@ function VfxFields({ vfx, onChange }: {
 
   return <>
     <Flag label="Show all links" value={vfx?.show_all_links} onChange={(show_all_links) => patchVfx({ show_all_links })} />
+    {vfx?.release != null && (typeof vfx.release !== "string" || !vfx.release)
+      ? <Button danger onClick={() => patchVfx({ release: undefined })}>Clear invalid vfx.release</Button>
+      : <TextField label="Release key" value={vfx?.release} onChange={(key) => patchVfx({ release: key })} />}
     {release != null && !isVfxRecord(release)
       ? <Button danger onClick={() => patchVfx({ triggered_release: undefined })}>Clear invalid triggered_release</Button>
       : <Space>Triggered release <Switch aria-label="Triggered release" checked={release != null}
@@ -48,7 +51,7 @@ function VfxFields({ vfx, onChange }: {
     {release != null && isVfxRecord(release) && <>
       <Flag label="Mirror" value={release.mirror}
         onChange={(mirror) => patchVfx({ triggered_release: withField(release, { mirror }) })} />
-      {scale != null && !Number.isFinite(scale)
+      {scale != null && !validReleaseScale(scale)
         ? <Button danger onClick={() => setScale(null)}>Clear invalid duration_scale</Button>
         : <Space>Duration scale <InputNumber aria-label="Duration scale" step={0.1} placeholder="1"
             value={scale ?? null} onChange={setScale} /></Space>}

@@ -11,6 +11,7 @@ import { blockShareProblems } from "@utils/block-check";
 import { ManaFacts, collectManaFacts, emptyManaFacts } from "@utils/free-skill-check";
 import { DominateStatus, dominateStatus, releaseError, releaseTarget } from "@utils/release-status";
 import { StatusDurations, collectStatusDurations } from "@utils/status-duration";
+import type { PreviewProjectile } from "./action-presentation";
 
 // Add a new interface for file info
 export interface FileInfo {
@@ -60,6 +61,7 @@ export async function scanFolderForEntities(
     shellStatuses: [],
     dominateStatuses: [],
     releases: [],
+    projectiles: [],
     statusDurations: {},
     armourFacts: emptyArmourFacts(),
     blockProblems: [],
@@ -97,6 +99,7 @@ export async function scanFolderForEntities(
 interface ScanFacts {
   rules: BalanceRules;
   manaFacts: ManaFacts;
+  projectiles: PreviewProjectile[];
   statusDurations: StatusDurations;
   shellStatuses: ShellStatus[];
   dominateStatuses: DominateStatus[];
@@ -166,7 +169,7 @@ async function processJsonFile(
   filePath: string,
   entityReferences: FileEntityReferences,
   fileList: FileInfo[],
-  { rules, manaFacts, statusDurations, shellStatuses, dominateStatuses, releases, armourFacts, blockProblems }: ScanFacts,
+  { rules, manaFacts, projectiles, statusDurations, shellStatuses, dominateStatuses, releases, armourFacts, blockProblems }: ScanFacts,
 ): Promise<void> {
   try {
     // Get file handle
@@ -211,6 +214,8 @@ async function processJsonFile(
       // Add to appropriate category
       entityReferences[entityType].push(entityRef);
       rules.collect(json);
+      if (entityType === EntityType.Projectile)
+        projectiles.push({ id: json.id, path: filePath, entity: json.entity });
       if (entityType === EntityType.Status) {
         const target = dominateStatus(json, filePath);
         if (target) dominateStatuses.push(target);
