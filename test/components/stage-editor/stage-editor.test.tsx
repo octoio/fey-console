@@ -260,7 +260,7 @@ describe("StageEditor", () => {
     {
       ...look, light: { ...look.light, tone_reference: null, vault: null },
       grass: null, water: null, dress: null, pack_parent: null, dry_step: null,
-      water_step: null, wade_depth: null, brazier: null,
+      music_scene: null, water_step: null, wade_depth: null, brazier: null,
     },
   ])("preserves explicit null in optional look data (%#)", async (value) => {
     const entity = { ...createDefaultStage(), look: value };
@@ -332,6 +332,21 @@ describe("StageEditor", () => {
   const click = (text: string) => fireEvent.click(screen.getByText(text));
   const editNumber = (label: string, value: string) =>
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+  it.each([true, false])("repairs music_scene and saves the explicit choice or clears it (%s)", async (clear) => {
+    const base = { ...look, future: 42 };
+    await openLook({ ...base, music_scene: ["Explore"] });
+    expect(screen.getByText("Save Stage & Anchors").closest("button")).toBeDisabled();
+    expect(screen.getByText(/look\.music_scene/)).toBeInTheDocument();
+    click("Music");
+    click("Clear invalid music_scene");
+    pick("Music scene", "Village");
+    if (clear) {
+      const select = screen.getByRole("combobox", { name: "Music scene" }).closest(".ant-select")!;
+      fireEvent.mouseDown(select.querySelector(".ant-select-clear")!);
+    }
+    expect((await savedEntity()).look).toStrictEqual(clear ? base : { ...base, music_scene: "Village" });
+  });
 
   it("authors a stage look from explicit choices and adds optional details", async () => {
     renderEditor([]);

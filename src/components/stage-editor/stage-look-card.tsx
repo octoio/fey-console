@@ -1,5 +1,6 @@
 import { Alert, Button, Card, Collapse, Space, Typography } from "antd";
 import { useState } from "react";
+import { AudioField } from "@components/common/audio-field";
 import { withField } from "@components/properties-editor/fields";
 import { backdrops, paints, StageLook } from "@models/stage.types";
 import { Choice, LookProps } from "./look-fields";
@@ -86,7 +87,7 @@ export function StageLookCard({
   loadSources: () => Promise<Sources>;
   onChange: (look?: StageLook) => void;
 }) {
-  const props: LookProps | undefined =
+  const lookProps: LookProps | undefined =
     look == null
       ? undefined
       : {
@@ -98,22 +99,28 @@ export function StageLookCard({
       size="small"
       title="Stage look"
       extra={
-        props && (
+        lookProps && (
           <Button size="small" danger onClick={() => onChange()}>
             Remove stage look
           </Button>
         )
       }
     >
-      {props ? (
+      {lookProps ? (
         <Collapse
           size="small"
           items={[
-            { key: "ground", label: "Ground and steps", children: <LookGround {...props} /> },
-            { key: "light", label: "Lighting", children: <Lighting {...props} /> },
-            { key: "water", label: "Grass and water", children: <GrassWater {...props} /> },
-            { key: "dress", label: "Dressing", children: <Dressing {...props} /> },
-            { key: "torches", label: "Torches and brazier", children: <Torches {...props} /> },
+            {
+              key: "music",
+              label: "Music",
+              children: <AudioField field="music_scene" label="Music scene" value={lookProps.look.music_scene}
+                onChange={(music_scene) => lookProps.set({ music_scene })} />,
+            },
+            { key: "ground", label: "Ground and steps", children: <LookGround {...lookProps} /> },
+            { key: "light", label: "Lighting", children: <Lighting {...lookProps} /> },
+            { key: "water", label: "Grass and water", children: <GrassWater {...lookProps} /> },
+            { key: "dress", label: "Dressing", children: <Dressing {...lookProps} /> },
+            { key: "torches", label: "Torches and brazier", children: <Torches {...lookProps} /> },
           ]}
         />
       ) : (

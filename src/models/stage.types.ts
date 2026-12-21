@@ -1,5 +1,6 @@
 import { EntityReference, Metadata } from "./common.types";
 import { GeneratorSpec, GroundEffect } from "./generator.types";
+import type { AudioChoice } from "./audio.types";
 
 // Obstacle (stage.atd): solid level geometry. The kind is presentation only; the shape decides
 // the collision. A circle uses radius; a box uses half_x / half_z (and yaw in degrees).
@@ -41,6 +42,7 @@ type LightAnchor = typeof lightAnchors[number];
 type StepSurface = typeof steps[number];
 
 export interface StageLook {
+  music_scene?: AudioChoice<"music_scene"> | null;
   paint: typeof paints[number];
   backdrop: typeof backdrops[number];
   light: {
