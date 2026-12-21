@@ -55,8 +55,31 @@ export enum SkillActionNodeType {
   Requirement = "Requirement",
   Interrupt = "Interrupt",
   Cleanse = "Cleanse",
+  Bubble = "Bubble",
   CallDrain = "CallDrain",
 }
+
+export const presentationRoles = {
+  Hit: ["Preview", "ReleaseReach", "FlightLine"],
+  Status: ["ReleaseReach"],
+  Interrupt: ["Preview"],
+  Projectile: ["Preview"],
+  Bubble: ["Preview"],
+} as const;
+export const strikeCues = ["Each", "RepeatsOnly"] as const;
+
+export type ActionPresentation = {
+  presentation_roles?: (typeof presentationRoles.Hit)[number][];
+  strike_cue?: (typeof strikeCues)[number];
+  combo_summary?: boolean;
+};
+
+export type SkillActionBubbleNode = SkillActionNode & {
+  type: SkillActionNodeType.Bubble;
+  radius: number;
+  duration: number;
+  presentation_roles?: "Preview"[];
+};
 
 export type SkillActionNode = {
   type: SkillActionNodeType;
@@ -92,13 +115,14 @@ export type SkillActionSoundNode = SkillActionNode & {
   sound: EntityReference;
 };
 
-export type SkillActionHitEffectNode = SkillActionNode & {
+export type SkillActionHitEffectNode = SkillActionNode & ActionPresentation & {
   type: SkillActionNodeType.Hit;
   hit_effect: HitEffect;
 };
 
 export type SkillActionStatusEffectNode = SkillActionNode & {
   type: SkillActionNodeType.Status;
+  presentation_roles?: (typeof presentationRoles.Status)[number][];
   status_effect: StatusEffect;
 };
 
@@ -146,6 +170,7 @@ export type ProjectileSpawnPosition = {
 
 export type SkillActionProjectileNode = SkillActionNode & {
   type: SkillActionNodeType.Projectile;
+  presentation_roles?: (typeof presentationRoles.Projectile)[number][];
   projectile: EntityReference;
   spawn_position: ProjectileSpawnPosition;
   direction: Vector3;
@@ -165,6 +190,7 @@ export type SkillActionRequirementNode = SkillActionNode & {
  */
 export type SkillActionInterruptNode = SkillActionNode & {
   type: SkillActionNodeType.Interrupt;
+  presentation_roles?: (typeof presentationRoles.Interrupt)[number][];
   target_mechanic: EffectTargetMechanicInternal;
   target: EffectTarget;
   on_interrupt?: StatusEffect;
@@ -266,7 +292,8 @@ export const ALL_SKILL_TARGET_TYPES: SkillTargetType[] =
   Object.values(SkillTargetType).sort();
 
 export const ALL_SKILL_ACTION_NODE_TYPES: SkillActionNodeType[] =
-  Object.values(SkillActionNodeType).sort();
+  // Bubble can be edited when loaded, but has no creation defaults.
+  Object.values(SkillActionNodeType).filter((type) => type !== SkillActionNodeType.Bubble).sort();
 
 export const ALL_SKILL_MOVE_MODES: SkillMoveMode[] =
   Object.values(SkillMoveMode).sort();

@@ -160,9 +160,7 @@ describe("JsonImportExport", () => {
     const selectFileBtn = screen.getByTestId("select-file");
     selectFileBtn.click();
 
-    expect(mockUseFileOperations.setSelectedFile).toHaveBeenCalledWith(
-      "test.json",
-    );
+    expect(mockUseFileOperations.setSelectedFile).not.toHaveBeenCalled();
     expect(mockUseFileOperations.handleLoadFromFile).toHaveBeenCalledWith(
       "test.json",
     );

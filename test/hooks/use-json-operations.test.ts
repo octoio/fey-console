@@ -14,6 +14,7 @@ describe("useJsonOperations Hook", () => {
   beforeEach(() => {
     // Reset all mocks
     vi.clearAllMocks();
+    mockImportFromJson.mockReturnValue(true);
 
     // Setup store mock
     vi.mocked(useSkillStore).mockReturnValue({
@@ -35,7 +36,6 @@ describe("useJsonOperations Hook", () => {
       onNodesChange: vi.fn(),
       onEdgesChange: vi.fn(),
       onConnect: vi.fn(),
-      skillToNodes: vi.fn(),
       nodesToSkill: vi.fn(),
       reorderNode: vi.fn(),
       updateSkillEntity: vi.fn(),
@@ -538,9 +538,7 @@ describe("useJsonOperations Hook", () => {
       expect(result.current.success).toBeNull();
 
       // Recovery with valid import
-      mockImportFromJson.mockImplementationOnce(() => {
-        // Successful import
-      });
+      mockImportFromJson.mockReturnValueOnce(true);
 
       act(() => {
         result.current.handleImport();

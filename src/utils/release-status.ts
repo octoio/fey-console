@@ -2,6 +2,7 @@ import { EntityReference, EntityType, validReference } from "@models/common.type
 import { iconProblem, skillIconFields } from "@models/icon.types";
 import { fallbackClipProblem, type SkillEntityDefinition } from "@models/skill.types";
 import { Status, StatusControlMode } from "@models/status.types";
+import { actionProblem } from "./action-presentation";
 import { fileUtils } from "./file-utils";
 
 export interface DominateStatus {
@@ -59,6 +60,8 @@ export async function skillSaveProblem(
     return "Invalid JSON";
   }
   if (!isSkill(definition)) return "Only a Skill definition can be saved here.";
+  const actionError = actionProblem(definition.entity.execution_root);
+  if (actionError) return actionError;
   const clipError = fallbackClipProblem(definition.entity.fallback_clip);
   if (clipError) return clipError;
   const iconError = iconProblem(definition.entity, skillIconFields);

@@ -22,6 +22,7 @@ import { QualityType } from "@models/quality.types";
 import { RequirementOperator } from "@models/requirement.types";
 import {
   Skill,
+  ActionPresentation,
   SkillActionNode,
   SkillActionNodeType,
   SkillCategory,
@@ -30,6 +31,7 @@ import {
   SkillMoveMode,
   SkillTargetType,
 } from "@models/skill.types";
+import { actionProblem } from "@utils/action-presentation";
 import { ManaFacts, emptyManaFacts, withSkillCost } from "@utils/free-skill-check";
 import type { DominateStatus } from "@utils/release-status";
 import { StatusDurations } from "@utils/status-duration";
@@ -37,7 +39,7 @@ import { StatusDurations } from "@utils/status-duration";
 interface SkillEditorState {
   // Skill data
   skillData: SkillEntityDefinition | null;
-  setSkillData: (data: SkillEntityDefinition) => void;
+  setSkillData: (data: SkillEntityDefinition) => boolean;
 
   // React Flow state
   nodes: Node[];
@@ -63,15 +65,13 @@ interface SkillEditorState {
 
   // Node management
   addNode: (nodeType: SkillActionNodeType, parentId: string | null) => void;
-  updateNode: (nodeId: string, data: Partial<SkillActionNode>) => void;
+  updateNode: (nodeId: string, data: Partial<SkillActionNode> & ActionPresentation) => void;
   removeNode: (nodeId: string) => void;
 
   // Export/Import
   exportToJson: () => string;
-  importFromJson: (json: string) => void;
+  importFromJson: (json: string) => boolean;
 
-  // Convert between skill data and react flow representation
-  skillToNodes: () => void;
   nodesToSkill: () => void;
 
   // Update the reorderNode function signature
@@ -158,6 +158,8 @@ const convertExecutionTreeToFlow = (
     parentId: string | null = null,
     position = { x: 0, y: 0 },
   ): string => {
+    if (typeof node?.type !== "string" || !node.type)
+      throw new Error("Missing skill action type");
     const id = generateId();
 
     // Create the React Flow node
@@ -307,12 +309,30 @@ export const useSkillStore = create<SkillEditorState>()(
       },
 
       setSkillData: (data) => {
+        const root = data?.entity?.execution_root;
+        if (!root || (data.type !== undefined && data.type !== EntityType.Skill))
+          return false;
+
+        let graph;
+        try {
+          graph = convertExecutionTreeToFlow(root);
+        } catch {
+          return false;
+        }
+
+        const { manaFacts } = get();
         set(
-          { skillData: data, manaFacts: withSkillCost(get().manaFacts, data.id, data.entity.cost?.mana ?? 0) },
+          {
+            skillData: data,
+            ...graph,
+            manaFacts: data.id
+              ? withSkillCost(manaFacts, data.id, data.entity.cost?.mana ?? 0)
+              : manaFacts,
+          },
           false,
           "setSkillData",
         );
-        get().skillToNodes();
+        return true;
       },
 
       onNodesChange: (changes) => {
@@ -430,6 +450,7 @@ export const useSkillStore = create<SkillEditorState>()(
       },
 
       addNode: (nodeType, parentId) => {
+        if (nodeType === SkillActionNodeType.Bubble) return;
         // Create a new node of the specified type
         const newNodeId = generateId();
 
@@ -666,23 +687,13 @@ export const useSkillStore = create<SkillEditorState>()(
       },
 
       importFromJson: (json) => {
+        let data: SkillEntityDefinition;
         try {
-          const data = JSON.parse(json) as SkillEntityDefinition;
-          set({ skillData: data });
-          get().skillToNodes();
-        } catch (e) {
-          console.error("Failed to parse JSON:", e);
+          data = JSON.parse(json);
+        } catch {
+          return false;
         }
-      },
-
-      skillToNodes: () => {
-        const skillData = get().skillData;
-        if (!skillData || !skillData.entity.execution_root) return;
-
-        const { nodes, edges } = convertExecutionTreeToFlow(
-          skillData.entity.execution_root,
-        );
-        set({ nodes, edges });
+        return get().setSkillData(data);
       },
 
       nodesToSkill: () => {
@@ -694,6 +705,8 @@ export const useSkillStore = create<SkillEditorState>()(
           get().edges,
         );
         if (executionTree) {
+          const problem = actionProblem(executionTree);
+          if (problem) throw new Error(problem);
           get().updateSkillEntity((entity) => ({
             ...entity,
             execution_root: executionTree,

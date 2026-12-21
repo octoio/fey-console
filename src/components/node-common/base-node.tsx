@@ -3,6 +3,7 @@ import React from "react";
 import { NodeProps } from "reactflow";
 import { SkillActionNodeType } from "@models/skill.types";
 import { useNodeOperations } from "@utils/node-operations";
+import { ActionPresentationFields } from "./action-presentation-fields";
 import { NodeCard } from "./node-card";
 import { NodeField } from "./node-field";
 import { NodeHeader } from "./node-header";
@@ -79,6 +80,7 @@ export const BaseNode: React.FC<BaseNodeProps> = ({
         </NodeInteractive>
       </NodeField>
 
+      <ActionPresentationFields id={id} type={title} data={data} />
       {children}
     </NodeCard>
   );

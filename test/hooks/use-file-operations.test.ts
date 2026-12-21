@@ -12,13 +12,6 @@ vi.mock("@utils/file-utils", () => ({
   },
 }));
 
-// Mock skill store
-vi.mock("@store/skill.store", () => ({
-  useSkillStore: () => ({
-    importFromJson: vi.fn(),
-  }),
-}));
-
 describe("useFileOperations Hook", () => {
   const mockSetSuccess = vi.fn();
   const mockSetError = vi.fn();
@@ -99,7 +92,10 @@ describe("useFileOperations Hook", () => {
 
   describe("Load From File", () => {
     it("should load file content successfully", async () => {
-      const testContent = JSON.stringify({ test: "data" });
+      const testContent = JSON.stringify({
+        type: "Skill",
+        entity: { execution_root: { type: "Hit" } },
+      });
       const testFilePath = "skills/fireball.json";
 
       vi.mocked(fileUtils.readFile).mockResolvedValue(testContent);
@@ -121,6 +117,7 @@ describe("useFileOperations Hook", () => {
         mockDirectoryHandle,
         testFilePath,
       );
+      expect(result.current.selectedFile).toBe(testFilePath);
       expect(mockSetSuccess).toHaveBeenCalledWith(
         `Successfully loaded JSON from ${testFilePath}.`,
       );
