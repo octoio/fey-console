@@ -66,23 +66,24 @@ export function isActionNode(
 }
 
 // Validate only action nodes, leaving embedded effects and other payloads alone.
-function visit(node: unknown, sources: Set<string>): string | undefined {
+function visit(node: unknown, sources: Set<string>, timed: boolean): string | undefined {
   if (!isActionNode(node)) return "Expected a skill action node with a type.";
   const { type } = node;
   const error = fieldProblem(node, type, sources);
   if (error) return error;
-  if (type === "Requirement") return visit(node.child, sources);
+  if (!timed && node.strike_cue !== undefined) return "strike_cue requires attack_timing.";
+  if (type === "Requirement") return visit(node.child, sources, timed);
   if (type === "Sequence" || type === "Parallel") {
     if (!Array.isArray(node.children))
       return `${type} requires an array of child action nodes.`;
     for (const child of node.children) {
-      const problem = visit(child, sources);
+      const problem = visit(child, sources, timed);
       if (problem) return problem;
     }
   }
 }
 
 // A loop revisits the same source. Count each authored node only once.
-export function actionProblem(value: unknown): string | undefined {
-  return visit(value, new Set());
+export function actionProblem(value: unknown, timed: boolean): string | undefined {
+  return visit(value, new Set(), timed);
 }

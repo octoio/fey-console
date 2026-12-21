@@ -5,7 +5,7 @@ import type { SkillVfx } from "@models/vfx.types";
 import { ALL_WEAPON_CATEGORIES } from "@models/weapon.types";
 
 const timings: AttackTiming[] = [
-  { type: "Cast" }, { type: "Strike" },
+  { type: "Strike" },
   ...ALL_WEAPON_CATEGORIES.map((weapon) => ({ type: "FirstEffectFor" as const, weapon })),
 ];
 const timingLabel = (timing: AttackTiming) =>
@@ -66,7 +66,10 @@ export function SkillPresentationFields({ entity, onChange }: {
     const next = timings.find((option) => timingLabel(option) === label);
     // Keep extension fields, dropping the payload when leaving FirstEffectFor.
     const fields = { ...timing, weapon: undefined };
-    onChange({ attack_timing: next && withField(next, { ...fields, ...next }) });
+    onChange({
+      attack_timing: next && withField(next, { ...fields, ...next }),
+      hit_delay: next?.type === "Strike" ? entity.hit_delay : undefined,
+    });
   };
   return <>
     <Form.Item label="Attack timing">
@@ -74,8 +77,12 @@ export function SkillPresentationFields({ entity, onChange }: {
         ? <Button danger onClick={() => setTiming()}>Clear invalid attack_timing</Button>
         : <Select aria-label="Attack timing" allowClear placeholder="Cast (default)"
             value={timing == null ? undefined : timingLabel(timing)} onChange={setTiming}
-            options={timings.map((option) => ({ value: timingLabel(option) }))} />}
+            options={[{ value: "Cast" }, ...timings.map((option) => ({ value: timingLabel(option) }))]} />}
     </Form.Item>
+    {timing?.type === "Strike" && <Form.Item label="Hit delay (seconds)">
+      <InputNumber aria-label="Hit delay (seconds)" min={0.05} step={0.01}
+        value={entity.hit_delay ?? null} onChange={(value) => onChange({ hit_delay: value ?? undefined })} />
+    </Form.Item>}
     <Form.Item label="Presentation" extra="Cleared flags default to No. Triggered release defaults to normal duration (1).">
       <Space direction="vertical">
         {problem && <Alert type="error" message={problem} />}

@@ -7,22 +7,20 @@ const skill = (...children: object[]) =>
   JSON.stringify({
     type: "Skill",
     entity: {
+      attack_timing: { type: "Strike" },
+      hit_delay: 0.05,
       execution_root: {
-        type: "Sequence",
-        name: "loop",
-        loop: 3,
-        children: [
-          {
-            type: "Requirement",
-            name: "gate",
-            child: {
-              type: "Parallel",
-              name: "wave",
-              loop: 2,
-              children,
-            },
-          },
-        ],
+        type: "Requirement",
+        name: "gate",
+        child: {
+          type: "Sequence",
+          name: "loop",
+          loop: 3,
+          children: [
+            { type: "Delay", delay: 0.1 },
+            { type: "Parallel", name: "wave", loop: 2, children },
+          ],
+        },
       },
     },
   });
@@ -35,10 +33,14 @@ it("keeps action fields attached through nested loop edits, reorder and reimport
     combo_summary: false,
   };
   const other = {
-    type: "Hit",
-    name: "two",
-    strike_cue: "Each",
-    combo_summary: true,
+    type: "Sequence",
+    name: "second wave",
+    loop: 1,
+    children: [
+      { type: "Delay", delay: 0.1 },
+      { type: "Hit", name: "two", strike_cue: "Each", combo_summary: true },
+      { type: "Delay", delay: 0.1 },
+    ],
   };
   const bubble = {
     type: "Bubble",

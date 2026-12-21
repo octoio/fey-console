@@ -62,7 +62,7 @@ export async function skillSaveProblem(
     return "Invalid JSON";
   }
   if (!isSkill(definition)) return "Only a Skill definition can be saved here.";
-  const actionError = actionProblem(definition.entity.execution_root);
+  const actionError = actionProblem(definition.entity.execution_root, definition.entity.attack_timing != null);
   if (actionError) return actionError;
   const clipError = fallbackClipProblem(definition.entity.fallback_clip);
   if (clipError) return clipError;

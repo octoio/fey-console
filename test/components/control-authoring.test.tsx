@@ -261,7 +261,7 @@ it("authors skill icons and clears overrides without changing other fields", asy
 
 it.each([
   { icon_glyph: ["Bolt"] }, { icon_element: "Ward" }, { icon_weapon: {} },
-  { attack_timing: "Cast" }, { attack_timing: { type: "Future" } },
+  { attack_timing: "Cast" }, { attack_timing: { type: "Cast" } }, { attack_timing: { type: "Future" } },
   { attack_timing: { type: "FirstEffectFor" } }, { attack_timing: { type: "FirstEffectFor", weapon: "Stick" } },
   { clamp_cursor: 1 }, { vfx: [] }, { vfx: { show_all_links: "false" } },
   { vfx: { triggered_release: true } }, { vfx: { triggered_release: { mirror: 0 } } },
@@ -572,11 +572,15 @@ it("saves timing, cursor and release edits without losing extension fields or ex
   const original = JSON.parse(skill(null));
   const release = { future: 3, mirror: false };
   const vfx = { future: 2, cast: "fire/gather", triggered_release: release };
-  Object.assign(original.entity, { attack_timing: { type: "Strike", future: 1 }, vfx });
+  Object.assign(original.entity, {
+    attack_timing: { type: "Strike", future: 1 }, hit_delay: 0.1, vfx,
+    execution_root: { type: "Hit", name: "Impact" },
+  });
   store.importFromJson(JSON.stringify(original));
   const entity = () => useSkillStore.getState().skillData!.entity;
   render(<SkillPropertiesSection />);
   await pickChoice("Attack timing", "First effect for Bow");
+  expect(entity()).not.toHaveProperty("hit_delay");
   await pickChoice("Clamp cursor", "No");
   await pickChoice("Show all links", "Yes");
   fireEvent.change(screen.getByLabelText("Duration scale"), { target: { value: "0.7" } });
@@ -591,8 +595,14 @@ it("saves timing, cursor and release edits without losing extension fields or ex
     vfx: { ...vfx, show_all_links: true, triggered_release: { ...release, duration_scale: 0.7 } },
   });
   await pickChoice("Attack timing", "Cast");
-  expect(entity().attack_timing).toEqual({ type: "Cast", future: 1 });
+  expect(entity()).not.toHaveProperty("attack_timing");
+  await pickChoice("Attack timing", "Strike");
+  expect(screen.getByText(/requires hit_delay/)).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Hit delay (seconds)"), { target: { value: "0.12" } });
+  expect(entity().hit_delay).toBe(0.12);
+  expect(entity().attack_timing).toEqual({ type: "Strike" });
   clearChoice("Attack timing");
+  expect(entity()).not.toHaveProperty("hit_delay");
   clearChoice("Clamp cursor");
   clearChoice("Show all links");
   fireEvent.click(screen.getByLabelText("Triggered release"));

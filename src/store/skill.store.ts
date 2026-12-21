@@ -711,7 +711,7 @@ export const useSkillStore = create<SkillEditorState>()(
           get().edges,
         );
         if (executionTree) {
-          const problem = actionProblem(executionTree);
+          const problem = actionProblem(executionTree, skillData.entity.attack_timing != null);
           if (problem) throw new Error(problem);
           get().updateSkillEntity((entity) => ({
             ...entity,

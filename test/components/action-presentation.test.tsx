@@ -51,7 +51,7 @@ it("edits a loaded Bubble without adding Hit fields or replacing its payload", a
 
 it("selects multiple Hit roles and distinguishes explicit false from unset", async () => {
   const hit = { type: "Hit", name: "Wave" };
-  store().importFromJson(JSON.stringify({ entity: { execution_root: hit } }));
+  store().importFromJson(JSON.stringify({ entity: { attack_timing: { type: "Strike" }, hit_delay: 0.1, execution_root: hit } }));
   const { unmount } = render(<Action />);
   await choose("Combo summary", "false");
   expect(store().nodes[0].data.combo_summary).toBe(false);
