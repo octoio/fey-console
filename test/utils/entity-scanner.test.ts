@@ -435,8 +435,8 @@ describe("Balance rule references", () => {
         }],
       } }] },
     });
-    const warning = (tick: number) => ({
-      quest, look: { drain_warning: { sounds: [{ offset_ticks: [0] }, { offset_ticks: [1, tick] }] } },
+    const warning = (...ticks: unknown[]) => ({
+      quest, look: { drain_warning: { sounds: [{ offset_ticks: [0] }, { offset_ticks: ticks }] } },
     });
     const check = async (changes: Record<string, unknown>, problems: string[]) => {
       const expected = problems.map((problem) => stage.id + ": " + problem);
@@ -463,6 +463,19 @@ describe("Balance rule references", () => {
     it("reports a sound that is late for only one of two conflicting starts", async () => {
       await check({ Swap: drains(), Second: drains({ warning_ticks: 12 }), Destination: warning(10) },
         ["conflicting StartDrains tuning", "drain sound must precede the pour"]);
+    });
+
+    it.each([undefined, { toString: null }, "1", 0, 1.5])("keeps valid pours alongside warning_ticks %j", async (value) => {
+      await check({ Swap: drains(), Second: drains({ warning_ticks: value }), Destination: warning(10) },
+        ["StartDrains.warning_ticks must be a positive integer.", "drain sound must precede the pour"]);
+    });
+
+    it("reports malformed offsets without losing later valid offsets or tuning conflicts", async () => {
+      const destination = warning({ toString: null }, 10);
+      await check({ Swap: drains(), Second: drains({ quiet_ticks: 6 }), Destination: destination }, [
+        "conflicting StartDrains tuning", "drain sound must precede the pour",
+        "drain_warning.sounds[1].offset_ticks must be strictly increasing nonnegative integers",
+      ]);
     });
 
     it.each([10, 11])("rejects a sound at tick %i", async (tick) => {

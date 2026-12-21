@@ -414,19 +414,25 @@ export const questNodesDepthFirst = (root: QuestNode): QuestNode[] => [
   ...questNodeChildren(root).flatMap(questNodesDepthFirst),
 ];
 
-const drainDistances = ["wake_radius", "call_reach", "flank_reach", "flank_min_gap"] as const;
-const drainTicks = ["warning_ticks", "quiet_ticks"] as const;
-export const drainTuningFields = [...drainDistances, ...drainTicks] as const;
+export const drainTuningFields = [
+  "wake_radius", "call_reach", "flank_reach", "flank_min_gap", "warning_ticks", "quiet_ticks",
+] as const;
+
+export function drainTuningProblem(key: typeof drainTuningFields[number], value: number) {
+  if (key === "warning_ticks" || key === "quiet_ticks") {
+    if (!Number.isInteger(value) || value <= 0) return `StartDrains.${key} must be a positive integer.`;
+  } else if (!Number.isFinite(value) || value <= 0) return `StartDrains.${key} must be positive.`;
+}
 
 export function drainProblem(root: QuestNode): string | undefined {
   let first: QuestActionStartDrains | undefined;
   for (const node of questNodesDepthFirst(root)) {
     if (node.type !== "Action" || node.action.type !== "StartDrains") continue;
     const action = node.action;
-    for (const key of drainDistances)
-      if (!Number.isFinite(action[key]) || action[key] <= 0) return `StartDrains.${key} must be positive.`;
-    for (const key of drainTicks)
-      if (!Number.isInteger(action[key]) || action[key] <= 0) return `StartDrains.${key} must be a positive integer.`;
+    for (const key of drainTuningFields) {
+      const problem = drainTuningProblem(key, action[key]);
+      if (problem) return problem;
+    }
     first ??= action;
     for (const key of drainTuningFields)
       if (action[key] !== first[key]) return `StartDrains has conflicting ${key} values.`;
