@@ -1,6 +1,7 @@
 import { App as AntApp, Button, Empty, Select, Space, Typography } from "antd";
 import React, { useEffect, useRef, useState } from "react";
 import { serializeDefinition } from "@components/stage-editor/stage-file-utils";
+import { Sound, audioProblem } from "@models/audio.types";
 import { Character, modelKeyProblem } from "@models/character.types";
 import { EntityReferences, EntityType } from "@models/common.types";
 import { Curse, ShellStatus, curseRankError } from "@models/curse.types";
@@ -15,6 +16,7 @@ import { CurseForm } from "./curse-form";
 import { DifficultyForm } from "./difficulty-form";
 import { PROPERTIES_TYPES, PropertiesDefinition, checkStatusSave, parsePropertiesFile } from "./properties-file";
 import { QuestForm } from "./quest-form";
+import { SoundForm } from "./sound-form";
 import { StatForm } from "./stat-form";
 import { StatusForm } from "./status-form";
 
@@ -87,7 +89,13 @@ export const PropertiesEditor: React.FC<PropertiesEditorProps> = ({
     setSaving(true);
     try {
       if (definition.type === EntityType.Character) {
-        const problem = modelKeyProblem((definition.entity as Character).model_key);
+        const { model_key, step_body } = definition.entity as Character;
+        const problem = modelKeyProblem(model_key) ?? audioProblem("step_body", step_body);
+        if (problem) throw new Error(problem);
+      }
+      if (definition.type === EntityType.Sound) {
+        const { family, suppress_generic } = definition.entity as Sound;
+        const problem = audioProblem("family", family) ?? audioProblem("suppress_generic", suppress_generic);
         if (problem) throw new Error(problem);
       }
       const shield = definition.type === EntityType.Status
@@ -129,6 +137,8 @@ export const PropertiesEditor: React.FC<PropertiesEditorProps> = ({
         return <DifficultyForm entity={definition.entity as QuestDifficulty} onChange={setEntity} />;
       case EntityType.Quest:
         return <QuestForm entity={definition.entity as Quest} onChange={setEntity} />;
+      case EntityType.Sound:
+        return <SoundForm entity={definition.entity as Sound} onChange={setEntity} />;
       case EntityType.Stat:
         return <StatForm entity={definition.entity as Stat} onChange={setEntity} />;
       case EntityType.Status:

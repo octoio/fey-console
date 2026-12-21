@@ -146,7 +146,7 @@ async function openProperties(path: string, definition: object, label: string) {
     entityReferences={entities} shellStatuses={shellStatuses} /></App>);
   fireEvent.mouseDown(screen.getByRole("combobox", { name: "Properties file" }));
   fireEvent.click(await screen.findByText(path, { selector: ".ant-select-item-option-content" }));
-  await screen.findByLabelText(label);
+  await screen.findByLabelText(label, { selector: "input" });
   return write;
 }
 
@@ -216,12 +216,12 @@ it("refreshes the status snapshot after a successful write", async () => {
   await toggleAndSave(2);
 });
 
-async function pickIcon(label: string, choice: string) {
+async function pickChoice(label: string, choice: string) {
   fireEvent.mouseDown(screen.getByRole("combobox", { name: label }));
   fireEvent.click(await screen.findByText(choice, { selector: ".ant-select-item-option-content" }));
 }
 
-function clearIcon(label: string) {
+function clearChoice(label: string) {
   const select = screen.getByRole("combobox", { name: label }).closest(".ant-select")!;
   fireEvent.mouseDown(select.querySelector(".ant-select-clear")!);
 }
@@ -236,9 +236,9 @@ it("authors skill icons and clears overrides without changing other fields", asy
   expect(entity().icon_element).toBeNull();
   expect(entity()).not.toHaveProperty("icon_glyph");
   render(<SkillPropertiesSection />);
-  await pickIcon("Icon glyph", "Bolt");
-  await pickIcon("Icon element", "Frost");
-  await pickIcon("Icon weapon", "Bow");
+  await pickChoice("Icon glyph", "Bolt");
+  await pickChoice("Icon element", "Frost");
+  await pickChoice("Icon weapon", "Bow");
   expect(entity()).toMatchObject({ icon_glyph: "Bolt", icon_element: "Frost", icon_weapon: "Bow", future: 42 });
   const directory = folder(null);
   const write = vi.spyOn(fileUtils, "writeFile").mockResolvedValue();
@@ -248,7 +248,7 @@ it("authors skill icons and clears overrides without changing other fields", asy
   act(() => result.current.setSelectedFile("shortcut.skill.json"));
   await act(() => result.current.handleSaveToFile());
   expect(JSON.parse(write.mock.calls[0][2]).entity).toEqual(entity());
-  for (const label of ["Icon glyph", "Icon element", "Icon weapon"]) clearIcon(label);
+  for (const label of ["Icon glyph", "Icon element", "Icon weapon"]) clearChoice(label);
   for (const key of ["icon_glyph", "icon_element", "icon_weapon"]) expect(entity()).not.toHaveProperty(key);
 });
 
@@ -285,13 +285,13 @@ it("preserves null and false on unrelated status edits and clears icon overrides
   };
   fireEvent.click(screen.getByLabelText("fixed strength"));
   await save({ ...base, icon_glyph: null, icon_harmful: false });
-  await pickIcon("Icon glyph", "Cross");
-  await pickIcon("Icon harmful", "Yes");
+  await pickChoice("Icon glyph", "Cross");
+  await pickChoice("Icon harmful", "Yes");
   await save({ ...base, icon_glyph: "Cross", icon_harmful: true });
-  await pickIcon("Icon harmful", "No");
+  await pickChoice("Icon harmful", "No");
   await save({ ...base, icon_glyph: "Cross", icon_harmful: false });
-  clearIcon("Icon glyph");
-  clearIcon("Icon harmful");
+  clearChoice("Icon glyph");
+  clearChoice("Icon harmful");
   await save(base);
 });
 
@@ -330,7 +330,7 @@ it.each([undefined, null, "roar", {}])("round-trips and repairs fallback_clip %j
 });
 
 it.each([undefined, null, {}, "lp-rat"])("keeps model_key %j independent of family", async (model_key) => {
-  const entity = { model_key, model_family: "rat", structure: true, future: 42 };
+  const entity = { model_key, step_body: null, model_family: "rat", structure: true, future: 42 };
   const write = await openProperties("rat.character.json", {
     ...ref, type: EntityType.Character, key: "Rat", id: "Octoio:Character:Rat:2", entity,
   }, "model family");
@@ -354,4 +354,43 @@ it.each([undefined, null, {}, "lp-rat"])("keeps model_key %j independent of fami
   await checkSave("lp-wolf.2_a");
   fireEvent.change(input, { target: { value: "" } });
   await checkSave();
+});
+
+it.each([
+  [EntityType.Sound, "family", "Sound family", "Vocal"],
+  [EntityType.Sound, "suppress_generic", "Suppress generic", "No"],
+  [EntityType.Character, "step_body", "Step body", "Skeleton"],
+] as const)("repairs, sets and clears %s %s", async (type, field, label, choice) => {
+  const base = type === EntityType.Sound ? { future: 42, volume: 1 } : { future: 42, structure: true };
+  const write = await openProperties(`slime.${type.toLowerCase()}.json`, {
+    ...ref, type, key: "Slime", id: `Octoio:${type}:Slime:2`, entity: { ...base, [field]: field === "suppress_generic" ? "false" : {} },
+  }, type === EntityType.Character ? "model family" : field === "family" ? "Suppress generic" : "Sound family");
+  const save = screen.getByRole("button", { name: "Save" });
+  fireEvent.click(save);
+  expect(await screen.findByText(new RegExp(field + " must"))).toBeInTheDocument();
+  expect(write).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Clear invalid " + field }));
+  await pickChoice(label, choice);
+  fireEvent.click(save);
+  await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
+  expect(JSON.parse(write.mock.calls[0][2]).entity).toStrictEqual({ ...base, [field]: choice === "No" ? false : choice });
+  clearChoice(label);
+  fireEvent.click(save);
+  await waitFor(() => expect(write).toHaveBeenCalledTimes(2));
+  expect(JSON.parse(write.mock.calls[1][2]).entity).toStrictEqual(base);
+});
+
+it("keeps null and false on Sound until edited", async () => {
+  const entity = { family: null, suppress_generic: false, future: [1] };
+  const write = await openProperties("hit.sound.json", {
+    ...ref, type: EntityType.Sound, key: "Hit", id: "Octoio:Sound:Hit:2", entity,
+  }, "Sound family");
+  const save = screen.getByRole("button", { name: "Save" });
+  fireEvent.click(save);
+  await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
+  expect(JSON.parse(write.mock.calls[0][2]).entity).toStrictEqual(entity);
+  await pickChoice("Suppress generic", "Yes");
+  fireEvent.click(save);
+  await waitFor(() => expect(write).toHaveBeenCalledTimes(2));
+  expect(JSON.parse(write.mock.calls[1][2]).entity).toStrictEqual({ ...entity, suppress_generic: true });
 });

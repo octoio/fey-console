@@ -1,5 +1,6 @@
 import { Alert, Button, Space, Typography } from "antd";
 import React from "react";
+import { AudioField } from "@components/common/audio-field";
 import { EntityReferenceSelect } from "@components/common/entity-reference-select";
 import {
   ALL_CHARACTER_TYPES,
@@ -158,6 +159,8 @@ export const CharacterForm: React.FC<CharacterFormProps> = ({ entity, onChange }
           allowClear
           onChange={(rank: MonsterRank | undefined) => set({ rank })}
         />
+        <AudioField field="step_body" label="Step body" value={entity.step_body}
+          onChange={(step_body) => set({ step_body })} />
         <TextField label="model family" value={entity.model_family} onChange={(model_family) => set({ model_family })} />
         <Space direction="vertical" size={0}>
           <TextField label="model key" value={typeof entity.model_key === "string" ? entity.model_key : undefined}

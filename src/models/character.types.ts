@@ -3,6 +3,7 @@ import { StatusEffect } from "./effect.types";
 import { LevelGrowth, XpChart } from "./progression.types";
 import { StatSheet } from "./stat.types";
 import { VisualLayer } from "./visual.types";
+import type { AudioChoice } from "./audio.types";
 
 /** One disc of a carried prop's body (character.atd `carried_body`): its centre (`x`, `z`) in the walker's own frame,
  * like the prop's own place, and its `radius`. */
@@ -102,6 +103,7 @@ export function modelKeyProblem(key: unknown) {
 }
 
 export type Character = {
+  step_body?: AudioChoice<"step_body"> | null;
   metadata: Metadata;
   type: CharacterType;
   variant?: CharacterVariant;

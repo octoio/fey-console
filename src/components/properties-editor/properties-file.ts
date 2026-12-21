@@ -1,3 +1,4 @@
+import { SoundEntityDefinition } from "@models/audio.types";
 import { CharacterEntityDefinition } from "@models/character.types";
 import { EntityType } from "@models/common.types";
 import { Curse, CurseEntityDefinition, curseRankError, shellStatus } from "@models/curse.types";
@@ -10,6 +11,7 @@ import { fileUtils } from "@utils/file-utils";
 import { dominateStatus, releaseError, releaseTarget } from "@utils/release-status";
 
 export type PropertiesDefinition =
+  | SoundEntityDefinition
   | QuestDifficultyEntityDefinition
   | QuestEntityDefinition
   | CharacterEntityDefinition
@@ -19,6 +21,7 @@ export type PropertiesDefinition =
 
 /** The entity types the Properties editor opens: their fields are plain values. */
 export const PROPERTIES_TYPES: string[] = [
+  EntityType.Sound,
   EntityType.QuestDifficulty,
   EntityType.Quest,
   EntityType.Character,

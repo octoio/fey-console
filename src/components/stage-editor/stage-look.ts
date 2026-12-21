@@ -1,3 +1,4 @@
+import { audioProblem } from "@models/audio.types";
 import { ALL_STAGE_THEMES, backdrops, lightAnchors, paints, StageLook, steps } from "@models/stage.types";
 
 const tuple = (value: unknown, length: number) =>
@@ -123,6 +124,8 @@ export const stageLookProblems = (look?: StageLook | null): string[] => {
   if (look == null) return [];
   if (typeof look !== "object" || Array.isArray(look)) return ["Provide a stage look object or remove look."];
   const problems: string[] = [];
+  const music = audioProblem("music_scene", look.music_scene);
+  if (music) problems.push("look." + music);
   checkLight(problems, look.light);
   checkGround(problems, look);
   checkAnchors(problems, look);
