@@ -6,19 +6,16 @@ import {
   App as AntApp,
   Tabs,
 } from "antd";
-import React, { useState, useEffect, Suspense, lazy } from "react";
+import React, { useState, useRef, Suspense, lazy } from "react";
 import { FileList } from "@components/file-list";
 import { FolderSelector } from "@components/folder-selector";
 import { LoadingSpinner } from "@components/loading-spinner";
 import styled from "@emotion/styled";
-import {
-  getDefaultEntityReferences,
-  EntityReferences,
-} from "@models/common.types";
+import { getDefaultEntityReferences } from "@models/common.types";
 import { useSkillStore } from "@store/skill.store";
 import { armourProblems } from "@utils/armour-check";
 import { balanceTuningProblems } from "@utils/balance-check";
-import { scanFolderForEntities, FileInfo } from "@utils/entity-scanner";
+import { scanFolderForEntities } from "@utils/entity-scanner";
 import { prefixProblems } from "@utils/prefix-check";
 
 // Lazy load the heavy SkillEditor component
@@ -65,26 +62,42 @@ const HeaderContainer = styled(Space)`
   justify-content: space-between;
 `;
 
+// Publish a folder handle only together with the facts scanned from that handle.
+const emptyFolder = {
+  id: 0,
+  directoryHandle: null,
+  entityReferences: getDefaultEntityReferences(),
+  files: [],
+  shellStatuses: [],
+};
+
+type ScannedFolder = Pick<Awaited<ReturnType<typeof scanFolderForEntities>>, "files" | "shellStatuses"> & {
+  id: number;
+  directoryHandle: FileSystemDirectoryHandle | null;
+  entityReferences: ReturnType<typeof getDefaultEntityReferences>;
+};
+
 const AppContent: React.FC = () => {
   const { notification } = AntApp.useApp();
   const [selectedFolder, setSelectedFolder] = useState<string | null>(null);
-  const [directoryHandle, setDirectoryHandle] =
-    useState<FileSystemDirectoryHandle | null>(null);
-  const [entityReferences, setEntityReferences] = useState<EntityReferences>(
-    getDefaultEntityReferences(),
-  );
-  const [files, setFiles] = useState<FileInfo[]>([]);
+  const [folder, setFolder] = useState<ScannedFolder>(emptyFolder);
+  const { directoryHandle, entityReferences, files, shellStatuses } = folder;
+  const scanId = useRef(0);
   const [loading, setLoading] = useState<boolean>(false);
   const [activeTab, setActiveTab] = useState<string>("1");
 
-  const loadEntitiesFromFolder = async (
+  const handleFolderSelect = async (
     folderPath: string,
-    dirHandle: FileSystemDirectoryHandle,
+    dirHandle: FileSystemDirectoryHandle | null,
   ) => {
+    const id = ++scanId.current;
+    setSelectedFolder(folderPath);
+    setFolder(emptyFolder);
+    setLoading(!!dirHandle);
+    if (!dirHandle) return;
     try {
-      setLoading(true);
       const result = await scanFolderForEntities(folderPath, dirHandle);
-      setEntityReferences(result.entities);
+      if (id !== scanId.current) return;
       useSkillStore.getState().setManaFacts(result.manaFacts);
       useSkillStore.getState().setStatusDurations(result.statusDurations);
       const facts = result.armourFacts;
@@ -99,7 +112,13 @@ const AppContent: React.FC = () => {
         notification.warning({ message: "Balance data refused by fey-data", description: armour.join("\n") });
       if (result.blockProblems.length > 0)
         notification.warning({ message: "Block data refused by fey-data", description: result.blockProblems.join("\n") });
-      setFiles(result.files);
+      setFolder({
+        id,
+        directoryHandle: dirHandle,
+        entityReferences: result.entities,
+        files: result.files,
+        shellStatuses: result.shellStatuses,
+      });
       setLoading(false);
 
       notification.success({
@@ -107,25 +126,13 @@ const AppContent: React.FC = () => {
         description: `Successfully loaded ${result.files.length} files from ${folderPath}`,
       });
     } catch (error) {
+      if (id !== scanId.current) return;
       setLoading(false);
       notification.error({
         message: "Error Loading Entities",
         description: String(error),
       });
     }
-  };
-
-  useEffect(() => {
-    if (selectedFolder && directoryHandle)
-      loadEntitiesFromFolder(selectedFolder, directoryHandle);
-  }, [selectedFolder, directoryHandle]);
-
-  const handleFolderSelect = (
-    folderPath: string,
-    dirHandle: FileSystemDirectoryHandle | null,
-  ) => {
-    setSelectedFolder(folderPath);
-    setDirectoryHandle(dirHandle);
   };
 
   const tabItems = [
@@ -186,6 +193,8 @@ const AppContent: React.FC = () => {
       children: (
         <Suspense fallback={<LoadingSpinner tip="Loading Properties Editor..." />}>
           <PropertiesEditor
+            key={folder.id}
+            shellStatuses={shellStatuses}
             entityReferences={entityReferences}
             files={files}
             directoryHandle={directoryHandle}

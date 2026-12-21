@@ -1,7 +1,25 @@
-import { AnchorEntityDefinition } from "@models/anchor.types";
+import {
+  ALL_ANCHOR_TYPES,
+  AnchorEntityDefinition,
+  createDefaultAnchor,
+} from "@models/anchor.types";
 import { EntityReference, EntityType } from "@models/common.types";
 import { StageEntityDefinition } from "@models/stage.types";
 import { FileInfo } from "@utils/entity-scanner";
+import { fileUtils } from "@utils/file-utils";
+
+export const readIfPresent = async (
+  directory: FileSystemDirectoryHandle,
+  path: string,
+): Promise<string | null> => {
+  try {
+    return await fileUtils.readFile(directory, path);
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "NotFoundError")
+      return null;
+    throw error;
+  }
+};
 
 export const DEFAULT_OWNER = "Octoio";
 
@@ -23,16 +41,121 @@ export const entityFilePath = (
   key: string,
 ): string => {
   const fileName = entityFileName(type, key);
-  const existing = files.find(
-    (file) => file.entityType === type && file.name === fileName,
-  );
-  if (existing) return existing.path;
+  // The scanner leaves malformed JSON untyped. Its filename still matters.
+  const matches = files.filter((file) => file.name.toLowerCase() === fileName);
+  if (matches.length > 1) {
+    throw new Error(
+      `Ambiguous file ${fileName}: ${matches.map((file) => file.path).join(", ")}`,
+    );
+  }
+  if (matches.length) return matches[0].path;
 
   const sibling = files.find((file) => file.entityType === type);
   const directory = sibling
     ? sibling.path.split("/").slice(0, -1).join("/")
     : type.toLowerCase();
   return directory ? `${directory}/${fileName}` : fileName;
+};
+
+// The editor scan tolerates inaccessible folders. Creation needs proof that
+// no other folder has the same filename, even if its JSON cannot be parsed.
+const checkNewFileNames = async (
+  directory: FileSystemDirectoryHandle,
+  newFiles: ReadonlyMap<string, string>,
+  prefix = "",
+): Promise<void> => {
+  for await (const entry of directory.values()) {
+    const path = prefix + entry.name;
+    if (entry.kind === "directory") {
+      try {
+        const child = await directory.getDirectoryHandle(entry.name);
+        await checkNewFileNames(child, newFiles, path + "/");
+      } catch (error) {
+        throw new Error(`Cannot verify ${path}: ${String(error)}`);
+      }
+    } else if (newFiles.has(entry.name.toLowerCase()))
+      throw new Error(`File already exists: ${path}`);
+  }
+};
+
+// Resolve the whole batch before writing the stage. The scan may predate a
+// newly created file, so only reuse paths this selection loaded or saved.
+export const prepareStageWrites = async (
+  directory: FileSystemDirectoryHandle,
+  files: FileInfo[],
+  savedPaths: ReadonlyMap<string, string>,
+  stage: StageEntityDefinition,
+  anchors: AnchorEntityDefinition[],
+) => {
+  const paths = new Map<string, string>();
+  const target = (
+    type: EntityType,
+    definition: StageEntityDefinition | AnchorEntityDefinition,
+  ) => {
+    const name = entityFileName(type, definition.key);
+    const path = entityFilePath(files, type, definition.key);
+    if (paths.has(name)) throw new Error(`Duplicate destination: ${path}`);
+    if (savedPaths.has(name) && savedPaths.get(name) !== path)
+      throw new Error(`File path changed for ${name}. Reopen the stage.`);
+    paths.set(name, path);
+    return { path, definition };
+  };
+  const writes = [
+    target(EntityType.Stage, stage),
+    ...anchors.map((anchor) => target(EntityType.Anchor, anchor)),
+  ];
+  const newFiles = new Map([...paths].filter(([name]) => !savedPaths.has(name)));
+  if (newFiles.size) await checkNewFileNames(directory, newFiles);
+  await Promise.all(
+    Array.from(newFiles.values(), async (path) => {
+      const content = await readIfPresent(directory, path).catch((error) => {
+        throw new Error(`${path}: ${String(error)}`);
+      });
+      if (content !== null) throw new Error(`File already exists: ${path}`);
+    }),
+  );
+  return { paths, writes };
+};
+
+// Each variant's defaults contain its required fields. Allow extra fields and
+// retain the original object so a round trip preserves them.
+const hasRequiredFields = (value: unknown, defaults: unknown): boolean => {
+  if (typeof defaults !== "object" || defaults === null)
+    return typeof value === typeof defaults;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  return Object.entries(defaults).every(([key, field]) =>
+    hasRequiredFields((value as Record<string, unknown>)[key], field),
+  );
+};
+
+export const validateAnchor = (
+  anchor: AnchorEntityDefinition,
+  reference: EntityReference,
+): AnchorEntityDefinition => {
+  const { owner, type, key, version, id } = reference;
+  if (
+    type !== EntityType.Anchor ||
+    typeof owner !== "string" ||
+    !owner ||
+    typeof key !== "string" ||
+    !key ||
+    !Number.isInteger(version) ||
+    id !== entityId(owner, type, key, version) ||
+    anchor?.key !== key ||
+    anchor.type !== type ||
+    anchor.owner !== owner ||
+    anchor.version !== version ||
+    anchor.id !== id
+  )
+    throw new Error(`Anchor does not match reference ${key}`);
+
+  if (
+    !ALL_ANCHOR_TYPES.includes(anchor.entity?.type) ||
+    !hasRequiredFields(anchor.entity, createDefaultAnchor(anchor.entity.type))
+  )
+    throw new Error(`Invalid anchor structure for ${key}`);
+
+  return anchor;
 };
 
 export const referenceOf = (definition: {

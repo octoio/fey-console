@@ -121,10 +121,16 @@ describe("CurseForm", { timeout: 30000 }, () => {
     expect(saved(onChange).ranks).toEqual([{ rate: 1.25, price_multiplier: 1.5 }]);
   });
 
-  it("edits the shells of a rank as a whole number (octoio/fey-rs#664)", () => {
-    const onChange = renderForm(curse([{ rate: 1.25 }]));
-    fireEvent.change(screen.getByLabelText("rank 1 shells"), { target: { value: "2" } });
-    expect(saved(onChange).ranks).toEqual([{ rate: 1.25, shells: 2 }]);
+  it("requires a status before adding shells and clears it at zero", () => {
+    const view = render(<CurseForm entity={curse([{ rate: 1.25 }])} onChange={vi.fn()} />);
+    expect(screen.getByLabelText("rank 1 shells")).toBeDisabled();
+    const shell_status = { owner: "Mod", type: EntityType.Status, key: "Plate", version: 2, id: "Mod:Status:Plate:2" };
+    const onChange = vi.fn();
+    view.rerender(<CurseForm entity={curse([{ rate: 1.25, shells: 1, shell_status }])} onChange={onChange} />);
+    fireEvent.change(screen.getByLabelText("rank 1 shells"), { target: { value: "2.4" } });
+    expect(saved(onChange).ranks).toEqual([{ rate: 1.25, shells: 2, shell_status }]);
+    fireEvent.change(screen.getByLabelText("rank 1 shells"), { target: { value: "0" } });
+    expect(saved(onChange).ranks).toEqual([{ rate: 1.25, shells: 0 }]);
   });
 
   it("edits the volatile factor of a rank (octoio/fey-rs#664)", () => {
