@@ -25,7 +25,7 @@ export const JsonImportExport: React.FC<JsonImportExportProps> = ({
 }) => {
   const {
     jsonInput,
-    draftStale,
+    draft,
     invalidateDraft,
     handleInputChange,
     handleExport,
@@ -37,11 +37,10 @@ export const JsonImportExport: React.FC<JsonImportExportProps> = ({
   } = useJsonOperations();
 
   // A stale draft stays visible for editing only.
-  const activeInput = draftStale ? "" : jsonInput;
+  const activeInput = draft === "stale" ? "" : jsonInput;
   const {
     saving,
     selectedFile,
-    setSelectedFile,
     resetFile,
     destinationFile,
     setDestinationFile,
@@ -53,6 +52,7 @@ export const JsonImportExport: React.FC<JsonImportExportProps> = ({
     setSuccess,
     setError,
     invalidateDraft,
+    draft,
   );
 
   return (
@@ -74,14 +74,7 @@ export const JsonImportExport: React.FC<JsonImportExportProps> = ({
           onFileSelect={handleLoadFromFile}
         />
 
-        <JsonEditor
-          value={jsonInput}
-          onChange={(value) => {
-            // Editing a stale draft starts a manual copy. Keep any explicit Save As path.
-            if (draftStale) setSelectedFile("");
-            handleInputChange(value);
-          }}
-        />
+        <JsonEditor value={jsonInput} onChange={handleInputChange} />
 
         <FileSaver
           destinationFile={destinationFile}
