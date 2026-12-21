@@ -32,7 +32,10 @@ const store = useSkillStore.getState;
 const skill = (name: string, radius: number) =>
   JSON.stringify({
     type: "Skill",
-    entity: { execution_root: { type: "Bubble", name, radius, duration: 2 } },
+    entity: {
+      metadata: { title: name },
+      execution_root: { type: "Bubble", name, radius, duration: 2 },
+    },
   });
 
 afterEach(() => {
@@ -101,17 +104,65 @@ it("invalidates a draft immediately and never targets a failed load", async () =
 
 it("does not assign a destination when the file installs no graph", async () => {
   const { read, path, save, write, exportButton } = await setup();
-  read.mockResolvedValueOnce(JSON.stringify({ type: "Skill", entity: {} }));
+  const before = store();
+  read.mockResolvedValueOnce(
+    JSON.stringify({ type: "Skill", entity: { metadata: { title: "Other" } } }),
+  );
   await select(path);
   await screen.findByText(/Failed to load/);
   expect(save).toBeDisabled();
   expect(screen.getByPlaceholderText("Destination file path")).toHaveValue("");
+  expect(store().skillData).toBe(before.skillData);
+  expect(store().nodes).toBe(before.nodes);
+  expect(store().edges).toBe(before.edges);
   fireEvent.click(exportButton);
+  expect(screen.getByLabelText("JSON")).toHaveValue(
+    JSON.stringify(JSON.parse(skill("A", 1)), null, 2),
+  );
   await act(async () => {
     fireEvent.click(save);
   });
   expect(write).not.toHaveBeenCalled();
 });
+
+it.each([
+  "invalid JSON",
+  JSON.stringify({ entity: { metadata: { title: "Other" } } }),
+  JSON.stringify({
+    entity: {
+      metadata: { title: "Other" },
+      execution_root: { type: "Sequence", children: [{ type: "Hit" }, null] },
+    },
+  }),
+])(
+  "keeps the previous skill intact after a failed manual import of %s",
+  async (input) => {
+    const { write, path, editor, exportButton, save } = await setup();
+    await select(path);
+    await screen.findByText(/Successfully loaded/);
+    fireEvent.click(exportButton);
+    const before = store();
+    fireEvent.change(editor, { target: { value: input } });
+    fireEvent.click(screen.getByText("Import JSON"));
+    expect(screen.queryByText(/imported successfully/)).toBeNull();
+    expect(screen.getByText(/Failed to import JSON/)).toBeInTheDocument();
+    expect(store().skillData).toBe(before.skillData);
+    expect(store().nodes).toBe(before.nodes);
+    expect(store().edges).toBe(before.edges);
+    expect(save).toBeDisabled();
+    fireEvent.click(save);
+    expect(write).not.toHaveBeenCalled();
+    fireEvent.click(exportButton);
+    expect(editor).toHaveValue(
+      JSON.stringify(JSON.parse(skill("B", 2)), null, 2),
+    );
+    fireEvent.click(save);
+    await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(write.mock.calls[0][2])).toEqual(
+      JSON.parse(skill("B", 2)),
+    );
+  },
+);
 
 it.each(["success", "failure"])(
   "ignores a late %s after another selection",

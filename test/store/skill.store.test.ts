@@ -621,9 +621,17 @@ describe("useSkillStore", () => {
         },
       };
 
-      act(() => {
-        result.current.importFromJson(JSON.stringify(testData));
-      });
+      const onChange = vi.fn();
+      const unsubscribe = useSkillStore.subscribe(onChange);
+      try {
+        act(() => {
+          expect(result.current.importFromJson(JSON.stringify(testData))).toBe(true);
+        });
+      } finally {
+        unsubscribe();
+      }
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(result.current.nodes[0].data.name).toBe("Root");
 
       expect(result.current.skillData?.entity.metadata.title).toBe(
         "Imported Skill",
@@ -637,20 +645,10 @@ describe("useSkillStore", () => {
       const { result } = renderHook(() => useSkillStore());
       const originalData = result.current.skillData;
 
-      // Suppress console.error for this test
-      const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {
-        // Silent mock implementation
-      });
-
       act(() => {
-        result.current.importFromJson("invalid json");
+        expect(result.current.importFromJson("invalid json")).toBe(false);
       });
-
-      // Should not change the data when JSON is invalid
-      expect(result.current.skillData).toEqual(originalData);
-
-      // Restore console.error
-      consoleSpy.mockRestore();
+      expect(result.current.skillData).toBe(originalData);
     });
   });
 
@@ -1048,7 +1046,7 @@ describe("useSkillStore", () => {
       expect(true).toBe(true);
     });
 
-    it("should handle skillToNodes with no execution_root", () => {
+    it("rejects a missing execution_root without replacing the current skill", () => {
       const { result } = renderHook(() => useSkillStore());
 
       const skillDataWithoutRoot = {
@@ -1059,14 +1057,11 @@ describe("useSkillStore", () => {
         },
       };
 
+      const before = result.current;
       act(() => {
-        result.current.setSkillData(skillDataWithoutRoot);
+        expect(result.current.setSkillData(skillDataWithoutRoot)).toBe(false);
       });
-
-      // The store handles missing execution_root by gracefully managing the conversion
-      // It may create default nodes or handle the undefined case appropriately
-      expect(result.current.nodes).toBeDefined();
-      expect(result.current.edges).toBeDefined();
+      expect(result.current).toBe(before);
     });
 
     it("should handle complex nested skill structure conversion", () => {

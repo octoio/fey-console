@@ -33,10 +33,11 @@ export const useJsonOperations = () => {
 
   const handleImport = () => {
     try {
-      importFromJson(jsonInput);
+      if (!importFromJson(jsonInput)) throw new Error("Invalid skill graph");
       setSuccess("JSON imported successfully.");
       setError(null);
     } catch (e) {
+      setDraftStale(true);
       setError(
         "Failed to import JSON: " +
           (e instanceof Error ? e.message : String(e)),

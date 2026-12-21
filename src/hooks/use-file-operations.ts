@@ -25,11 +25,7 @@ export const useFileOperations = (
     try {
       const content = await fileUtils.readFile(directoryHandle, filePath);
       if (request !== latestLoad.current) return;
-      // The store catches import errors internally. Only target a newly installed graph.
-      const previousNodes = useSkillStore.getState().nodes;
-      importFromJson(content);
-      if (useSkillStore.getState().nodes === previousNodes)
-        throw new Error("No graph loaded");
+      if (!importFromJson(content)) throw new Error("Invalid skill graph");
 
       setSelectedFile(filePath);
       invalidateDraft?.();
