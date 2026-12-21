@@ -10,10 +10,11 @@ import {
   Space,
   Typography,
 } from "antd";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { EntityReferenceSelect } from "@components/common/entity-reference-select";
 import { FlagField } from "@components/properties-editor/fields";
 import {
+  ALL_ANCHOR_TYPES,
   AnchorEntityDefinition,
   AnchorType,
   canBind,
@@ -124,8 +125,13 @@ export const StageEditor: React.FC<StageEditorProps> = ({
     if (stageDefinition) setStageDefinition({ ...stageDefinition, entity });
   };
 
+  const selection = useRef(0);
+
   const loadStage = async (filePath: string) => {
     if (!directoryHandle) return;
+    const request = ++selection.current;
+    setStageDefinition(null);
+    let loading = filePath;
     try {
       const definition: StageEntityDefinition = JSON.parse(
         await fileUtils.readFile(directoryHandle, filePath),
@@ -134,17 +140,13 @@ export const StageEditor: React.FC<StageEditorProps> = ({
       const anchors: AnchorEntityDefinition[] = [];
       const missing = new Set<string>();
       for (const reference of definition.entity.anchors) {
+        loading = entityFilePath(files, EntityType.Anchor, reference.key);
+        let content: string;
         try {
-          const anchorPath = entityFilePath(
-            files,
-            EntityType.Anchor,
-            reference.key,
-          );
-          anchors.push(
-            JSON.parse(await fileUtils.readFile(directoryHandle, anchorPath)),
-          );
-        } catch {
-          // Referenced anchor file does not exist yet; start from a default
+          content = await fileUtils.readFile(directoryHandle, loading);
+        } catch (error) {
+          if (!(error instanceof DOMException && error.name === "NotFoundError"))
+            throw error;
           missing.add(reference.key);
           anchors.push(
             createAnchorDefinition(
@@ -152,16 +154,29 @@ export const StageEditor: React.FC<StageEditorProps> = ({
               createDefaultAnchor(AnchorType.SpawnPoint),
             ),
           );
+          continue;
         }
+
+        const anchor: AnchorEntityDefinition = JSON.parse(content);
+        if (
+          anchor?.key !== reference.key ||
+          anchor.type !== EntityType.Anchor ||
+          !ALL_ANCHOR_TYPES.includes(anchor.entity?.type)
+        ) {
+          throw new Error(`Expected an anchor named ${reference.key}`);
+        }
+        anchors.push(anchor);
       }
 
+      if (request !== selection.current) return;
       setStageDefinition(definition);
       setAnchorDefinitions(anchors);
       setUnsavedKeys(missing);
     } catch (error) {
+      if (request !== selection.current) return;
       notification.error({
         message: "Failed to load stage",
-        description: String(error),
+        description: `${loading}: ${String(error)}`,
       });
     }
   };
@@ -169,6 +184,7 @@ export const StageEditor: React.FC<StageEditorProps> = ({
   const createStage = () => {
     const key = newStageKey.trim();
     if (!key) return;
+    selection.current++;
     setStageDefinition(createStageDefinition(key, createDefaultStage()));
     setAnchorDefinitions([]);
     setUnsavedKeys(new Set());
@@ -274,7 +290,7 @@ export const StageEditor: React.FC<StageEditorProps> = ({
             style={{ minWidth: 260 }}
             placeholder="Open stage file"
             aria-label="Stage file"
-            value={undefined}
+            value={null}
             onChange={(path: string) => loadStage(path)}
             options={stageFiles.map((file) => ({
               value: file.path,
