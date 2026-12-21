@@ -5,6 +5,7 @@ import { SkillPropertiesSection } from "@components/skill-form/skill-properties-
 import { useFileOperations } from "@hooks/use-file-operations";
 import type { Character } from "@models/character.types";
 import { EntityType } from "@models/common.types";
+import { WeaponCategory } from "@models/weapon.types";
 import { useSkillStore } from "@store/skill.store";
 import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { scanFolderForEntities } from "@utils/entity-scanner";
@@ -99,6 +100,65 @@ it.each([{}, { attack_timing: { type: "FirstEffectFor", weapon: "Bow" } }])(
     expect(write).toHaveBeenLastCalledWith(directory, "copy.skill.json", projectile);
   },
 );
+
+it.each(["skill-only", "partial", "full"])(
+  "protects authored Strike timing with a %s scan without restricting standalone hits", async (scan) => {
+    const { text } = weaponFolder();
+    const strike = text({ attack_timing: { type: "Strike" }, hit_delay: 0.2 });
+    const files: Record<string, string> = { "renamed.skill.json": strike };
+    if (scan !== "skill-only") {
+      files["other.weapon.json"] = JSON.stringify({
+        type: "Weapon", owner: "Octoio", key: "Other", version: 1, id: "Octoio:Weapon:Other:1",
+        entity: { basic_attack: { type: "Skill", owner: "Octoio", key: "Other", version: 1, id: "Octoio:Skill:Other:1" } },
+      });
+    }
+    if (scan === "partial") files["broken.weapon.json"] = "{";
+    const directory = folder(null, files);
+    const { manaFacts } = await scanFolderForEntities("test", directory);
+    const complete = scan === "full";
+    expect(manaFacts.weaponScanComplete).toBe(complete);
+    const store = useSkillStore.getState();
+    store.setManaFacts(manaFacts);
+    store.importFromJson(strike);
+    store.updateSkillEntity((entity) => ({ ...entity, attack_timing: undefined, hit_delay: undefined }));
+    if (complete) expect(() => store.exportToJson()).not.toThrow();
+    else expect(() => store.exportToJson()).toThrow(/full data folder/i);
+
+    const write = vi.spyOn(fileUtils, "writeFile").mockResolvedValue();
+    const error = vi.fn();
+    const { result, rerender } = renderHook((input: string) =>
+      useFileOperations(directory, input, vi.fn(), error), { initialProps: text({}) });
+    act(() => result.current.setDestinationFile("copy.skill.json"));
+    await act(() => result.current.handleSaveToFile());
+    expect(write).toHaveBeenCalledTimes(complete ? 1 : 0);
+    const standalone = JSON.stringify({ ...JSON.parse(text({})), id: "Octoio:Skill:New:1", key: "New" });
+    act(() => {
+      store.importFromJson(standalone);
+      expect(JSON.parse(store.exportToJson())).toEqual(JSON.parse(standalone));
+    });
+    rerender(standalone);
+    await act(() => result.current.handleSaveToFile());
+    expect(write).toHaveBeenCalledWith(directory, "copy.skill.json", standalone);
+    write.mockClear();
+    act(() => result.current.setDestinationFile("renamed.skill.json"));
+    await act(() => result.current.handleSaveToFile());
+    expect(write).toHaveBeenCalledTimes(complete ? 1 : 0);
+    if (!complete) expect(error).toHaveBeenLastCalledWith(expect.stringMatching(/full data folder/i));
+    rerender(text({}, { type: "Projectile" }));
+    await act(() => result.current.handleSaveToFile());
+    expect(write).toHaveBeenLastCalledWith(directory, "renamed.skill.json", text({}, { type: "Projectile" }));
+  },
+);
+
+it("keeps a standalone imported Strike until weapon validation is available", () => {
+  const { text } = weaponFolder();
+  const store = useSkillStore.getState();
+  store.importFromJson(text({ attack_timing: { type: "Strike" }, hit_delay: 0.2 }));
+  store.updateSkillEntity((entity) => ({
+    ...entity, attack_timing: { type: "FirstEffectFor", weapon: WeaponCategory.Bow }, hit_delay: undefined,
+  }));
+  expect(() => store.exportToJson()).toThrow(/full data folder/i);
+});
 
 it("checks the picked folder and protects a weapon attack from a different skill id", async () => {
   const { directory, text } = weaponFolder();
@@ -642,6 +702,7 @@ it("keeps existing VFX editable when the effect is cleared and the ring unchecke
 
 it("saves timing, cursor and release edits without losing extension fields or explicit false", async () => {
   const store = useSkillStore.getState();
+  store.setManaFacts((await scanFolderForEntities("test", weaponFolder().directory)).manaFacts);
   const original = JSON.parse(skill(null));
   const release = { future: 3, mirror: false };
   const vfx = { future: 2, cast: "fire/gather", release: "fire/burst", triggered_release: release };

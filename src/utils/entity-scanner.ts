@@ -3,6 +3,7 @@ import {
   EntityReference,
   EntityReferences,
   getDefaultEntityReferences,
+  validReference,
 } from "@models/common.types";
 import { ShellStatus, shellStatus } from "@models/curse.types";
 import { ArmourFacts, collectArmourFacts, emptyArmourFacts } from "@utils/armour-check";
@@ -11,7 +12,7 @@ import { blockShareProblems } from "@utils/block-check";
 import { ManaFacts, collectManaFacts, emptyManaFacts } from "@utils/free-skill-check";
 import { DominateStatus, dominateStatus, releaseError, releaseTarget } from "@utils/release-status";
 import { StatusDurations, collectStatusDurations } from "@utils/status-duration";
-import type { PreviewProjectile } from "./action-presentation";
+import { authoredStrike, type PreviewProjectile } from "./action-presentation";
 
 // Add a new interface for file info
 export interface FileInfo {
@@ -57,7 +58,7 @@ export async function scanFolderForEntities(
   const allFiles: FileInfo[] = [];
   const facts: ScanFacts = {
     rules: new BalanceRules(),
-    manaFacts: emptyManaFacts(),
+    manaFacts: { ...emptyManaFacts(), weaponScanComplete: true },
     shellStatuses: [],
     dominateStatuses: [],
     releases: [],
@@ -76,6 +77,7 @@ export async function scanFolderForEntities(
       console.log(`Found ${allFiles.length} files`);
     } else throw new Error("Directory handle is required for scanning");
 
+    if (!entityReferences.Weapon.length) facts.manaFacts.weaponScanComplete = false;
     const { rules, releases, ...result } = facts;
     return {
       comboFiles: [...entityReferences.Skill, ...entityReferences.Status],
@@ -130,6 +132,7 @@ async function scanDirectory(
             facts,
           );
         } catch (error) {
+          facts.manaFacts.weaponScanComplete = false;
           console.warn(`Could not access subdirectory: ${entry.name}`, error);
         }
       } else if (entry.kind === "file") {
@@ -153,12 +156,14 @@ async function scanDirectory(
               facts,
             );
           } catch (error) {
+            facts.manaFacts.weaponScanComplete = false;
             console.warn(`Could not process file: ${entry.name}`, error);
           }
         }
       }
     }
   } catch (error) {
+    facts.manaFacts.weaponScanComplete = false;
     console.error(`Error scanning directory ${path}:`, error);
   }
 }
@@ -183,8 +188,17 @@ async function processJsonFile(
     try {
       json = JSON.parse(content);
     } catch (parseError) {
+      manaFacts.weaponScanComplete = false;
       console.warn(`Error parsing JSON in ${filePath}: ${parseError}`);
       return;
+    }
+
+    if (json.type === EntityType.Weapon || fileName.endsWith(".weapon.json")) {
+      const attack = json.entity?.basic_attack;
+      if (!json.entity || typeof json.entity !== "object" || Array.isArray(json.entity) ||
+          !validReference(json, EntityType.Weapon) ||
+          (attack != null && !validReference(attack, EntityType.Skill)))
+        manaFacts.weaponScanComplete = false;
     }
 
     // Check if this is an entity definition
@@ -224,12 +238,15 @@ async function processJsonFile(
       }
       if (entityType === EntityType.Skill && json.entity?.releases_status != null)
         releases.push({ key: json.key, ref: json.entity.releases_status });
+      if (entityType === EntityType.Skill && authoredStrike(json.entity))
+        manaFacts.strikeSkills.push(json.id);
       collectManaFacts(manaFacts, json);
       collectStatusDurations(statusDurations, json);
       collectArmourFacts(armourFacts, json);
       blockProblems.push(...blockShareProblems(json));
     }
   } catch (error) {
+    manaFacts.weaponScanComplete = false;
     console.warn(`Error processing file ${filePath}:`, error);
   }
 }

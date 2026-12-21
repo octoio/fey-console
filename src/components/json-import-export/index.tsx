@@ -1,8 +1,11 @@
+import { Alert } from "antd";
 import React from "react";
 import { StyledCard } from "@components/common/styled-components";
 import styled from "@emotion/styled";
 import { useFileOperations } from "@hooks/use-file-operations";
 import { useJsonOperations } from "@hooks/use-json-operations";
+import { useSkillStore } from "@store/skill.store";
+import { weaponWarning } from "@utils/action-presentation";
 import { FileInfo } from "@utils/entity-scanner";
 import { FileSaver } from "./file-saver";
 import { FileSelector } from "./file-selector";
@@ -36,6 +39,8 @@ export const JsonImportExport: React.FC<JsonImportExportProps> = ({
     setSuccess,
   } = useJsonOperations();
 
+  const canCheckWeapons = useSkillStore((state) => state.manaFacts.weaponScanComplete);
+
   // A stale draft stays visible for editing only.
   const activeInput = draft === "stale" ? "" : jsonInput;
   const {
@@ -66,6 +71,7 @@ export const JsonImportExport: React.FC<JsonImportExportProps> = ({
           jsonInput={activeInput}
         />
 
+        {!canCheckWeapons && <Alert type="warning" message={weaponWarning} showIcon />}
         <StatusMessages error={error} success={success} />
 
         <FileSelector

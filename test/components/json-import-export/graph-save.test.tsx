@@ -91,6 +91,13 @@ async function select(path: string) {
   );
 }
 
+it("warns standalone authors until the full weapon context is available", async () => {
+  await setup();
+  expect(screen.getByText(/weapon validation is unavailable/i)).toHaveTextContent(/full data folder/i);
+  act(() => store().setManaFacts({ ...store().manaFacts, weaponScanComplete: true }));
+  expect(screen.queryByText(/weapon validation is unavailable/i)).toBeNull();
+});
+
 it.each(["validation", "write"])(
   "holds Save until the pending %s finishes and then saves the latest edit",
   async (phase) => {

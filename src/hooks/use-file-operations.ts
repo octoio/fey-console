@@ -79,7 +79,7 @@ export const useFileOperations = (
         : await scanFolderForEntities(dirHandle.name, dirHandle);
       if (request.signal.aborted) return;
       const problem = await skillSaveProblem(
-        dirHandle, filePath, jsonInput, facts.dominateStatuses, facts.comboFiles, facts.projectiles, facts.manaFacts.weaponAttacks,
+        dirHandle, filePath, jsonInput, facts.dominateStatuses, facts.comboFiles, facts.projectiles, facts.manaFacts,
       );
       if (request.signal.aborted) return;
       if (problem) {

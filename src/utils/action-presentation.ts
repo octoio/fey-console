@@ -11,6 +11,7 @@ import {
   skillPresentationProblem,
   type Skill,
 } from "@models/skill.types";
+import type { ManaFacts } from "./free-skill-check";
 
 export function rolesFor(type: string): readonly string[] {
   return Object.hasOwn(presentationRoles, type)
@@ -91,12 +92,12 @@ type Action = {
 // Validate only action nodes, leaving embedded effects and other payloads alone.
 function visit(
   node: unknown,
-  sources: Set<string>,
+  sources: Set<string> | undefined,
   leaves: Action[],
 ): string | undefined {
   if (!isActionNode(node)) return "Expected a skill action node with a type.";
   const { type } = node;
-  const error = fieldProblem(node, type, sources);
+  const error = sources && fieldProblem(node, type, sources);
   if (error) return error;
   if (type === "Requirement") return visit(node.child, sources, leaves);
   if (type === "Sequence" || type === "Parallel") {
@@ -185,18 +186,40 @@ export function projectileProblem(skill: Skill, p?: ProjectileEntity) {
   return "Preview requires a ground Arc or Straight projectile, or a channelled Beam with a None target.";
 }
 
-function actionTimingProblem(node: Action, skill: Skill, weaponAttack: boolean) {
+export const weaponWarning =
+  "Weapon validation is unavailable. Open the full data folder in Load Files to validate basic attacks.";
+
+export function hasDirectHit(skill: Skill) {
+  const leaves: Action[] = [];
+  visit(skill.execution_root, undefined, leaves);
+  return leaves.some((node) => node.type === "Hit");
+}
+
+export function authoredStrike(skill?: Skill) {
+  return skill?.attack_timing?.type === "Strike" && hasDirectHit(skill);
+}
+
+export const preserveStrike = `Keep Strike timing with hit_delay. ${weaponWarning}`;
+
+export function strikeRequirement(id: string, facts: ManaFacts, loadedStrike = false) {
+  if (facts.weaponAttacks.includes(id))
+    return "A weapon basic attack with a direct Hit requires Strike timing with hit_delay.";
+  if (!facts.weaponScanComplete && (loadedStrike || facts.strikeSkills.includes(id)))
+    return preserveStrike;
+}
+
+function actionTimingProblem(node: Action, skill: Skill, requirement?: string) {
   if (node.strike_cue !== undefined && skill.attack_timing == null)
     return "strike_cue requires attack_timing.";
-  if (node.type === "Hit" && weaponAttack &&
+  if (node.type === "Hit" &&
       (skill.attack_timing?.type !== "Strike" || skill.hit_delay == null))
-    return "A weapon basic attack with a direct Hit requires Strike timing with hit_delay.";
+    return requirement;
 }
 
 // Graph export uses the folder scan. JSON save resolves the same source from disk.
 export function actionProblem<
   T extends string | undefined | Promise<string | undefined>,
->(skill: Skill, checkProjectile: (id: string) => T, weaponAttack: boolean): string | T | undefined {
+>(skill: Skill, checkProjectile: (id: string) => T, requirement?: string): string | T | undefined {
   const leaves: Action[] = [];
   const problem =
     visit(skill.execution_root, new Set(), leaves) ??
@@ -205,7 +228,7 @@ export function actionProblem<
   const ground = skill.target_type === "Position" && skill.channel == null;
   let projectileId: string | undefined;
   for (const node of leaves) {
-    const timingError = actionTimingProblem(node, skill, weaponAttack);
+    const timingError = actionTimingProblem(node, skill, requirement);
     if (timingError) return timingError;
     const m = mechanic(node);
     for (const role of node.presentation_roles ?? []) {
