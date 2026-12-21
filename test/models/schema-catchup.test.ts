@@ -330,6 +330,6 @@ describe("stage, anchor and animation additions", () => {
   });
 
   it("tracks the generator version of the data", () => {
-    expect(GENERATOR_VERSION).toBe(13);
+    expect(GENERATOR_VERSION).toBe(34);
   });
 });

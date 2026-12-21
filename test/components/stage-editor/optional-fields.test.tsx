@@ -31,7 +31,7 @@ const saved = (onChange: ReturnType<typeof vi.fn>) =>
 describe("GeneratorCard maze", { timeout: 30000 }, () => {
   const renderSpec = (spec: GeneratorSpec) => {
     const onChange = vi.fn();
-    render(<GeneratorCard spec={spec} prefabKind={() => undefined} onChange={onChange} onRemove={vi.fn()} />);
+    render(<GeneratorCard spec={spec} lookupPrefab={() => undefined} onChange={onChange} onRemove={vi.fn()} />);
     return onChange;
   };
 
@@ -55,7 +55,7 @@ describe("GeneratorCard maze", { timeout: 30000 }, () => {
 
   it("shows a Swamp generator (the kind list is checked against the ATD in atd-variants.test.ts)", () => {
     renderSpec(createDefaultGeneratorSpec(GeneratorKind.Swamp));
-    expect(screen.getByText("Generator (Swamp, version 13)")).toBeInTheDocument();
+    expect(screen.getByText("Generator (Swamp, version 34)")).toBeInTheDocument();
     expect(screen.getByText("Swamp", { selector: ".ant-select-selection-item" })).toBeInTheDocument();
   });
 });

@@ -7,6 +7,10 @@ import {
 } from "@components/stage-editor/stage-file-utils";
 import { AnchorType, createDefaultAnchor } from "@models/anchor.types";
 import { EntityType, getDefaultEntityReferences } from "@models/common.types";
+import {
+  AnchorSlot, GeneratorKind, RoomRole, createDefaultGeneratorSpec,
+  createDefaultMazeRules, createDefaultRequirement, createDefaultWaterRules,
+} from "@models/generator.types";
 import { createDefaultStage } from "@models/stage.types";
 import { act, render, screen, waitFor, fireEvent } from "@testing-library/react";
 import { FileInfo } from "@utils/entity-scanner";
@@ -122,6 +126,83 @@ describe("StageEditor", () => {
       expect(screen.getByText("Stage: TheSwamp")).toBeInTheDocument();
     });
     expect(screen.getByText("No anchors in this stage")).toBeInTheDocument();
+  });
+
+  const openGenerator = async (generator: ReturnType<typeof createDefaultGeneratorSpec>) => {
+    const entity = {
+      ...createDefaultStage(), generator,
+      look: { paint: "Grass", backdrop: "Grass", light: { moon: 6750 }, torches: [] },
+    };
+    mockReadFile.mockResolvedValueOnce(serializeDefinition(createStageDefinition("TheVillage", entity)));
+    renderEditor();
+    openVillage();
+    await screen.findByRole("combobox", { name: "Generator kind" });
+    return entity;
+  };
+
+  const savedEntity = async () => {
+    fireEvent.click(screen.getByText("Save Stage & Anchors"));
+    await waitFor(() => expect(mockWriteFile).toHaveBeenCalledTimes(1));
+    return JSON.parse(mockWriteFile.mock.calls[0][2]).entity;
+  };
+
+  it("keeps Forest settings and look on a switch to Crypt, reporting conflicts", async () => {
+    const generator = createDefaultGeneratorSpec(GeneratorKind.Forest);
+    generator.connections.branch_slack = 0;
+    generator.requirements.push({
+      ...createDefaultRequirement(RoomRole.Objective), tags: { guard: true, min_exits: 2 },
+    });
+    generator.water = createDefaultWaterRules();
+    generator.wildlife = { open_clearance: 16.5 };
+    const entity = await openGenerator(generator);
+    expect(screen.getByRole("spinbutton", { name: "Branch slack" })).toHaveDisplayValue("0");
+    expect(screen.getByLabelText("requirement 2 guard")).toBeChecked();
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: "Generator kind" }));
+    fireEvent.click(await screen.findByText("Crypt", { selector: ".ant-select-item-option-content" }));
+    expect(screen.getByText(/only a Forest generator places guard packs/)).toBeInTheDocument();
+    expect(screen.getByText(/only a Forest or a Swamp generator has water/)).toBeInTheDocument();
+    expect(screen.getByText(/only a Forest generator has wildlife/)).toBeInTheDocument();
+    expect(await savedEntity()).toEqual({ ...entity, generator: { ...generator, generator: "Crypt" } });
+  });
+
+  it("clears optional generator fields without dropping other room tags", async () => {
+    const generator = createDefaultGeneratorSpec(GeneratorKind.Forest);
+    generator.requirements[1].tags = { guard: true, torches: false };
+    generator.connections.branch_slack = 0;
+    await openGenerator(generator);
+    fireEvent.click(screen.getByLabelText("requirement 1 guard"));
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Branch slack" }), { target: { value: "" } });
+    fireEvent.click(screen.getByText("Add slot room"));
+    fireEvent.click(screen.getByLabelText("Remove slot room 0"));
+    const saved = (await savedEntity()).generator;
+    expect(saved.requirements[1].tags).toEqual({ torches: false });
+    expect(saved.connections).not.toHaveProperty("branch_slack");
+    expect(saved).not.toHaveProperty("slot_rooms");
+  });
+
+  it("preserves a builder-placed Swamp Shrine while editing the healing count", async () => {
+    const generator = createDefaultGeneratorSpec(GeneratorKind.Swamp);
+    const entity = await openGenerator(generator);
+    expect(screen.getByText("spec checks pass")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Healing shrines" }), { target: { value: "3" } });
+    expect(await savedEntity()).toEqual({
+      ...entity, generator: { ...generator, healing_shrines: 3, slot_rooms: [{ slot: "Shrine" }] },
+    });
+  });
+
+  it("edits maze centre slot overrides without losing the other row", async () => {
+    const generator = createDefaultGeneratorSpec();
+    generator.maze = createDefaultMazeRules();
+    generator.slot_rooms = [
+      { slot: AnchorSlot.Chest, role: RoomRole.Boss },
+      { slot: AnchorSlot.ChestGuard, role: RoomRole.Boss },
+    ];
+    const entity = await openGenerator(generator);
+    expect(screen.getByText("spec checks pass")).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("Remove slot room 0"));
+    expect(await savedEntity()).toEqual({
+      ...entity, generator: { ...generator, slot_rooms: generator.slot_rooms.slice(1) },
+    });
   });
 
   it("loads a stage and its anchors from disk", async () => {

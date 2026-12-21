@@ -81,6 +81,7 @@ export interface RoomPlacement {
 export interface RoomTags {
   max_enemies?: number;
   torches?: boolean;
+  guard?: boolean;
   min_exits?: number;
 }
 
@@ -104,6 +105,7 @@ export interface ConnectionRules {
   maze?: boolean; // loops may end in the entrance and the boss arena and join main-path rooms only
   dead_ends: boolean;
   branch_len: IntRange;
+  branch_slack?: number; // absent = 1, zero allows branches as deep as the boss
 }
 
 export interface RolePair {
@@ -206,6 +208,11 @@ export const createDefaultWaterRules = (): WaterRules => ({
   effects: [createDefaultGroundEffect()],
 });
 
+export interface SlotRoom {
+  slot: AnchorSlot;
+  role?: RoomRole; // absent when the builder places the slot itself
+}
+
 export interface GeneratorSpec {
   generator: GeneratorKind;
   version: number;
@@ -217,6 +224,8 @@ export interface GeneratorSpec {
   corridor_width?: number;
   corridor_body_class?: number;
   fill: RoomRole;
+  healing_shrines: number;
+  slot_rooms?: SlotRoom[];
   max_attempts?: number;
   candidates?: number;
   par?: ParRule;
@@ -235,7 +244,7 @@ export interface AnchorBinding {
 }
 
 // The generator version the data is tuned for (fey_core::mapgen::GENERATOR_VERSION)
-export const GENERATOR_VERSION = 13;
+export const GENERATOR_VERSION = 34;
 
 export const createDefaultRequirement = (
   role: RoomRole = RoomRole.Combat,
@@ -264,6 +273,8 @@ export const createDefaultGeneratorSpec = (
     branch_len: { min: 1, max: 2 },
   },
   fill: RoomRole.Combat,
+  healing_shrines: 2,
+  ...(kind === GeneratorKind.Swamp && { slot_rooms: [{ slot: AnchorSlot.Shrine }] }),
 });
 
 // Optional fields are dropped when empty so the JSON matches what fey-data expects

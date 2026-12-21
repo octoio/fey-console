@@ -21,8 +21,8 @@ import {
   createDefaultAnchor,
 } from "@models/anchor.types";
 import { EntityReferences, EntityType } from "@models/common.types";
-import { GeneratorKind, createDefaultGeneratorSpec } from "@models/generator.types";
-import { RoomPrefabEntityDefinition } from "@models/roomprefab.types";
+import { createDefaultGeneratorSpec } from "@models/generator.types";
+import { RoomPrefab, RoomPrefabEntityDefinition } from "@models/roomprefab.types";
 import {
   createDefaultObstacle,
   createDefaultGate,
@@ -76,7 +76,7 @@ export const StageEditor: React.FC<StageEditorProps> = ({
     AnchorEntityDefinition[]
   >([]);
   const [unsavedKeys, setUnsavedKeys] = useState<Set<string>>(new Set());
-  const [prefabKinds, setPrefabKinds] = useState<Map<string, GeneratorKind>>(
+  const [prefabs, setPrefabs] = useState<Map<string, RoomPrefab>>(
     new Map(),
   );
   const [newStageKey, setNewStageKey] = useState("");
@@ -90,12 +90,12 @@ export const StageEditor: React.FC<StageEditorProps> = ({
     setEntityReferences(entityReferences);
   }, [entityReferences, setEntityReferences]);
 
-  // The generator kind of every RoomPrefab file, to check the prefabs a spec names
+  // Load generator kinds and slots, to check the prefabs a spec names
   useEffect(() => {
     if (!directoryHandle) return;
     let cancelled = false;
     (async () => {
-      const kinds = new Map<string, GeneratorKind>();
+      const loaded = new Map<string, RoomPrefab>();
       for (const file of files.filter(
         (f) => f.entityType === EntityType.RoomPrefab,
       )) {
@@ -103,12 +103,12 @@ export const StageEditor: React.FC<StageEditorProps> = ({
           const def: RoomPrefabEntityDefinition = JSON.parse(
             await fileUtils.readFile(directoryHandle, file.path),
           );
-          kinds.set(def.key, def.entity.generator);
+          loaded.set(def.key, def.entity);
         } catch {
           // an unreadable prefab counts as unknown
         }
       }
-      if (!cancelled) setPrefabKinds(kinds);
+      if (!cancelled) setPrefabs(loaded);
     })();
     return () => {
       cancelled = true;
@@ -512,7 +512,7 @@ export const StageEditor: React.FC<StageEditorProps> = ({
             <>
               <GeneratorCard
                 spec={stage.generator}
-                prefabKind={(reference) => prefabKinds.get(reference.key)}
+                lookupPrefab={(reference) => prefabs.get(reference.key)}
                 onChange={(generator) => updateStage({ ...stage, generator })}
                 onRemove={() => updateStage({ ...stage, generator: undefined })}
               />

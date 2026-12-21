@@ -14,17 +14,22 @@ import React from "react";
 import { EntityReferenceSelect } from "@components/common/entity-reference-select";
 import { EntityType } from "@models/common.types";
 import {
+  ALL_ANCHOR_SLOTS,
+  AnchorSlot,
+  SlotRoom,
   ALL_GENERATOR_KINDS,
   ALL_PATH_RULES,
   ALL_ROOM_ROLES,
   ALL_ROOM_SIZES,
   createDefaultRequirement,
   dropUndefined,
+  GeneratorKind,
   GeneratorSpec,
+  RoomRole,
   PinnedPrefab,
   RoomRequirement,
 } from "@models/generator.types";
-import { hintsFor, PrefabKindLookup, specProblems } from "@utils/mapgen-check";
+import { hintsFor, PrefabLookup, specProblems } from "@utils/mapgen-check";
 import { GeneratorSchematic } from "./generator-schematic";
 import { MazeRulesCard } from "./maze-rules-card";
 import { WaterRulesCard } from "./water-rules-card";
@@ -33,7 +38,7 @@ const { Text } = Typography;
 
 interface GeneratorCardProps {
   spec: GeneratorSpec;
-  prefabKind: PrefabKindLookup;
+  lookupPrefab: PrefabLookup;
   onChange: (spec: GeneratorSpec) => void;
   onRemove: () => void;
 }
@@ -82,11 +87,7 @@ const RequirementRow: React.FC<{
     });
   };
   const setTags = (patch: Partial<NonNullable<RoomRequirement["tags"]>>) => {
-    const next = Object.fromEntries(
-      Object.entries({ ...(r.tags ?? {}), ...patch }).filter(
-        ([, v]) => v !== undefined && v !== false,
-      ),
-    );
+    const next = dropUndefined({ ...r.tags, ...patch });
     onChange({ ...r, tags: Object.keys(next).length > 0 ? next : undefined });
   };
   return (
@@ -120,7 +121,8 @@ const RequirementRow: React.FC<{
         <Space wrap>
           <Field label={`${label} max enemies`} value={r.tags?.max_enemies} min={0} onChange={(max_enemies) => setTags({ max_enemies })} />
           <Field label={`${label} min exits`} value={r.tags?.min_exits} min={0} onChange={(min_exits) => setTags({ min_exits })} />
-          <Checkbox checked={r.tags?.torches ?? false} onChange={(e) => setTags({ torches: e.target.checked })}>torches</Checkbox>
+          <Checkbox checked={r.tags?.torches ?? false} onChange={(e) => setTags({ torches: e.target.checked || undefined })}>torches</Checkbox>
+          <Checkbox aria-label={`${label} guard`} checked={r.tags?.guard ?? false} onChange={(e) => setTags({ guard: e.target.checked || undefined })}>guard</Checkbox>
         </Space>
         <Space>
           <Text strong>prefab</Text>
@@ -135,13 +137,45 @@ const RequirementRow: React.FC<{
   );
 };
 
+const SlotRooms: React.FC<{
+  kind: GeneratorKind;
+  rows: SlotRoom[];
+  onChange: (rows: SlotRoom[]) => void;
+}> = ({ kind, rows, onChange }) => {
+  const shrine = kind === GeneratorKind.Swamp
+    ? { slot: AnchorSlot.Shrine }
+    : { slot: AnchorSlot.Shrine, role: RoomRole.Rest };
+  const update = (index: number, patch: Partial<SlotRoom>) =>
+    onChange(rows.map((row, i) => i === index ? dropUndefined({ ...row, ...patch }) : row));
+  return (
+    <Card size="small" title="Slot rooms" extra={
+      <Button size="small" onClick={() => onChange([...rows, shrine])}>Add slot room</Button>
+    }>
+      <Space direction="vertical">
+        {rows.map((row, i) => (
+          <Space key={i} wrap>
+            <Select size="small" style={{ width: 180 }} aria-label={`slot room ${i} slot`}
+              value={row.slot} options={ALL_ANCHOR_SLOTS.map((value) => ({ value }))}
+              onChange={(slot) => update(i, { slot })} />
+            <Select size="small" style={{ width: 160 }} aria-label={`slot room ${i} role`}
+              allowClear placeholder="Builder places it" value={row.role} options={roleOptions}
+              onChange={(role) => update(i, { role })} />
+            <Button size="small" danger aria-label={`Remove slot room ${i}`}
+              onClick={() => onChange(rows.filter((_, j) => i !== j))}>Remove</Button>
+          </Space>
+        ))}
+      </Space>
+    </Card>
+  );
+};
+
 export const GeneratorCard: React.FC<GeneratorCardProps> = ({
   spec,
-  prefabKind,
+  lookupPrefab,
   onChange,
   onRemove,
 }) => {
-  const problems = specProblems(spec, prefabKind);
+  const problems = specProblems(spec, lookupPrefab);
   const hints = hintsFor(spec);
   const set = (patch: Partial<GeneratorSpec>) => onChange({ ...spec, ...patch });
   const c = spec.connections;
@@ -172,6 +206,7 @@ export const GeneratorCard: React.FC<GeneratorCardProps> = ({
           <Text type="secondary">fill role</Text>
         </Space>
         <Space wrap>
+          <Field label="Healing shrines" value={spec.healing_shrines} min={2} onChange={(v) => set({ healing_shrines: v ?? 2 })} />
           <Field label="Party size" value={spec.party_size} min={1} onChange={(party_size) => set({ party_size })} />
           <Field label="Corridor width" value={spec.corridor_width} min={1} step={0.5} onChange={(corridor_width) => set({ corridor_width })} />
           <Field label="Corridor body class (optional)" value={spec.corridor_body_class} min={0.1} step={0.05} onChange={(corridor_body_class) => set({ corridor_body_class })} />
@@ -202,6 +237,7 @@ export const GeneratorCard: React.FC<GeneratorCardProps> = ({
           <Text strong>branch length</Text>
           <InputNumber size="small" min={0} aria-label="Branch length min" value={c.branch_len.min} onChange={(v) => setConn({ branch_len: { ...c.branch_len, min: v ?? 0 } })} />
           <InputNumber size="small" min={0} aria-label="Branch length max" value={c.branch_len.max} onChange={(v) => setConn({ branch_len: { ...c.branch_len, max: v ?? 0 } })} />
+          <Field label="Branch slack" value={c.branch_slack} min={0} onChange={(branch_slack) => setConn({ branch_slack })} />
           <Checkbox checked={c.dead_ends} onChange={(e) => setConn({ dead_ends: e.target.checked })}>dead ends</Checkbox>
           {/* maze is optional and absent means false: unchecking drops the key */}
           <Checkbox checked={c.maze ?? false} aria-label="Maze" onChange={(e) => set({ connections: dropUndefined({ ...c, maze: e.target.checked ? true : undefined }) })}>maze</Checkbox>
@@ -269,6 +305,7 @@ export const GeneratorCard: React.FC<GeneratorCardProps> = ({
           </Space>
         </Card>
 
+        <SlotRooms kind={spec.generator} rows={spec.slot_rooms ?? []} onChange={(rows) => set({ slot_rooms: rows.length ? rows : undefined })} />
         <WaterRulesCard label="sewer" rules={spec.sewer} onChange={(sewer) => set({ sewer })} />
         <WaterRulesCard label="water" rules={spec.water} onChange={(water) => set({ water })} />
         <MazeRulesCard rules={spec.maze} onChange={(maze) => set({ maze })} />

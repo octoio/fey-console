@@ -29,7 +29,7 @@ const saved = (onChange: ReturnType<typeof vi.fn>): GeneratorSpec =>
 describe("GeneratorCard sewer and water", { timeout: 30000 }, () => {
   const renderSpec = (spec: GeneratorSpec) => {
     const onChange = vi.fn();
-    render(<GeneratorCard spec={spec} prefabKind={() => undefined} onChange={onChange} onRemove={vi.fn()} />);
+    render(<GeneratorCard spec={spec} lookupPrefab={() => undefined} onChange={onChange} onRemove={vi.fn()} />);
     return onChange;
   };
 
@@ -92,7 +92,7 @@ describe.skipIf(!hasShippedData)(shippedTitle("shipped stages through the ground
           {state.generator && (
             <GeneratorCard
               spec={state.generator}
-              prefabKind={() => undefined}
+              lookupPrefab={() => undefined}
               onChange={(generator) => setState({ ...state, generator })}
               onRemove={vi.fn()}
             />

@@ -90,17 +90,17 @@ describe.skipIf(!shipped)(shippedTitle("shipped mapgen data"), () => {
   });
 
   it("finds no problems in the shipped specs", () => {
-    const kinds = new Map<string, string>();
+    const prefabs = new Map<string, RoomPrefabEntityDefinition["entity"]>();
     for (const name of files("roomprefab", ".roomprefab.json")) {
       const d = JSON.parse(readFileSync(join(JSON_DIR, "roomprefab", name), "utf8"));
-      kinds.set(d.key, d.entity.generator);
+      prefabs.set(d.key, d.entity);
     }
     let generated = 0;
     for (const name of files("stage", ".stage.json")) {
       const d = JSON.parse(readFileSync(join(JSON_DIR, "stage", name), "utf8")) as StageEntityDefinition;
       if (!d.entity.generator) continue;
       generated++;
-      expect(specProblems(d.entity.generator, (r) => kinds.get(r.key) as never)).toEqual([]);
+      expect(specProblems(d.entity.generator, (r) => prefabs.get(r.key))).toEqual([]);
     }
     expect(generated).toBeGreaterThan(0);
   });

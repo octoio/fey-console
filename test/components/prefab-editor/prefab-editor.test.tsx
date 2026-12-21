@@ -179,7 +179,11 @@ describe("StageEditor generator", { timeout: 30000 }, () => {
     await waitFor(() => expect(mockWriteFile).toHaveBeenCalled());
     const text = mockWriteFile.mock.calls[0][2] as string;
     const saved = JSON.parse(text);
+    expect(saved.version).toBe(1);
     expect(saved.entity.generator.version).toBe(GENERATOR_VERSION);
+    expect(saved.entity.generator.healing_shrines).toBe(2);
+    expect(saved.entity.generator).not.toHaveProperty("slot_rooms");
+    expect(saved.entity.generator.connections).not.toHaveProperty("branch_slack");
     expect(saved.entity.generator.par).toEqual({ boss_path: { min: 200, max: 150 } });
   });
 

@@ -11,6 +11,7 @@ const stagePath = join(SHIPPED_JSON_DIR ?? "", "stage/thecrypt.stage.json");
 const inline: GeneratorSpec = {
   generator: "Crypt",
   version: 2,
+  healing_shrines: 2,
   requirements: [
     { role: "Entrance", min: 1, max: 1, size: "Medium" },
     {
@@ -51,7 +52,7 @@ const value = (name: string) =>
 describe("GeneratorCard field levels", { timeout: 30000 }, () => {
   it("binds each requirement field where the ATD puts it", () => {
     const onChange = vi.fn();
-    render(<GeneratorCard spec={inline} prefabKind={() => undefined} onChange={onChange} onRemove={vi.fn()} />);
+    render(<GeneratorCard spec={inline} lookupPrefab={() => undefined} onChange={onChange} onRemove={vi.fn()} />);
     expect(value("requirement 1 min spacing")).toBe("2");
     expect(value("requirement 1 min depth")).toBe("1");
     expect(value("requirement 1 min exits")).toBe("2");
@@ -77,7 +78,7 @@ describe("GeneratorCard field levels", { timeout: 30000 }, () => {
   it("edits the open clearance in the wildlife record and drops the record when cleared", () => {
     const onChange = vi.fn();
     const forest = { ...inline, generator: "Forest", wildlife: { open_clearance: 16.5 } } as GeneratorSpec;
-    render(<GeneratorCard spec={forest} prefabKind={() => undefined} onChange={onChange} onRemove={vi.fn()} />);
+    render(<GeneratorCard spec={forest} lookupPrefab={() => undefined} onChange={onChange} onRemove={vi.fn()} />);
     expect(value("Wild open toward camera")).toBe("16.5");
     fireEvent.change(screen.getByRole("spinbutton", { name: "Wild open toward camera" }), { target: { value: "12" } });
     expect(onChange.mock.calls.at(-1)?.[0].wildlife).toEqual({ open_clearance: 12 });
@@ -87,7 +88,7 @@ describe("GeneratorCard field levels", { timeout: 30000 }, () => {
 
   it("adds a maze with TheMaze's rules, edits its numbers and removes the record", () => {
     const onChange = vi.fn();
-    const { rerender } = render(<GeneratorCard spec={inline} prefabKind={() => undefined} onChange={onChange} onRemove={vi.fn()} />);
+    const { rerender } = render(<GeneratorCard spec={inline} lookupPrefab={() => undefined} onChange={onChange} onRemove={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Add maze" }));
     const maze = onChange.mock.calls.at(-1)?.[0].maze;
     expect(maze).toEqual({
@@ -98,7 +99,7 @@ describe("GeneratorCard field levels", { timeout: 30000 }, () => {
       dead_ends: { min: 15, max: 25 },
       patrol_circuits: 2,
     });
-    rerender(<GeneratorCard spec={{ ...inline, maze }} prefabKind={() => undefined} onChange={onChange} onRemove={vi.fn()} />);
+    rerender(<GeneratorCard spec={{ ...inline, maze }} lookupPrefab={() => undefined} onChange={onChange} onRemove={vi.fn()} />);
     expect(value("Maze cells")).toBe("17");
     expect(value("Maze loops")).toBe("0.15");
     fireEvent.change(screen.getByRole("spinbutton", { name: "Maze cells" }), { target: { value: "21" } });
@@ -125,14 +126,14 @@ describe("GeneratorCard field levels", { timeout: 30000 }, () => {
       patrol_circuits: 2,
     };
     const { rerender } = render(
-      <GeneratorCard spec={{ ...inline, maze }} prefabKind={() => undefined} onChange={onChange} onRemove={vi.fn()} />,
+      <GeneratorCard spec={{ ...inline, maze }} lookupPrefab={() => undefined} onChange={onChange} onRemove={vi.fn()} />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Add traps" }));
     const withTraps = onChange.mock.calls.at(-1)?.[0].maze;
     expect(withTraps.traps.count).toEqual({ min: 4, max: 6 });
     expect(withTraps.traps.effects).toHaveLength(1);
     rerender(
-      <GeneratorCard spec={{ ...inline, maze: withTraps }} prefabKind={() => undefined} onChange={onChange} onRemove={vi.fn()} />,
+      <GeneratorCard spec={{ ...inline, maze: withTraps }} lookupPrefab={() => undefined} onChange={onChange} onRemove={vi.fn()} />,
     );
     expect(value("Maze traps min")).toBe("4");
     fireEvent.change(screen.getByRole("spinbutton", { name: "Maze traps max" }), { target: { value: "8" } });
@@ -145,7 +146,7 @@ describe("GeneratorCard field levels", { timeout: 30000 }, () => {
   });
 
   it.skipIf(!shipped)(shippedTitle("shows the shipped crypt Ambush min_spacing 2"), () => {
-    render(<GeneratorCard spec={shipped!} prefabKind={() => undefined} onChange={vi.fn()} onRemove={vi.fn()} />);
+    render(<GeneratorCard spec={shipped!} lookupPrefab={() => undefined} onChange={vi.fn()} onRemove={vi.fn()} />);
     const i = shipped!.requirements.findIndex((r) => r.role === "Ambush");
     expect(value(`requirement ${i} min spacing`)).toBe("2");
     const rest = shipped!.requirements.findIndex((r) => r.role === "Rest");

@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { EntityReference, EntityType } from "@models/common.types";
 import {
+  AnchorSlot,
   createDefaultGeneratorSpec,
   createDefaultRequirement,
   GeneratorKind,
@@ -32,6 +33,42 @@ const spec = (patch: Partial<GeneratorSpec> = {}): GeneratorSpec => ({
 });
 
 describe("specProblems", () => {
+  it("requires integer shrine counts and allows zero or absent branch slack", () => {
+    for (const healing_shrines of [undefined, 1, 2.5])
+      expect(specProblems(spec({ healing_shrines })).join()).toContain("healing_shrines");
+    const s = spec();
+    for (const branch_slack of [-1, 0.5, 0, undefined]) {
+      s.connections.branch_slack = branch_slack;
+      expect(specProblems(s).length).toBe(branch_slack ? 1 : 0);
+    }
+  });
+
+  it("rejects duplicate slots, misplaced builder slots and packs on packed rooms", () => {
+    const s = createDefaultGeneratorSpec(GeneratorKind.Swamp);
+    s.slot_rooms = [{ slot: AnchorSlot.Chest }, { slot: AnchorSlot.Chest, role: RoomRole.Boss }];
+    expect(specProblems(s)).toEqual([
+      "slot_rooms names a slot twice",
+      "a Swamp places its shrine itself: slot_rooms lists Shrine with no role",
+      "only a Swamp's Shrine is a slot the builder places itself",
+      "slot_rooms: not every boss room of this generator holds a Chest",
+    ]);
+    for (const role of [RoomRole.Combat, RoomRole.Ambush]) {
+      const forest = createDefaultGeneratorSpec(GeneratorKind.Forest);
+      forest.requirements.push({ ...createDefaultRequirement(role), tags: { guard: true } });
+      expect(specProblems(forest).join()).toContain("rooms have their own pack");
+    }
+  });
+
+  it("accepts an extra Crypt slot only when every requirement of the role supplies it", () => {
+    const s = spec({ slot_rooms: [{ slot: AnchorSlot.Chest, role: RoomRole.Boss }] });
+    const prefab = createDefaultRoomPrefab();
+    prefab.slots.push({ slot: AnchorSlot.Chest, x: 0, z: 0 });
+    s.requirements[1].prefab = ref("Vault");
+    expect(specProblems(s, () => prefab)).toEqual([]);
+    s.requirements.push(createDefaultRequirement(RoomRole.Boss));
+    expect(specProblems(s, () => prefab).join()).toContain("not every boss room");
+  });
+
   it("accepts the default spec", () => {
     expect(specProblems(spec())).toEqual([]);
   });
@@ -121,7 +158,7 @@ describe("specProblems", () => {
     s.requirements[1].prefab = ref("Missing");
     s.requirements.push({ ...createDefaultRequirement(RoomRole.Rest), prefab: ref("ForestGlade") });
     const lookup = (r: EntityReference) =>
-      r.key === "ForestGlade" ? GeneratorKind.Forest : undefined;
+      r.key === "ForestGlade" ? createDefaultRoomPrefab(GeneratorKind.Forest) : undefined;
     const p = specProblems(s, lookup);
     expect(p).toContain("boss: unknown prefab Missing");
     expect(p).toContain("rest: prefab ForestGlade is not a Crypt prefab");
@@ -132,7 +169,7 @@ describe("specProblems", () => {
 
   it("checks pinned prefabs: role", () => {
     const s = spec({ pinned: [{ prefab: ref("A"), role: RoomRole.Treasure }] });
-    const p = specProblems(s, () => GeneratorKind.Crypt);
+    const p = specProblems(s, () => createDefaultRoomPrefab());
     expect(p).toContain("pinned prefab A needs a treasure room but no requirement makes one");
   });
 
@@ -168,12 +205,12 @@ describe("hintsFor", () => {
     const s = spec({ par: { boss_path: { min: 150, max: 200 } } });
     expect(hintsFor(s)).toEqual([]);
   });
-  it("hints at ambush spacing and a stale version", () => {
+  it("hints at ambush spacing and rejects a stale version", () => {
     const s = spec({ version: 1, par: { boss_path: { min: 150, max: 200 } } });
     s.requirements.push({ ...createDefaultRequirement(RoomRole.Ambush), min: 2, max: 2 });
     const h = hintsFor(s);
     expect(h.some((m) => m.includes("min_spacing 2"))).toBe(true);
-    expect(h.some((m) => m.includes("version 1"))).toBe(true);
+    expect(specProblems(s).some((m) => m.includes("version 1"))).toBe(true);
   });
 });
 

@@ -1,6 +1,7 @@
 import { EntityReference } from "@models/common.types";
 import {
   AnchorBinding,
+  AnchorSlot,
   GeneratorKind,
   GENERATOR_VERSION,
   GeneratorSpec,
@@ -25,10 +26,10 @@ const isFarthest = (r: RoomRequirement) => r.placement?.farthest ?? false;
 const minDepth = (r: RoomRequirement) => r.placement?.min_depth ?? 0;
 const isChokepoint = (r: RoomRequirement) => r.placement?.chokepoint ?? false;
 
-// Resolves a RoomPrefab reference to its generator kind, undefined when it does not exist
-export type PrefabKindLookup = (
+// Resolves a RoomPrefab reference to its generator and slots, undefined when it does not exist
+export type PrefabLookup = (
   reference: EntityReference,
-) => GeneratorKind | undefined;
+) => RoomPrefab | undefined;
 
 interface Ctx {
   spec: GeneratorSpec;
@@ -130,12 +131,80 @@ const pinnedProblems = ({ spec, out, checkPrefab }: Ctx) => {
   }
 };
 
+const roleSlots: Record<RoomRole, AnchorSlot[]> = {
+  Entrance: [AnchorSlot.PlayerSpawn, AnchorSlot.EntryPortal],
+  Combat: [AnchorSlot.PackSpawn],
+  Ambush: [AnchorSlot.PackSpawn],
+  Rest: [AnchorSlot.Shrine],
+  Treasure: [AnchorSlot.Chest, AnchorSlot.ChestGuard],
+  Objective: [AnchorSlot.ObjectiveZone],
+  Boss: [AnchorSlot.BossSpawn, AnchorSlot.ExitPortal],
+  Filler: [AnchorSlot.Marker],
+};
+
+const slotProblems = ({ spec, out }: Ctx, lookup: PrefabLookup) => {
+  const holds = (role: RoomRole, slot: AnchorSlot) => {
+    if (roleSlots[role].includes(slot)) return true;
+    if (spec.maze) return role === RoomRole.Boss && roleSlots.Treasure.includes(slot);
+    const rooms = spec.requirements.filter((r) => r.role === role);
+    return spec.generator === GeneratorKind.Crypt && rooms.length > 0 &&
+      rooms.every((r) => r.prefab && lookup(r.prefab)?.slots.some((s) => s.slot === slot));
+  };
+  const rows = spec.slot_rooms ?? [];
+  if (new Set(rows.map((r) => r.slot)).size !== rows.length)
+    out.push("slot_rooms names a slot twice");
+  const swamp = spec.generator === GeneratorKind.Swamp;
+  if (swamp && !rows.some((r) => r.slot === AnchorSlot.Shrine && r.role === undefined))
+    out.push("a Swamp places its shrine itself: slot_rooms lists Shrine with no role");
+  for (const { slot, role } of rows) {
+    if (role === undefined) {
+      if (!swamp || slot !== AnchorSlot.Shrine)
+        out.push("only a Swamp's Shrine is a slot the builder places itself");
+    } else if (!holds(role, slot))
+      out.push(`slot_rooms: not every ${roleName(role)} room of this generator holds a ${slot}`);
+  }
+};
+
+const builderProblems = ({ spec, out }: Ctx) => {
+  const crypt = spec.generator === GeneratorKind.Crypt;
+  if (spec.water && crypt) out.push("only a Forest or a Swamp generator has water rules");
+  if (spec.gates && !crypt) out.push("only a Crypt generator places gates");
+  if (spec.sewer) {
+    if (!crypt) out.push("only a Crypt generator is a sewer");
+    if (!spec.gates?.locked || spec.gates.shortcuts)
+      out.push("a sewer has a locked gate (its sluice) and no shortcut gates (loops are fords)");
+  }
+  if (spec.maze) {
+    if (!crypt) out.push("only a Crypt generator is a maze");
+    if (spec.sewer || spec.gates) out.push("a maze has no sewer and no gates");
+    for (const r of spec.requirements) {
+      if (r.role === RoomRole.Entrance || r.role === RoomRole.Boss) {
+        if (r.min !== 1 || r.max !== 1) out.push(`a maze has exactly one ${roleName(r.role)} room`);
+      } else if (r.role !== RoomRole.Combat) out.push(`a maze has no ${roleName(r.role)} room`);
+    }
+  }
+  const guarded = spec.requirements.filter((r) => r.tags?.guard);
+  if (guarded.length && spec.generator !== GeneratorKind.Forest)
+    out.push("only a Forest generator places guard packs");
+  for (const { role } of guarded) {
+    if (roleSlots[role].includes(AnchorSlot.PackSpawn))
+      out.push(`${roleName(role)} rooms have their own pack: guard is for a room without one`);
+  }
+};
+
 const dataProblems = ({ spec, out }: Ctx) => {
   const par = spec.par?.boss_path;
   if (par && (par.min < 0 || par.min > par.max))
     out.push(`par boss_path [${par.min}, ${par.max}]: needs 0 <= min <= max`);
   // Schema validators (generator.atd)
   if (spec.version < 1) out.push("version must be at least 1");
+  else if (spec.version !== GENERATOR_VERSION)
+    out.push(`generator version ${spec.version}: this build requires ${GENERATOR_VERSION}`);
+  if (!Number.isInteger(spec.healing_shrines) || spec.healing_shrines < 2)
+    out.push("healing_shrines must be an integer of at least 2");
+  const slack = spec.connections.branch_slack;
+  if (slack !== undefined && (!Number.isInteger(slack) || slack < 0))
+    out.push("branch_slack must be a nonnegative integer");
   if (spec.requirements.length < 1) out.push("at least one requirement");
   if ((spec.corridor_width ?? 1) < 1) out.push("corridor width must be at least 1");
   if ((spec.max_attempts ?? 1) < 1) out.push("max attempts must be at least 1");
@@ -149,7 +218,7 @@ const dataProblems = ({ spec, out }: Ctx) => {
 
 export const specProblems = (
   spec: GeneratorSpec,
-  prefabKind: PrefabKindLookup = () => undefined,
+  lookupPrefab: PrefabLookup = () => undefined,
   options: { checkPrefabExistence?: boolean } = {},
 ): string[] => {
   const checkExistence = options.checkPrefabExistence ?? true;
@@ -159,7 +228,7 @@ export const specProblems = (
     out,
     longest: spec.connections.main_path.max,
     checkPrefab: (label, ref) => {
-      const kind = prefabKind(ref);
+      const kind = lookupPrefab(ref)?.generator;
       if (kind === undefined) {
         if (checkExistence) out.push(`${label}: unknown prefab ${ref.key}`);
       } else if (kind !== spec.generator)
@@ -173,12 +242,14 @@ export const specProblems = (
   mainPathBudgetProblems(ctx);
   pinnedProblems(ctx);
   dataProblems(ctx);
-  return out;
+  builderProblems(ctx);
+  slotProblems(ctx, lookupPrefab);
+  return [...new Set(out)];
 };
 
 // Par rules of the M3 design (hints, not build errors): boss path 150..200 u, 7..9 rooms on the
 // main path, crypt Ambush rooms at least 2 apart.
-export const parHints = (spec: GeneratorSpec): string[] => {
+export const hintsFor = (spec: GeneratorSpec): string[] => {
   const out: string[] = [];
   const mp = spec.connections.main_path;
   if (!spec.par)
@@ -192,15 +263,6 @@ export const parHints = (spec: GeneratorSpec): string[] => {
       {if (r.role === RoomRole.Ambush && r.min > 1 && (r.min_spacing ?? 0) < 2)
         out.push("ambush rooms should be at least 2 apart (min_spacing 2) so none come back to back");}}
   return out;
-};
-
-export const hintsFor = (spec: GeneratorSpec): string[] => {
-  const hints = parHints(spec);
-  if (spec.version !== GENERATOR_VERSION)
-    hints.push(
-      `generator version ${spec.version}: the current version is ${GENERATOR_VERSION}`,
-    );
-  return hints;
 };
 
 const PREFAB_ID = /^[a-z0-9]+(\.[a-z0-9_]+)+$/;
