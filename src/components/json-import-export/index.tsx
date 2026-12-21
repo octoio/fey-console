@@ -40,6 +40,7 @@ export const JsonImportExport: React.FC<JsonImportExportProps> = ({
   const activeInput = draftStale ? "" : jsonInput;
   const {
     selectedFile,
+    setSelectedFile,
     resetFile,
     destinationFile,
     setDestinationFile,
@@ -72,7 +73,14 @@ export const JsonImportExport: React.FC<JsonImportExportProps> = ({
           onFileSelect={handleLoadFromFile}
         />
 
-        <JsonEditor value={jsonInput} onChange={handleInputChange} />
+        <JsonEditor
+          value={jsonInput}
+          onChange={(value) => {
+            // Editing a stale draft starts a manual copy. Keep any explicit Save As path.
+            if (draftStale) setSelectedFile("");
+            handleInputChange(value);
+          }}
+        />
 
         <FileSaver
           destinationFile={destinationFile}

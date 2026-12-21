@@ -91,6 +91,41 @@ async function select(path: string) {
   );
 }
 
+it.each(["load", "failed export"])(
+  "detaches the implicit target on the first stale edit after %s",
+  async (operation) => {
+    const { path, save, editor, write, exportButton, draft, directory } =
+      await setup();
+    await select(path);
+    await screen.findByText(/Successfully loaded/);
+    if (operation === "failed export") {
+      const bubbleId = store().nodes[0].id;
+      const { result } = renderHook(() => useNodeOperations(bubbleId));
+      act(() => result.current.updateNodeData({ radius: null }));
+      fireEvent.click(exportButton);
+      await screen.findByText(/Failed to export JSON/);
+    }
+
+    const destination = screen.getByPlaceholderText("Destination file path");
+    expect(destination).toHaveValue(path);
+    expect(editor).toHaveValue(draft);
+    fireEvent.change(editor, { target: { value: draft + " " } });
+    await act(async () => {
+      fireEvent.click(save);
+    });
+    expect(write).not.toHaveBeenCalled();
+    expect(destination).toHaveValue("");
+
+    const manual = skill("Manual", 5);
+    fireEvent.change(editor, { target: { value: manual } });
+    fireEvent.change(destination, { target: { value: "copy.skill.json" } });
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(write).toHaveBeenCalledWith(directory, "copy.skill.json", manual),
+    );
+  },
+);
+
 it("cannot import A over B from the stale pane or inherit B's target after a manual import", async () => {
   const { path, save, editor, write, exportButton, draft, directory } =
     await setup();
@@ -136,6 +171,11 @@ it("clears both targets and invalidates the editable draft when switching folder
   expect(destination).toHaveValue("");
   expect(save).toBeDisabled();
   expect(screen.getByRole("button", { name: "Import JSON" })).toBeDisabled();
+  fireEvent.change(editor, { target: { value: skill("B", 2) + " " } });
+  await act(async () => {
+    fireEvent.click(save);
+  });
+  expect(write).not.toHaveBeenCalled();
   fireEvent.click(exportButton);
   await act(async () => {
     fireEvent.click(save);
