@@ -20,7 +20,7 @@ vi.mock("reactflow", () => ({
       <div data-testid="react-flow-nodes">Nodes: {nodes?.length || 0}</div>
       <div data-testid="react-flow-edges">Edges: {edges?.length || 0}</div>
       <div data-testid="react-flow-node-types">
-        NodeTypes: {nodeTypes ? Object.keys(nodeTypes).length : 0}
+        {Object.keys(nodeTypes).sort().join(",")}
       </div>
       {children}
     </div>
@@ -123,8 +123,8 @@ describe("ExecutionTreeEditor Component", () => {
     it("should register all node types", () => {
       render(<ExecutionTreeEditor />);
 
-      expect(screen.getByTestId("react-flow-node-types")).toHaveTextContent(
-        "NodeTypes: 14",
+      expect(screen.getByTestId("react-flow-node-types").textContent).toBe(
+        Object.values(SkillActionNodeType).sort().join(","),
       );
     });
   });

@@ -22,6 +22,7 @@ import { QualityType } from "@models/quality.types";
 import { RequirementOperator } from "@models/requirement.types";
 import {
   Skill,
+  ActionPresentation,
   SkillActionNode,
   SkillActionNodeType,
   SkillCategory,
@@ -30,6 +31,7 @@ import {
   SkillMoveMode,
   SkillTargetType,
 } from "@models/skill.types";
+import { actionProblem } from "@utils/action-presentation";
 import { ManaFacts, emptyManaFacts, withSkillCost } from "@utils/free-skill-check";
 import type { DominateStatus } from "@utils/release-status";
 import { StatusDurations } from "@utils/status-duration";
@@ -63,7 +65,7 @@ interface SkillEditorState {
 
   // Node management
   addNode: (nodeType: SkillActionNodeType, parentId: string | null) => void;
-  updateNode: (nodeId: string, data: Partial<SkillActionNode>) => void;
+  updateNode: (nodeId: string, data: Partial<SkillActionNode> & ActionPresentation) => void;
   removeNode: (nodeId: string) => void;
 
   // Export/Import
@@ -430,6 +432,7 @@ export const useSkillStore = create<SkillEditorState>()(
       },
 
       addNode: (nodeType, parentId) => {
+        if (nodeType === SkillActionNodeType.Bubble) return;
         // Create a new node of the specified type
         const newNodeId = generateId();
 
@@ -694,6 +697,8 @@ export const useSkillStore = create<SkillEditorState>()(
           get().edges,
         );
         if (executionTree) {
+          const problem = actionProblem(executionTree);
+          if (problem) throw new Error(problem);
           get().updateSkillEntity((entity) => ({
             ...entity,
             execution_root: executionTree,

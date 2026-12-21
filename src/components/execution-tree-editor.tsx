@@ -16,6 +16,7 @@ import { SkillActionNodeType } from "@models/skill.types";
 import { useSkillStore } from "@store/skill.store";
 import { autoLayoutNodes } from "@utils/auto-layout";
 import { AnimationNode } from "./nodetypes/animation-node";
+import { BubbleNode } from "./nodetypes/bubble-node";
 import { CallDrainNode } from "./nodetypes/call-drain-node";
 import { CleanseNode } from "./nodetypes/cleanse-node";
 import { DelayNode } from "./nodetypes/delay-node";
@@ -55,6 +56,7 @@ export const ExecutionTreeEditor: React.FC = () => {
   const nodeTypes = useMemo(
     () =>
       ({
+        [SkillActionNodeType.Bubble]: BubbleNode,
         [SkillActionNodeType.Sequence]: SequenceNode,
         [SkillActionNodeType.Parallel]: ParallelNode,
         [SkillActionNodeType.Delay]: DelayNode,
