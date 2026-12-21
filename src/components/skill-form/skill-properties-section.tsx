@@ -1,4 +1,4 @@
-import { Alert, Form, Select, Switch, Tag } from "antd";
+import { Alert, Button, Form, Input, Select, Switch, Tag } from "antd";
 import React from "react";
 import { IconFields } from "@components/common/icon-fields";
 import {
@@ -10,6 +10,7 @@ import { ALL_DAMAGE_KINDS } from "@models/effect.types";
 import {
   ALL_SKILL_CATEGORIES,
   ALL_SKILL_TARGET_TYPES,
+  fallbackClipProblem,
   SkillCategory,
   SkillTargetType,
 } from "@models/skill.types";
@@ -34,6 +35,8 @@ export const SkillPropertiesSection: React.FC = () => {
 
   if (!skillData) return null;
   const { entity } = skillData;
+  const setClip = (fallback_clip?: string) =>
+    updateSkillEntity((skill) => withField(skill, { fallback_clip }));
   const release = entity.releases_status;
   const target = release != null && releaseTarget(release, dominateStatuses);
   const freeProblems = [
@@ -143,6 +146,16 @@ export const SkillPropertiesSection: React.FC = () => {
             </Option>
           ))}
         </Select>
+      </Form.Item>
+
+      <Form.Item
+        label="Fallback clip"
+        extra="Used only when no ordered animation mapping is available. Leave blank for the normal cast or attack."
+      >
+        {fallbackClipProblem(entity.fallback_clip)
+          ? <Button danger onClick={() => setClip()}>Clear invalid fallback_clip</Button>
+          : <Input aria-label="Fallback clip" allowClear value={entity.fallback_clip ?? ""}
+              onChange={(event) => setClip(event.target.value || undefined)} />}
       </Form.Item>
 
       <Form.Item label="Skill icon">

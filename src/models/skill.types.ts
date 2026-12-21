@@ -205,7 +205,13 @@ export type SkillChannel = {
   turn_rate: number;
 };
 
+export function fallbackClipProblem(clip: unknown) {
+  if (clip != null && (typeof clip !== "string" || !clip.length))
+    return "fallback_clip must be a nonempty string.";
+}
+
 export type Skill = SkillIcon & {
+  fallback_clip?: string | null;
   metadata: Metadata;
   quality: QualityType;
   icon_reference: EntityReference;

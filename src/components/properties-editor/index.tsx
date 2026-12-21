@@ -1,7 +1,7 @@
 import { App as AntApp, Button, Empty, Select, Space, Typography } from "antd";
 import React, { useEffect, useRef, useState } from "react";
 import { serializeDefinition } from "@components/stage-editor/stage-file-utils";
-import { Character } from "@models/character.types";
+import { Character, modelKeyProblem } from "@models/character.types";
 import { EntityReferences, EntityType } from "@models/common.types";
 import { Curse, ShellStatus, curseRankError } from "@models/curse.types";
 import { Quest, QuestDifficulty } from "@models/quest.types";
@@ -86,6 +86,10 @@ export const PropertiesEditor: React.FC<PropertiesEditorProps> = ({
     const id = request.current;
     setSaving(true);
     try {
+      if (definition.type === EntityType.Character) {
+        const problem = modelKeyProblem((definition.entity as Character).model_key);
+        if (problem) throw new Error(problem);
+      }
       const shield = definition.type === EntityType.Status
         ? await checkStatusSave(directoryHandle, files, path, definition as StatusEntityDefinition)
         : undefined;

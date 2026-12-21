@@ -95,14 +95,21 @@ export type Skittish = {
   wild?: boolean;
 };
 
+// Mirrors validate_model_family in fey-data.
+export function modelKeyProblem(key: unknown) {
+  if (key != null && (typeof key !== "string" || !/^[a-z][a-z0-9_.-]{0,63}$/.test(key) || /[.-]$/.test(key)))
+    return "model_key must start with a lowercase letter, use up to 64 lowercase letters, digits, _, . or - and never end in . or -.";
+}
+
 export type Character = {
   metadata: Metadata;
   type: CharacterType;
   variant?: CharacterVariant;
   /** Collision radius in units when the body is not the type's base radius times `variant.scale.x` (at least 0.1). */
   body_radius?: number;
-  /** Model family the character is drawn with: the pack key is `<family>[-<variant>]`. */
   model_family?: string;
+  /** Full pack model key. Defaults to the resolved family. */
+  model_key?: string | null;
   /** Look layers the monster owns. */
   visual_layers?: VisualLayer[];
   /** A prop the character carries or pulls (the merchant's hand cart), drawn under its body so it moves and turns

@@ -11,6 +11,7 @@ import {
   Faction,
   MAX_CARRIED_BODIES,
   MonsterRank,
+  modelKeyProblem,
   Skittish,
 } from "@models/character.types";
 import { EntityType } from "@models/common.types";
@@ -158,6 +159,13 @@ export const CharacterForm: React.FC<CharacterFormProps> = ({ entity, onChange }
           onChange={(rank: MonsterRank | undefined) => set({ rank })}
         />
         <TextField label="model family" value={entity.model_family} onChange={(model_family) => set({ model_family })} />
+        <Space direction="vertical" size={0}>
+          <TextField label="model key" value={typeof entity.model_key === "string" ? entity.model_key : undefined}
+            onChange={(model_key) => set({ model_key })} />
+          {modelKeyProblem(entity.model_key)
+            ? <Button danger onClick={() => set({ model_key: undefined })}>Clear invalid model_key</Button>
+            : <Text type="secondary">Defaults to the resolved family.</Text>}
+        </Space>
       </Space>
       <CarriedPropFields value={entity.carried_prop} onChange={(carried_prop) => set({ carried_prop })} />
       <Space wrap>
