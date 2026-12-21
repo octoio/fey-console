@@ -411,6 +411,16 @@ describe("Balance rule references", () => {
     expect(await scan()).toEqual([]);
   });
 
+  it("accepts the minimum oath duration and optional stack flags", async () => {
+    expect(
+      await scan({
+        Price: { ...health, duration: null, stack: { ...health.stack, accumulate: null } },
+        Gift: { ...health, stack: { size: 1, accumulate: true } },
+        Penalty: { ...health, duration: 0.1, stack: { ...health.stack, accumulate: false } },
+      }),
+    ).toEqual([]);
+  });
+
   it("reports bad references, quality and durations together", async () => {
     const problems = await scan({
       Rules: {
@@ -459,6 +469,13 @@ describe("Balance rule references", () => {
     ["Price", { keeps_through_death: false }, "keeps_through_death"],
     ["Gift", { cannot_be_cleansed: false }, "cannot_be_cleansed"],
     ["Gift", { mechanic: { type: "Shield" } }, "StatChange"],
+    ["Gift", { mechanic: { type: "StatChange" } }, "stat"],
+    ["Gift", { mechanic: { type: "StatChange", stat: "Unknown" } }, "stat"],
+    ["Penalty", { duration: 0 }, "duration"],
+    ["Penalty", { duration: 0.099 }, "duration"],
+    ["Penalty", { duration: "1" }, "duration"],
+    ["Penalty", { stack: { ...health.stack, accumulate: 0 } }, "accumulate"],
+    ["Gift", { stack: { size: 1, accumulate: "false" } }, "accumulate"],
     ["Penalty", { break_burst: 0.5 }, "break_burst"],
     ["Gift", { duration: 2 }, "duration"],
     ["Price", { stack: { size: 1, accumulate: true } }, "accumulate"],

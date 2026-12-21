@@ -1,6 +1,7 @@
 import type { Balance } from "@models/balance.types";
 import { EntityReference, EntityReferences, EntityType } from "@models/common.types";
 import { QualityType } from "@models/quality.types";
+import { ALL_STAT_TYPES } from "@models/stat.types";
 import { ALL_STATUS_DURATION_TYPES, Status } from "@models/status.types";
 
 type Role = "delirium.shrine.toll" | "delirium.shrine.boon" | "personal.oath_broken.status";
@@ -13,9 +14,14 @@ function statusProblem(role: Role, s: Status): string | undefined {
   if (s.break_burst != null) return "cannot have break_burst";
   if (role !== "personal.oath_broken.status" && s.duration != null)
     return "must last the run without a duration of its own";
+  if (s.duration != null && (!Number.isFinite(s.duration) || s.duration < 0.1))
+    return "duration must be at least 0.1 seconds";
   const stack = s.stack;
   if (!Number.isInteger(stack?.size) || stack.size < 1) return "requires a positive whole stack.size";
-  if (role === "delirium.shrine.boon") return;
+  if (stack.accumulate != null && typeof stack.accumulate !== "boolean")
+    return "stack.accumulate must be a boolean";
+  if (role === "delirium.shrine.boon")
+    return ALL_STAT_TYPES.includes(s.mechanic.stat) ? undefined : "requires a valid StatChange stat";
   if (stack.accumulate) return "cannot accumulate uncapped stacks";
   if (s.mechanic.stat !== "HealthModifier") return "requires HealthModifier";
   const values = stack.magnitudes;
