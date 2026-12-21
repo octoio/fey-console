@@ -38,8 +38,16 @@ export function shellStatus(
   reference: EntityReference,
   status: Status,
 ): ShellStatus | undefined {
+  const { owner, type, key, version, id } = reference;
   if (
-    reference.type !== EntityType.Status ||
+    type !== EntityType.Status ||
+    typeof owner !== "string" ||
+    !owner ||
+    typeof key !== "string" ||
+    !key ||
+    !Number.isSafeInteger(version) ||
+    version < 1 ||
+    id !== `${owner}:${type}:${key}:${version}` ||
     status?.mechanic?.type !== "HitShield" ||
     status.duration != null ||
     status.break_burst != null ||

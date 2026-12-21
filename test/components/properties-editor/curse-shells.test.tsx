@@ -9,9 +9,17 @@ import { scanFolderForEntities } from "@utils/entity-scanner";
 import { fileUtils } from "@utils/file-utils";
 
 afterEach(() => {
-  vi.restoreAllMocks();
+  if (vi.isMockFunction(fileUtils.readFile)) fileUtils.readFile.mockRestore();
+  if (vi.isMockFunction(fileUtils.writeFile)) fileUtils.writeFile.mockRestore();
   useSkillStore.getState().setEntityReferences(getDefaultEntityReferences());
 });
+
+const saveButton = () => screen.getByRole("button", { name: "Save" });
+const save = async () => {
+  await act(async () => {
+    fireEvent.click(saveButton());
+  });
+};
 
 const status = (version: number) => ({
   owner: "Mod",
@@ -20,6 +28,16 @@ const status = (version: number) => ({
   version,
   id: `Mod:Status:Plate:${version}`,
 });
+
+const folder = (disk: Record<string, string>) =>
+  ({
+    async *values() {
+      for (const name of Object.keys(disk)) yield { name, kind: "file" };
+    },
+    getFileHandle: (name: string) => ({
+      getFile: () => ({ text: () => disk[name] }),
+    }),
+  }) as unknown as FileSystemDirectoryHandle;
 
 const scan = async () => {
   const shield = { mechanic: { type: "HitShield" }, stack: { size: 4 } };
@@ -30,18 +48,12 @@ const scan = async () => {
     shield,
     { ...shield, break_burst: 1 },
     { ...shield, stack: { size: 2 } },
-  ].map((entity, i) => ({ ...status(i), entity }));
-  const directory = {
-    async *values() {
-      for (const def of definitions)
-        yield { name: def.version + ".json", kind: "file" };
-    },
-    getFileHandle: (name: string) => ({
-      getFile: () => ({
-        text: () => JSON.stringify(definitions[parseInt(name)]),
-      }),
-    }),
-  } as unknown as FileSystemDirectoryHandle;
+  ].map((entity, i) => ({ ...status(i || 6), entity }));
+  const directory = folder(
+    Object.fromEntries(
+      definitions.map((def, i) => [i + ".json", JSON.stringify(def)]),
+    ),
+  );
   return scanFolderForEntities("fixture", directory);
 };
 
@@ -111,16 +123,15 @@ it("repairs a count-only rank, saves the chosen Status by id, reloads and clears
     await screen.findByLabelText("rank 1 shells");
     return view;
   };
-  const save = () => screen.getByRole("button", { name: "Save" });
   const view = await open();
-  expect(save()).toBeDisabled();
-  fireEvent.click(save());
+  expect(saveButton()).toBeDisabled();
+  await save();
   expect(write).not.toHaveBeenCalled();
   fireEvent.mouseDown(
     screen.getByRole("combobox", { name: "rank 1 shell status" }),
   );
   expect(screen.queryByText("Mod:Stat:Plate:3")).toBeNull();
-  for (const v of [0, 2, 4, 5])
+  for (const v of [6, 2, 4, 5])
     expect(screen.queryByText(status(v).id)).toBeNull();
   fireEvent.click(
     await screen.findByText(status(3).id, {
@@ -129,9 +140,9 @@ it("repairs a count-only rank, saves the chosen Status by id, reloads and clears
   );
   const count = screen.getByLabelText("rank 1 shells");
   fireEvent.change(count, { target: { value: "5" } });
-  expect(save()).toBeDisabled();
+  expect(saveButton()).toBeDisabled();
   fireEvent.change(count, { target: { value: "4" } });
-  fireEvent.click(save());
+  await save();
   expect(JSON.parse(disk)).toEqual({
     ...definition,
     entity: {
@@ -145,7 +156,7 @@ it("repairs a count-only rank, saves the chosen Status by id, reloads and clears
   fireEvent.change(screen.getByLabelText("rank 1 shells"), {
     target: { value: "" },
   });
-  fireEvent.click(save());
+  await save();
   expect(JSON.parse(disk).entity.ranks).toEqual([rank, other]);
 
   fireEvent.mouseDown(
@@ -156,7 +167,7 @@ it("repairs a count-only rank, saves the chosen Status by id, reloads and clears
       selector: ".ant-select-item-option-content",
     }),
   );
-  fireEvent.click(save());
+  await save();
   expect(JSON.parse(disk).entity.ranks[0]).toEqual({
     ...rank,
     shells: 1,
@@ -165,10 +176,10 @@ it("repairs a count-only rank, saves the chosen Status by id, reloads and clears
 
   const clear = reopened.container.querySelectorAll(".ant-select-clear");
   fireEvent.mouseDown(clear[0]);
-  fireEvent.click(save());
+  await save();
   expect(JSON.parse(disk).entity.ranks).toEqual([rank, other]);
   fireEvent.mouseDown(clear[1]);
-  expect(save()).toBeDisabled();
+  expect(saveButton()).toBeDisabled();
   expect(
     screen.getByText("A rank must change at least one effect."),
   ).toBeInTheDocument();
@@ -180,7 +191,7 @@ it("shows an incompatible reference for repair and discards the file on folder c
   const def = JSON.stringify({
     type: "Curse",
     key: "Test",
-    entity: { ranks: [{ shells: 2, shell_status: status(0) }] },
+    entity: { ranks: [{ shells: 2, shell_status: status(6) }] },
   });
   const read = vi.spyOn(fileUtils, "readFile").mockResolvedValue(def);
   const write = vi.spyOn(fileUtils, "writeFile").mockResolvedValue();
@@ -208,9 +219,8 @@ it("shows an incompatible reference for repair and discards the file on folder c
   };
   const view = render(editor());
   await open();
-  expect(await screen.findByText(status(0).id)).toBeInTheDocument();
-  const save = () => screen.getByRole("button", { name: "Save" });
-  expect(save()).toBeDisabled();
+  expect(await screen.findByText(status(6).id)).toBeInTheDocument();
+  expect(saveButton()).toBeDisabled();
   fireEvent.mouseDown(
     screen.getByRole("combobox", { name: "rank 1 shell status" }),
   );
@@ -219,9 +229,9 @@ it("shows an incompatible reference for repair and discards the file on folder c
       selector: ".ant-select-item-option-content",
     }),
   );
-  expect(save()).toBeEnabled();
+  expect(saveButton()).toBeEnabled();
   view.rerender(editor());
-  expect(save()).toBeDisabled();
+  expect(saveButton()).toBeDisabled();
   let finish!: (text: string) => void;
   read.mockReturnValueOnce(
     new Promise((resolve) => {
@@ -232,6 +242,169 @@ it("shows an incompatible reference for repair and discards the file on folder c
   view.rerender(editor());
   await act(async () => finish(def));
   expect(screen.queryByLabelText("rank 1 shells")).toBeNull();
-  fireEvent.click(save());
+  await save();
   expect(write).not.toHaveBeenCalled();
+});
+
+it("excludes shield inventory with a missing, non-positive, fractional or mismatched version", async () => {
+  const invalid = [
+    { ...status(1), version: undefined },
+    status(0),
+    status(-1),
+    status(1.5),
+    { ...status(2), id: status(3).id },
+    { ...status(1), key: "Different" },
+    { ...status(1), owner: "Other" },
+  ];
+  const entity = { mechanic: { type: "HitShield" }, stack: { size: 3 } };
+  const directory = folder(
+    Object.fromEntries(
+      invalid.map((ref, i) => [
+        i + ".json",
+        JSON.stringify({ ...ref, entity }),
+      ]),
+    ),
+  );
+  expect(
+    (await scanFolderForEntities("fixture", directory)).shellStatuses,
+  ).toEqual([]);
+});
+
+it("protects only shields referenced by the latest saved curse ranks", async () => {
+  const entity = { mechanic: { type: "HitShield" }, stack: { size: 3 } };
+  const disk: Record<string, string> = {
+    "first.status.json": JSON.stringify({ ...status(1), entity }),
+    "second.status.json": JSON.stringify({ ...status(2), entity }),
+    "test.curse.json": JSON.stringify({
+      type: "Curse",
+      key: "Test",
+      owner: "Mod",
+      version: 1,
+      id: "Mod:Curse:Test:1",
+      entity: {
+        order: 0,
+        ranks: [{ rate: 2 }, { rate: 2, shells: 2, shell_status: status(1) }],
+      },
+    }),
+  };
+  const directory = folder(disk);
+  const { entities, files, shellStatuses } = await scanFolderForEntities(
+    "fixture",
+    directory,
+  );
+  const write = vi
+    .spyOn(fileUtils, "writeFile")
+    .mockImplementation(async (_, path, text) => {
+      disk[path] = text;
+    });
+  render(
+    <App>
+      <PropertiesEditor
+        directoryHandle={directory}
+        files={files}
+        entityReferences={entities}
+        shellStatuses={shellStatuses}
+      />
+    </App>,
+  );
+  const choose = async (label: string, name: string) => {
+    fireEvent.mouseDown(screen.getByRole("combobox", { name: label }));
+    fireEvent.click(
+      await screen.findByText(name, {
+        selector: ".ant-select-item-option-content",
+      }),
+    );
+  };
+  const open = async (file: string) => {
+    await choose("Properties file", file);
+    await screen.findByLabelText(
+      file.endsWith("status.json") ? "duration (s)" : "rank 2 shells",
+    );
+  };
+  const addDuration = async (file: string) => {
+    await open(file);
+    fireEvent.change(screen.getByLabelText("duration (s)"), {
+      target: { value: "4" },
+    });
+    await save();
+  };
+  await addDuration("first.status.json");
+  expect(write).not.toHaveBeenCalled();
+  expect(
+    await screen.findByText(/test.curse.json.*rank 2/i),
+  ).toBeInTheDocument();
+  await open("test.curse.json");
+  await choose("rank 2 shell status", status(2).id);
+  await save();
+  expect(
+    JSON.parse(disk["test.curse.json"]).entity.ranks[1].shell_status,
+  ).toEqual(status(2));
+  await addDuration("first.status.json");
+  expect(JSON.parse(disk["first.status.json"]).entity.duration).toBe(4);
+  await addDuration("second.status.json");
+  expect(write).toHaveBeenCalledTimes(2);
+  await open("test.curse.json");
+  fireEvent.change(screen.getByLabelText("rank 2 shells"), {
+    target: { value: "" },
+  });
+  await save();
+  await addDuration("second.status.json");
+  expect(JSON.parse(disk["second.status.json"]).entity.duration).toBe(4);
+}, 30000);
+
+it("abandons a pending status check when the folder changes", async () => {
+  const disk = {
+    "plate.status.json": JSON.stringify({
+      ...status(1),
+      entity: { mechanic: { type: "HitShield" }, stack: { size: 2 } },
+    }),
+    "test.curse.json": JSON.stringify({
+      type: "Curse",
+      key: "Test",
+      owner: "Mod",
+      version: 1,
+      id: "Mod:Curse:Test:1",
+      entity: { ranks: [{ rate: 2 }] },
+    }),
+  };
+  const directory = folder(disk);
+  const { entities, files, shellStatuses } = await scanFolderForEntities(
+    "fixture",
+    directory,
+  );
+  const editor = (handle: FileSystemDirectoryHandle) => (
+    <App>
+      <PropertiesEditor
+        directoryHandle={handle}
+        files={files}
+        entityReferences={entities}
+        shellStatuses={shellStatuses}
+      />
+    </App>
+  );
+  const view = render(editor(directory));
+  fireEvent.mouseDown(
+    screen.getByRole("combobox", { name: "Properties file" }),
+  );
+  fireEvent.click(
+    await screen.findByText("plate.status.json", {
+      selector: ".ant-select-item-option-content",
+    }),
+  );
+  fireEvent.change(await screen.findByLabelText("duration (s)"), {
+    target: { value: "4" },
+  });
+  let finish!: (value: string) => void;
+  const read = vi.spyOn(fileUtils, "readFile").mockReturnValueOnce(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  );
+  const write = vi.spyOn(fileUtils, "writeFile").mockResolvedValue();
+  fireEvent.click(saveButton());
+  expect(read).toHaveBeenCalledWith(directory, "test.curse.json");
+  view.rerender(editor(folder(disk)));
+  await act(async () => finish(disk["test.curse.json"]));
+  expect(write).not.toHaveBeenCalled();
+  expect(saveButton()).toBeDisabled();
 });
