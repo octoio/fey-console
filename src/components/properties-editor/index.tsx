@@ -156,7 +156,7 @@ export const PropertiesEditor: React.FC<PropertiesEditorProps> = ({
         <Select
           showSearch
           style={{ width: 320 }}
-          placeholder="Open a quest difficulty, quest, character, stat or curse"
+          placeholder="Open an entity file"
           aria-label="Properties file"
           disabled={!directoryHandle || saving}
           value={path}
