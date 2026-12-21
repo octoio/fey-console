@@ -1,6 +1,7 @@
 import { CharacterEntityDefinition } from "@models/character.types";
 import { EntityType } from "@models/common.types";
 import { Curse, CurseEntityDefinition, curseRankError, shellStatus } from "@models/curse.types";
+import { iconProblem, statusIconFields } from "@models/icon.types";
 import { QuestDifficultyEntityDefinition, QuestEntityDefinition } from "@models/quest.types";
 import { StatEntityDefinition } from "@models/stat.types";
 import { StatusEntityDefinition, invalidEnrageBadge } from "@models/status.types";
@@ -42,6 +43,8 @@ export async function checkStatusSave(
   definition: StatusEntityDefinition,
 ) {
   const { id, owner, key, version, entity } = definition;
+  const iconError = iconProblem(entity, statusIconFields);
+  if (iconError) throw new Error(iconError);
   if (invalidEnrageBadge(entity)) throw new Error("enrage_badge must be a boolean or null.");
   const target = dominateStatus({ ...definition, type: EntityType.Status }, path);
   const shield = shellStatus({ id, owner, key, version, type: EntityType.Status }, entity);

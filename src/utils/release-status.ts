@@ -1,4 +1,5 @@
 import { EntityReference, EntityType, validReference } from "@models/common.types";
+import { iconProblem, skillIconFields } from "@models/icon.types";
 import type { SkillEntityDefinition } from "@models/skill.types";
 import { Status, StatusControlMode } from "@models/status.types";
 import { fileUtils } from "./file-utils";
@@ -58,6 +59,8 @@ export async function skillSaveProblem(
     return "Invalid JSON";
   }
   if (!isSkill(definition)) return "Only a Skill definition can be saved here.";
+  const iconError = iconProblem(definition.entity, skillIconFields);
+  if (iconError) return iconError;
   const segments = path.split("/");
   if (!/^.+\.skill\.json$/i.test(segments.at(-1)!) ||
       segments.some((part) => !part || part === "." || part === ".." || part.includes("\\")))
