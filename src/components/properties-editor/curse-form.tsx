@@ -1,6 +1,8 @@
-import { Button, Card, Space, Typography } from "antd";
+import { Button, Card, InputNumber, Select, Space, Typography } from "antd";
 import React from "react";
-import { Curse, CurseEffect, MAX_CURSE_RANKS } from "@models/curse.types";
+import { EntityType } from "@models/common.types";
+import { Curse, CurseEffect, MAX_CURSE_RANKS, MAX_SHELLS, curseRankError } from "@models/curse.types";
+import { useSkillStore } from "@store/skill.store";
 import { NumberField, withField } from "./fields";
 import { AffixList, PackTraitsField } from "./tier-knobs";
 
@@ -8,6 +10,52 @@ const { Text } = Typography;
 
 // A new rank changes one knob, so it is valid as added (a rank that changes nothing is refused).
 const createDefaultRank = (): CurseEffect => ({ rate: 1.25 });
+
+interface ShellFieldsProps {
+  rank: CurseEffect;
+  label: string;
+  set: (patch: Partial<CurseEffect>) => void;
+}
+
+const ShellFields = ({ rank, label, set }: ShellFieldsProps) => {
+  const statuses = useSkillStore((state) => state.getEntityReferencesByType(EntityType.Status));
+  const error = curseRankError(rank, statuses);
+  return (
+    <Space wrap>
+      <Text type="secondary">{label} shell status</Text>
+      <Select
+        size="small"
+        style={{ minWidth: 240 }}
+        aria-label={`${label} shell status`}
+        placeholder="Select a Status"
+        allowClear
+        showSearch
+        value={rank.shell_status?.id ?? null}
+        options={statuses.map(({ id }) => ({ value: id, label: id }))}
+        onChange={(id) => {
+          const status = statuses.find((s) => s.id === id);
+          set(status
+            ? { shell_status: status, shells: rank.shells || 1 }
+            : { shell_status: undefined, shells: undefined });
+        }}
+      />
+      <InputNumber
+        size="small"
+        prefix={<Text type="secondary">{label} shells</Text>}
+        aria-label={`${label} shells`}
+        disabled={!rank.shell_status && !rank.shells}
+        min={0}
+        max={MAX_SHELLS}
+        value={rank.shells ?? null}
+        onChange={(value) => {
+          const shells = value === null ? undefined : Math.round(value);
+          set(shells ? { shells } : { shells, shell_status: undefined });
+        }}
+      />
+      {error && <Text type="danger">{error}</Text>}
+    </Space>
+  );
+};
 
 interface RankCardProps {
   number: number;
@@ -64,13 +112,6 @@ const RankCard: React.FC<RankCardProps> = ({ number, rank, canRemove, onChange, 
             onChange={(price_multiplier) => set({ price_multiplier })}
           />
           <NumberField
-            label={`${label} shells`}
-            value={rank.shells}
-            min={0}
-            step={1}
-            onChange={(shells) => set({ shells: shells === undefined ? undefined : Math.round(shells) })}
-          />
-          <NumberField
             label={`${label} volatile`}
             value={rank.volatile}
             min={0}
@@ -78,6 +119,7 @@ const RankCard: React.FC<RankCardProps> = ({ number, rank, canRemove, onChange, 
             onChange={(volatile) => set({ volatile })}
           />
         </Space>
+        <ShellFields rank={rank} label={label} set={set} />
         <AffixList label={`${label} affix`} affixes={rank.affixes} onChange={(affixes) => set({ affixes })} />
         <PackTraitsField
           label={`${label} pack traits`}

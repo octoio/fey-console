@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { entityFilePath, serializeDefinition } from "@components/stage-editor/stage-file-utils";
 import { Character } from "@models/character.types";
 import { EntityReferences, EntityType } from "@models/common.types";
-import { Curse } from "@models/curse.types";
+import { Curse, curseRankError } from "@models/curse.types";
 import { Quest, QuestDifficulty } from "@models/quest.types";
 import { Stat } from "@models/stat.types";
 import { Status } from "@models/status.types";
@@ -53,8 +53,11 @@ export const PropertiesEditor: React.FC<PropertiesEditorProps> = ({
     }
   };
 
+  const invalidRank = definition?.type === EntityType.Curse &&
+    (definition.entity as Curse).ranks.some((rank) => curseRankError(rank, entityReferences.Status));
+
   const save = async () => {
-    if (!definition || !directoryHandle) return;
+    if (!definition || !directoryHandle || invalidRank) return;
     try {
       await fileUtils.writeFile(
         directoryHandle,
@@ -103,7 +106,7 @@ export const PropertiesEditor: React.FC<PropertiesEditorProps> = ({
             label: `${file.name}`,
           }))}
         />
-        <Button type="primary" disabled={!definition} onClick={save}>
+        <Button type="primary" disabled={!definition || invalidRank} onClick={save}>
           Save
         </Button>
       </Space>
