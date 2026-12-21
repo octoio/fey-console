@@ -11,6 +11,7 @@ import { QualityType } from "./quality.types";
 import { RequirementEvaluation } from "./requirement.types";
 import { Trigger } from "./trigger.types";
 import { SkillVfx } from "./vfx.types";
+import type { SkillIcon } from "./icon.types";
 
 export enum SkillCategory {
   Offense = "Offense",
@@ -204,7 +205,7 @@ export type SkillChannel = {
   turn_rate: number;
 };
 
-export type Skill = {
+export type Skill = SkillIcon & {
   metadata: Metadata;
   quality: QualityType;
   icon_reference: EntityReference;

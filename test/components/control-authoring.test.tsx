@@ -211,3 +211,94 @@ it("refreshes the status snapshot after a successful write", async () => {
   await toggleAndSave(1);
   await toggleAndSave(2);
 });
+
+async function pickIcon(label: string, choice: string) {
+  fireEvent.mouseDown(screen.getByRole("combobox", { name: label }));
+  fireEvent.click(await screen.findByText(choice, { selector: ".ant-select-item-option-content" }));
+}
+
+function clearIcon(label: string) {
+  const select = screen.getByRole("combobox", { name: label }).closest(".ant-select")!;
+  fireEvent.mouseDown(select.querySelector(".ant-select-clear")!);
+}
+
+it("authors skill icons and clears overrides without changing other fields", async () => {
+  const store = useSkillStore.getState();
+  const original = JSON.parse(skill(null));
+  original.entity.icon_element = null;
+  store.importFromJson(JSON.stringify(original));
+  store.updateEffort(true);
+  const entity = () => useSkillStore.getState().skillData!.entity;
+  expect(entity().icon_element).toBeNull();
+  expect(entity()).not.toHaveProperty("icon_glyph");
+  render(<SkillPropertiesSection />);
+  await pickIcon("Icon glyph", "Bolt");
+  await pickIcon("Icon element", "Frost");
+  await pickIcon("Icon weapon", "Bow");
+  expect(entity()).toMatchObject({ icon_glyph: "Bolt", icon_element: "Frost", icon_weapon: "Bow", future: 42 });
+  const directory = folder(null);
+  const write = vi.spyOn(fileUtils, "writeFile").mockResolvedValue();
+  let text = "";
+  act(() => { text = store.exportToJson(); });
+  const { result } = renderHook(() => useFileOperations(directory, text, vi.fn(), vi.fn()));
+  act(() => result.current.setSelectedFile("shortcut.skill.json"));
+  await act(() => result.current.handleSaveToFile());
+  expect(JSON.parse(write.mock.calls[0][2]).entity).toEqual(entity());
+  for (const label of ["Icon glyph", "Icon element", "Icon weapon"]) clearIcon(label);
+  for (const key of ["icon_glyph", "icon_element", "icon_weapon"]) expect(entity()).not.toHaveProperty(key);
+});
+
+it.each([{ icon_glyph: ["Bolt"] }, { icon_element: "Ward" }, { icon_weapon: {} }])(
+  "blocks malformed skill icon JSON %j", async (patch) => {
+    const definition = JSON.parse(skill(null));
+    Object.assign(definition.entity, patch);
+    const directory = folder(null);
+    const write = vi.spyOn(fileUtils, "writeFile").mockResolvedValue();
+    const error = vi.fn();
+    const { result } = renderHook(() => useFileOperations(directory, JSON.stringify(definition), vi.fn(), error));
+    act(() => result.current.setSelectedFile("shortcut.skill.json"));
+    await act(() => result.current.handleSaveToFile());
+    expect(write).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledWith(expect.stringContaining(Object.keys(patch)[0]));
+  },
+);
+
+it("preserves null and false on unrelated status edits and clears icon overrides", async () => {
+  const base = { ...control.entity, future: 42, fixed_strength: true };
+  const write = await openStatus({ ...control.entity, future: 42, icon_glyph: null, icon_harmful: false });
+  const read = fileUtils.readFile;
+  vi.spyOn(fileUtils, "readFile").mockImplementation((dir, path) =>
+    path === "actual.status.json" && write.mock.calls.length
+      ? Promise.resolve(write.mock.calls.at(-1)![2]) : read(dir, path));
+  const save = async (expected: object) => {
+    const index = write.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(write).toHaveBeenCalledTimes(index + 1));
+    expect(JSON.parse(write.mock.calls[index][2]).entity).toEqual(expected);
+  };
+  fireEvent.click(screen.getByLabelText("fixed strength"));
+  await save({ ...base, icon_glyph: null, icon_harmful: false });
+  await pickIcon("Icon glyph", "Cross");
+  await pickIcon("Icon harmful", "Yes");
+  await save({ ...base, icon_glyph: "Cross", icon_harmful: true });
+  await pickIcon("Icon harmful", "No");
+  await save({ ...base, icon_glyph: "Cross", icon_harmful: false });
+  clearIcon("Icon glyph");
+  clearIcon("Icon harmful");
+  await save(base);
+});
+
+it("requires explicit repair of malformed status icons", async () => {
+  const write = await openStatus({ ...control.entity, icon_harmful: "false", icon_glyph: {} });
+  const save = screen.getByRole("button", { name: "Save" });
+  fireEvent.click(save);
+  expect(await screen.findByText(/icon_glyph must/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Clear invalid icon_glyph" }));
+  fireEvent.click(save);
+  expect(await screen.findByText(/icon_harmful must/)).toBeInTheDocument();
+  expect(write).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Clear invalid icon_harmful" }));
+  fireEvent.click(save);
+  await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
+  expect(JSON.parse(write.mock.calls[0][2]).entity).toEqual(control.entity);
+});

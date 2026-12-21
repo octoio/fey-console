@@ -3,6 +3,7 @@ import { StatType } from "./stat.types";
 import { Trigger } from "./trigger.types";
 import { StatusVfx } from "./vfx.types";
 import type { DamageKind } from "./effect.types";
+import type { StatusIcon } from "./icon.types";
 
 export enum StatusDurationType {
   Chrono = "Chrono",
@@ -137,7 +138,7 @@ export type StatusStack = {
   decay?: boolean;
 };
 
-export type Status = {
+export type Status = StatusIcon & {
   enrage_badge?: boolean | null;
   metadata: {
     title: string;

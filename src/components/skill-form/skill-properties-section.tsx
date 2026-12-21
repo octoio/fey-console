@@ -1,5 +1,6 @@
 import { Alert, Form, Select, Switch, Tag } from "antd";
 import React from "react";
+import { IconFields } from "@components/common/icon-fields";
 import {
   StyledCard,
   FullWidthInputNumber,
@@ -142,6 +143,11 @@ export const SkillPropertiesSection: React.FC = () => {
             </Option>
           ))}
         </Select>
+      </Form.Item>
+
+      <Form.Item label="Skill icon">
+        <IconFields kind="skill" entity={entity}
+          onChange={(patch) => updateSkillEntity((current) => withField(current, patch))} />
       </Form.Item>
 
       <Form.Item
