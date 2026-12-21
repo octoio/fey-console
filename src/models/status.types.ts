@@ -1,8 +1,8 @@
 import { EntityReference, HitType } from "./common.types";
+import { ALL_DAMAGE_KINDS, type DamageKind } from "./effect.types";
 import { StatType } from "./stat.types";
 import { Trigger } from "./trigger.types";
 import { StatusVfx } from "./vfx.types";
-import type { DamageKind } from "./effect.types";
 import type { StatusIcon } from "./icon.types";
 
 export enum StatusDurationType {
@@ -153,7 +153,7 @@ export type Status = StatusIcon & {
   /** Fire while the character has the status. */
   triggers?: Trigger[];
   /** The effect on the afflicted character while the status lasts; presentation only. */
-  vfx?: StatusVfx;
+  vfx?: StatusVfx | null;
   /** Played at the character when the status takes hold (its first application, not a stack, refresh or tick); absent: silent. */
   apply_sound?: EntityReference;
   /** true: the status stays on a character that dies and is revived. Only a StatChange status. */
@@ -173,6 +173,23 @@ export type StatusEntityDefinition = {
   version: number;
   entity: Status;
 };
+
+export function invalidVfxRecord(vfx: Status["vfx"]) {
+  return vfx != null && (typeof vfx !== "object" || Array.isArray(vfx));
+}
+
+export function invalidRingFlag(vfx: Status["vfx"]) {
+  return vfx?.replaces_borrowed_ring != null && typeof vfx.replaces_borrowed_ring !== "boolean";
+}
+
+export function statusVfxProblem({ vfx, kind }: Status) {
+  if (vfx == null) return;
+  if (invalidVfxRecord(vfx)) return "vfx must be an object or null.";
+  if (invalidRingFlag(vfx)) return "vfx.replaces_borrowed_ring must be a boolean or null.";
+  if (typeof vfx.effect !== "string" || !/^[a-z0-9-]+(\/[a-z0-9-]+)*$/.test(vfx.effect))
+    return "vfx.effect must be a lowercase effect key.";
+  if (!kind || !ALL_DAMAGE_KINDS.includes(kind)) return "A status with VFX requires a valid kind.";
+}
 
 export const invalidEnrageBadge = (status: Status) =>
   status.enrage_badge != null && typeof status.enrage_badge !== "boolean";

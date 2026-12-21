@@ -2,7 +2,7 @@ import { App as AntApp, Button, Empty, Select, Space, Typography } from "antd";
 import React, { useEffect, useRef, useState } from "react";
 import { serializeDefinition } from "@components/stage-editor/stage-file-utils";
 import { Sound, audioProblem } from "@models/audio.types";
-import { Character, modelKeyProblem } from "@models/character.types";
+import { Character, characterPresentationProblem, modelKeyProblem } from "@models/character.types";
 import { EntityReferences, EntityType } from "@models/common.types";
 import { Curse, ShellStatus, curseRankError } from "@models/curse.types";
 import { Quest, QuestDifficulty } from "@models/quest.types";
@@ -90,7 +90,8 @@ export const PropertiesEditor: React.FC<PropertiesEditorProps> = ({
     try {
       if (definition.type === EntityType.Character) {
         const { model_key, step_body } = definition.entity as Character;
-        const problem = modelKeyProblem(model_key) ?? audioProblem("step_body", step_body);
+        const problem = modelKeyProblem(model_key) ?? audioProblem("step_body", step_body)
+          ?? characterPresentationProblem(definition.entity as Character);
         if (problem) throw new Error(problem);
       }
       if (definition.type === EntityType.Sound) {

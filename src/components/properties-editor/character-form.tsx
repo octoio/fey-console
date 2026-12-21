@@ -6,6 +6,8 @@ import {
   ALL_CHARACTER_TYPES,
   ALL_FACTIONS,
   ALL_MONSTER_RANKS,
+  BODY_RIGS,
+  PLAYER_FLAGS,
   CarriedBody,
   CarriedProp,
   Character,
@@ -161,6 +163,13 @@ export const CharacterForm: React.FC<CharacterFormProps> = ({ entity, onChange }
         />
         <AudioField field="step_body" label="Step body" value={entity.step_body}
           onChange={(step_body) => set({ step_body })} />
+        {entity.body_rig != null && !BODY_RIGS.includes(entity.body_rig) ? (
+          <Button danger onClick={() => set({ body_rig: undefined })}>Clear invalid body_rig</Button>
+        ) : (
+          <SelectField label="body rig" options={BODY_RIGS} allowClear value={entity.body_rig ?? undefined}
+            onChange={(body_rig) => set({ body_rig })} />
+        )}
+        <Text type="secondary">Defaults to Fixed. Hero requires an empty model family.</Text>
         <TextField label="model family" value={entity.model_family} onChange={(model_family) => set({ model_family })} />
         <Space direction="vertical" size={0}>
           <TextField label="model key" value={typeof entity.model_key === "string" ? entity.model_key : undefined}
@@ -209,6 +218,14 @@ export const CharacterForm: React.FC<CharacterFormProps> = ({ entity, onChange }
         />
       </Space>
       <Space wrap>
+        {PLAYER_FLAGS.map((field) =>
+          entity[field] != null && typeof entity[field] !== "boolean" ? (
+            <Button key={field} danger onClick={() => set({ [field]: undefined })}>Clear invalid {field}</Button>
+          ) : (
+            <FlagField key={field} label={field.replaceAll("_", " ")} value={entity[field] ?? undefined}
+              onChange={(value) => set({ [field]: value })} />
+          )
+        )}
         <FlagField label="hunts healers" value={entity.hunts_healers} onChange={(hunts_healers) => set({ hunts_healers })} />
         <FlagField label="hit and run" value={entity.hit_and_run} onChange={(hit_and_run) => set({ hit_and_run })} />
         <FlagField label="swims" value={entity.swims} onChange={(swims) => set({ swims })} />

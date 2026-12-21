@@ -412,3 +412,92 @@ it("keeps null and false on Sound until edited", async () => {
   await waitFor(() => expect(write).toHaveBeenCalledTimes(2));
   expect(JSON.parse(write.mock.calls[1][2]).entity).toStrictEqual({ ...entity, suppress_generic: true });
 });
+
+function openBody(fields: object) {
+  return openProperties("rat.character.json", {
+    ...ref, type: EntityType.Character, key: "Rat", id: "Octoio:Character:Rat:2",
+    entity: { structure: true, ...fields },
+  }, "model family");
+}
+
+async function selectProperty(label: string, choice: string) {
+  fireEvent.mouseDown(screen.getByRole("combobox", { name: label }));
+  fireEvent.click(await screen.findByText(choice, { selector: ".ant-select-item-option-content" }));
+}
+
+it("rejects a Hero with a fixed family and saves independent kit and mana choices", async () => {
+  const write = await openBody({ model_family: "rat", future: 42 });
+  await selectProperty("body rig", "Hero");
+  fireEvent.click(screen.getByLabelText("include player kit"));
+  fireEvent.click(screen.getByLabelText("always show mana"));
+  const save = screen.getByRole("button", { name: "Save" });
+  fireEvent.click(save);
+  expect(await screen.findByText(/Hero.*model_family/)).toBeInTheDocument();
+  expect(write).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText("model family"), { target: { value: "" } });
+  fireEvent.click(save);
+  await waitFor(() => expect(write).toHaveBeenCalledOnce());
+  expect(JSON.parse(write.mock.calls[0][2]).entity).toEqual({
+    structure: true, future: 42, body_rig: "Hero", include_player_kit: true, always_show_mana: true,
+  });
+});
+
+it("preserves null and explicit false on unrelated character edits", async () => {
+  const fields = { body_rig: null, include_player_kit: null, always_show_mana: false };
+  const write = await openBody(fields);
+  fireEvent.click(screen.getByLabelText("swims"));
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(write).toHaveBeenCalledOnce());
+  expect(JSON.parse(write.mock.calls[0][2]).entity).toEqual({ ...fields, structure: true, swims: true });
+});
+
+it.each(["body_rig", "include_player_kit", "always_show_mana"])("blocks malformed %s", async (field) => {
+  const write = await openBody({ [field]: ["Hero"] });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByText(new RegExp(field + " must"))).toBeInTheDocument();
+  expect(write).not.toHaveBeenCalled();
+});
+
+it("creates a complete status VFX record for the borrowed ring", async () => {
+  const write = await openStatus(control.entity);
+  fireEvent.click(screen.getByLabelText("replaces borrowed ring"));
+  const save = screen.getByRole("button", { name: "Save" });
+  fireEvent.click(save);
+  expect(await screen.findByText(/vfx.effect must/)).toBeInTheDocument();
+  expect(write).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText("status effect key"), { target: { value: "arcane/aura" } });
+  await selectProperty("status kind", "Arcane");
+  fireEvent.click(save);
+  await waitFor(() => expect(write).toHaveBeenCalledOnce());
+  expect(JSON.parse(write.mock.calls[0][2]).entity).toEqual({
+    ...control.entity, kind: "Arcane", vfx: { effect: "arcane/aura", replaces_borrowed_ring: true },
+  });
+});
+
+it("removes only the ring flag from existing VFX", async () => {
+  const entity = { ...control.entity, kind: "Fire", vfx: { effect: "fire/aura", future: false } };
+  const write = await openStatus({ ...entity, vfx: { ...entity.vfx, replaces_borrowed_ring: true } });
+  fireEvent.click(screen.getByLabelText("replaces borrowed ring"));
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(write).toHaveBeenCalledOnce());
+  expect(JSON.parse(write.mock.calls[0][2]).entity).toEqual(entity);
+});
+
+it.each([[], "bad", { effect: "fire/aura", replaces_borrowed_ring: "false" }].map((vfx) => ({ vfx })))(
+  "protects malformed status VFX $vfx", async ({ vfx }) => {
+    const write = await openStatus({ ...control.entity, kind: "Fire", vfx });
+    expect(screen.queryByLabelText("replaces borrowed ring")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText(/vfx.*must/)).toBeInTheDocument();
+    expect(write).not.toHaveBeenCalled();
+  });
+
+it.each([null, false])("retains a %j ring flag during unrelated edits", async (replaces_borrowed_ring) => {
+  const entity = { ...control.entity, kind: "Void", vfx: { effect: "control/dominate", replaces_borrowed_ring } };
+  const write = await openStatus(entity);
+  expect(screen.getByLabelText("replaces borrowed ring")).not.toBeChecked();
+  fireEvent.click(screen.getByLabelText("fixed strength"));
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(write).toHaveBeenCalledOnce());
+  expect(JSON.parse(write.mock.calls[0][2]).entity).toEqual({ ...entity, fixed_strength: true });
+});

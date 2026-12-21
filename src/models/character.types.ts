@@ -102,7 +102,24 @@ export function modelKeyProblem(key: unknown) {
     return "model_key must start with a lowercase letter, use up to 64 lowercase letters, digits, _, . or - and never end in . or -.";
 }
 
+export const BODY_RIGS = ["Fixed", "Hero"] as const;
+export const PLAYER_FLAGS = ["include_player_kit", "always_show_mana"] as const;
+
+export function characterPresentationProblem(entity: Character) {
+  const { body_rig, model_family } = entity;
+  if (body_rig != null && !BODY_RIGS.includes(body_rig))
+    return "body_rig must be Fixed, Hero or null.";
+  if (body_rig === "Hero" && model_family != null)
+    return "Hero cannot have a fixed model_family.";
+  for (const field of PLAYER_FLAGS)
+    if (entity[field] != null && typeof entity[field] !== "boolean")
+      return `${field} must be a boolean or null.`;
+}
+
 export type Character = {
+  body_rig?: (typeof BODY_RIGS)[number] | null;
+  include_player_kit?: boolean | null;
+  always_show_mana?: boolean | null;
   step_body?: AudioChoice<"step_body"> | null;
   metadata: Metadata;
   type: CharacterType;

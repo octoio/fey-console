@@ -3,8 +3,9 @@ import React from "react";
 import { EntityReferenceSelect } from "@components/common/entity-reference-select";
 import { IconFields } from "@components/common/icon-fields";
 import { EntityType } from "@models/common.types";
-import { Status, invalidEnrageBadge } from "@models/status.types";
-import { FlagField, NumberField, withField } from "./fields";
+import { ALL_DAMAGE_KINDS } from "@models/effect.types";
+import { Status, invalidEnrageBadge, invalidRingFlag, invalidVfxRecord } from "@models/status.types";
+import { FlagField, NumberField, SelectField, TextField, withField } from "./fields";
 
 const { Text } = Typography;
 
@@ -13,9 +14,40 @@ interface StatusFormProps {
   onChange: (entity: Status) => void;
 }
 
+function StatusVfxFields({ entity, onChange }: StatusFormProps) {
+  const { vfx, kind } = entity;
+  if (invalidVfxRecord(vfx))
+    return <Text type="danger">Invalid VFX record. Repair it in the source file.</Text>;
+
+  const setRing = (replaces_borrowed_ring: true | undefined) => {
+    const next = withField(vfx ?? { effect: "" }, { replaces_borrowed_ring });
+    const empty = next.effect === "" && Object.keys(next).length === 1;
+    onChange(withField(entity, { vfx: empty ? undefined : next }));
+  };
+  return (
+    <Space wrap>
+      {invalidRingFlag(vfx) ? (
+        <Button danger onClick={() => setRing(undefined)}>Clear invalid replaces_borrowed_ring</Button>
+      ) : (
+        <FlagField label="replaces borrowed ring" value={vfx?.replaces_borrowed_ring ?? undefined}
+          onChange={setRing} />
+      )}
+      {vfx && (
+        <>
+          <TextField label="status effect key" value={typeof vfx.effect === "string" ? vfx.effect : undefined}
+            onChange={(effect) => onChange({ ...entity, vfx: { ...vfx, effect: effect ?? "" } })} />
+          <SelectField label="status kind" options={ALL_DAMAGE_KINDS}
+            value={kind && ALL_DAMAGE_KINDS.includes(kind) ? kind : undefined}
+            onChange={(kind) => onChange({ ...entity, kind })} />
+        </>
+      )}
+    </Space>
+  );
+}
+
 // The duration a status owns (#559): every application lasts it, whatever applies it; empty = each application
 // carries its own. The apply sound (fey-rs#121) plays when the status takes hold; empty = silent. Fixed strength
-// (fey-rs#550): the applying skill's power and level do not scale the status. The mechanic, stack and effects are
+// (fey-rs#550): the applying skill's power and level do not scale the status. The mechanic and stack are
 // saved as read.
 export const StatusForm: React.FC<StatusFormProps> = ({ entity, onChange }) => (
   <Space wrap>
@@ -26,6 +58,7 @@ export const StatusForm: React.FC<StatusFormProps> = ({ entity, onChange }) => (
       step={0.5}
       onChange={(duration) => onChange(withField(entity, { duration }))}
     />
+    <StatusVfxFields entity={entity} onChange={onChange} />
     <IconFields kind="status" entity={entity} onChange={(patch) => onChange(withField(entity, patch))} />
     {invalidEnrageBadge(entity) ? (
       <Space>

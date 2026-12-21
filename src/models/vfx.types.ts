@@ -41,5 +41,6 @@ export type ProjectileVfx = {
 
 /** The effect on a character while it has the status, in the colour of the status's kind. */
 export type StatusVfx = {
+  replaces_borrowed_ring?: boolean | null;
   effect: string;
 };
