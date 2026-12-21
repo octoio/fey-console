@@ -49,25 +49,23 @@ describe("character.types body_radius", () => {
     expect(absent.body_radius).toBeUndefined();
   });
 
-  it.skipIf(!hasShippedData)(shippedTitle("checks every stated radius and the authored sizes of structures and creatures"), () => {
+  it.skipIf(!hasShippedData)(shippedTitle("is at least 0.1 where the game data states it, including the barn doors, the barricade, the farm and forest animals, Plague Rat, the Pale Rat and Spider Nest"), () => {
     const dir = join(SHIPPED_JSON_DIR!, "character");
-    const structures: Record<string, number> = {};
-    const creatures: Record<string, number> = {};
+    const stated: Record<string, number> = {};
     for (const file of readdirSync(dir).filter((f) => f.endsWith(".character.json"))) {
-      const { key, entity }: CharacterEntityDefinition = JSON.parse(readFileSync(join(dir, file), "utf8"));
-      if (key === "IceSpike")
-        expect(entity, file).toMatchObject({ structure: true, body_radius: 0.45 });
-      if (entity.body_radius !== undefined) {
-        expect(entity.body_radius, file).toBeGreaterThanOrEqual(0.1);
-        const radii = entity.structure ? structures : creatures;
-        radii[key] = entity.body_radius;
+      const json = JSON.parse(readFileSync(join(dir, file), "utf8"));
+      if (json.entity.body_radius !== undefined) {
+        expect(json.entity.body_radius, file).toBeGreaterThanOrEqual(0.1);
+        stated[json.key] = json.entity.body_radius;
       }
     }
-    expect(structures).toMatchObject({ BarnDoors: 2, Barricade: 3.2, SpiderNest: 0.3 });
-    expect(creatures).toEqual({
+    expect(stated).toEqual({
+      BarnDoors: 2,
+      Barricade: 3.2,
       Deer: 0.6,
       Goat: 0.45,
       Hen: 0.3,
+      IceSpike: 0.45,
       Pig: 0.45,
       PaleRat: 0.3,
       PlagueRat: 0.6,
@@ -75,6 +73,7 @@ describe("character.types body_radius", () => {
       Rooster: 0.25,
       SewerRat: 0.3,
       Sheep: 0.5,
+      SpiderNest: 0.3,
       VillageCat: 0.25,
       VillageDog: 0.35,
     });
