@@ -17,6 +17,7 @@ import {
 import { useSkillStore } from "@store/skill.store";
 import { learnableFreeSkillProblem, triggerFreeSkillProblems } from "@utils/free-skill-check";
 import { releaseError, releaseTarget } from "@utils/release-status";
+import { SkillPresentationFields } from "./skill-presentation-fields";
 
 const { Option } = Select;
 
@@ -157,6 +158,9 @@ export const SkillPropertiesSection: React.FC = () => {
           : <Input aria-label="Fallback clip" allowClear value={entity.fallback_clip ?? ""}
               onChange={(event) => setClip(event.target.value || undefined)} />}
       </Form.Item>
+
+      <SkillPresentationFields entity={entity}
+        onChange={(patch) => updateSkillEntity((current) => withField(current, patch))} />
 
       <Form.Item label="Skill icon">
         <IconFields kind="skill" entity={entity}

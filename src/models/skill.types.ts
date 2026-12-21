@@ -11,6 +11,7 @@ import { QualityType } from "./quality.types";
 import { RequirementEvaluation } from "./requirement.types";
 import { Trigger } from "./trigger.types";
 import { SkillVfx } from "./vfx.types";
+import { ALL_WEAPON_CATEGORIES, WeaponCategory } from "./weapon.types";
 import type { SkillIcon } from "./icon.types";
 
 export enum SkillCategory {
@@ -236,7 +237,38 @@ export function fallbackClipProblem(clip: unknown) {
     return "fallback_clip must be a nonempty string.";
 }
 
+export type AttackTiming = { type: "Cast" | "Strike" } | { type: "FirstEffectFor"; weapon: WeaponCategory };
+
+export function validTiming(timing: AttackTiming) {
+  return timing.type === "Cast" || timing.type === "Strike" ||
+    (timing.type === "FirstEffectFor" && ALL_WEAPON_CATEGORIES.includes(timing.weapon));
+}
+
+export function isVfxRecord(value: unknown) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function skillPresentationProblem({ attack_timing, clamp_cursor, vfx }: Skill) {
+  if (attack_timing != null && !validTiming(attack_timing))
+    return "attack_timing must be Cast, Strike or FirstEffectFor with a weapon category.";
+  if (clamp_cursor != null && typeof clamp_cursor !== "boolean") return "clamp_cursor must be a boolean.";
+  if (vfx == null) return;
+  if (!isVfxRecord(vfx)) return "vfx must be an object.";
+  if (vfx.show_all_links != null && typeof vfx.show_all_links !== "boolean")
+    return "vfx.show_all_links must be a boolean.";
+  const release = vfx.triggered_release;
+  if (release == null) return;
+  if (!isVfxRecord(release)) return "vfx.triggered_release must be an object.";
+  if (release.mirror != null && typeof release.mirror !== "boolean")
+    return "vfx.triggered_release.mirror must be a boolean.";
+  const scale = release.duration_scale;
+  if (scale != null && (!Number.isFinite(scale) || scale <= 0))
+    return "vfx.triggered_release.duration_scale must be a positive number.";
+}
+
 export type Skill = SkillIcon & {
+  attack_timing?: AttackTiming | null;
+  clamp_cursor?: boolean | null;
   fallback_clip?: string | null;
   metadata: Metadata;
   quality: QualityType;

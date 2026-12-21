@@ -225,7 +225,7 @@ it("refreshes the status snapshot after a successful write", async () => {
 
 async function pickChoice(label: string, choice: string) {
   fireEvent.mouseDown(screen.getByRole("combobox", { name: label }));
-  fireEvent.click(await screen.findByText(choice, { selector: ".ant-select-item-option-content" }));
+  fireEvent.click(await screen.findByText(choice, { selector: ".ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option-content" }));
 }
 
 function clearChoice(label: string) {
@@ -261,6 +261,11 @@ it("authors skill icons and clears overrides without changing other fields", asy
 
 it.each([
   { icon_glyph: ["Bolt"] }, { icon_element: "Ward" }, { icon_weapon: {} },
+  { attack_timing: "Cast" }, { attack_timing: { type: "Future" } },
+  { attack_timing: { type: "FirstEffectFor" } }, { attack_timing: { type: "FirstEffectFor", weapon: "Stick" } },
+  { clamp_cursor: 1 }, { vfx: [] }, { vfx: { show_all_links: "false" } },
+  { vfx: { triggered_release: true } }, { vfx: { triggered_release: { mirror: 0 } } },
+  ...[0, -1, "1"].map((duration_scale) => ({ vfx: { triggered_release: { duration_scale } } })),
   { fallback_clip: "" }, { fallback_clip: ["roar"] }, { fallback_clip: false },
 ])(
   "blocks malformed skill JSON %j", async (patch) => {
@@ -560,4 +565,81 @@ it("keeps existing VFX editable when the effect is cleared and the ring unchecke
   expect(JSON.parse(write.mock.calls[0][2]).entity).toStrictEqual({
     ...control.entity, kind: "Arcane", vfx: { effect: "arcane/aura" },
   });
+});
+
+it("saves timing, cursor and release edits without losing extension fields or explicit false", async () => {
+  const store = useSkillStore.getState();
+  const original = JSON.parse(skill(null));
+  const release = { future: 3, mirror: false };
+  const vfx = { future: 2, cast: "fire/gather", triggered_release: release };
+  Object.assign(original.entity, { attack_timing: { type: "Strike", future: 1 }, vfx });
+  store.importFromJson(JSON.stringify(original));
+  const entity = () => useSkillStore.getState().skillData!.entity;
+  render(<SkillPropertiesSection />);
+  await pickChoice("Attack timing", "First effect for Bow");
+  await pickChoice("Clamp cursor", "No");
+  await pickChoice("Show all links", "Yes");
+  fireEvent.change(screen.getByLabelText("Duration scale"), { target: { value: "0.7" } });
+  let text = "";
+  act(() => { text = store.exportToJson(); });
+  const directory = folder(null);
+  const { result } = renderHook(() => useFileOperations(directory, text, vi.fn(), vi.fn()));
+  act(() => result.current.setSelectedFile("shortcut.skill.json"));
+  await act(() => result.current.handleSaveToFile());
+  expect(JSON.parse(await fileUtils.readFile(directory, "shortcut.skill.json")).entity).toMatchObject({
+    future: 42, attack_timing: { type: "FirstEffectFor", weapon: "Bow", future: 1 }, clamp_cursor: false,
+    vfx: { ...vfx, show_all_links: true, triggered_release: { ...release, duration_scale: 0.7 } },
+  });
+  await pickChoice("Attack timing", "Cast");
+  expect(entity().attack_timing).toEqual({ type: "Cast", future: 1 });
+  clearChoice("Attack timing");
+  clearChoice("Clamp cursor");
+  clearChoice("Show all links");
+  fireEvent.click(screen.getByLabelText("Triggered release"));
+  expect(entity()).not.toHaveProperty("attack_timing");
+  expect(entity()).not.toHaveProperty("clamp_cursor");
+  expect(entity().vfx).toEqual({ future: 2, cast: "fire/gather" });
+  fireEvent.click(screen.getByLabelText("Triggered release"));
+  expect(entity().vfx?.triggered_release).toEqual({});
+  await pickChoice("Mirror", "Yes");
+  expect(entity().vfx?.triggered_release).toEqual({ mirror: true });
+});
+
+it("keeps unknown timing and malformed release values until explicit repair", () => {
+  const store = useSkillStore.getState();
+  const original = JSON.parse(skill(null));
+  const attack_timing = { type: "Future", weapon: "Bow" };
+  const vfx = { show_all_links: false, triggered_release: { future: 3, duration_scale: "bad" } };
+  Object.assign(original.entity, { attack_timing, vfx });
+  store.importFromJson(JSON.stringify(original));
+  const entity = () => useSkillStore.getState().skillData!.entity;
+  const { unmount } = render(<SkillPropertiesSection />);
+  fireEvent.click(screen.getByLabelText("Effort"));
+  expect(entity()).toMatchObject({ attack_timing, vfx });
+  expect(entity()).not.toHaveProperty("clamp_cursor");
+  fireEvent.click(screen.getByText("Clear invalid attack_timing"));
+  fireEvent.click(screen.getByText("Clear invalid duration_scale"));
+  expect(entity()).not.toHaveProperty("attack_timing");
+  expect(entity().vfx).toEqual({ show_all_links: false, triggered_release: { future: 3 } });
+  unmount();
+});
+
+it("rejects duration overflow before export and allows a repaired release to round-trip", () => {
+  const store = useSkillStore.getState();
+  const original = JSON.parse(skill(null));
+  original.entity.vfx = { triggered_release: { mirror: false, duration_scale: "overflow" } };
+  store.importFromJson(JSON.stringify(original).replace("\"overflow\"", "1e400"));
+  expect(() => store.exportToJson()).toThrow(/duration_scale/);
+  const { unmount } = render(<SkillPropertiesSection />);
+  fireEvent.click(screen.getByText("Clear invalid duration_scale"));
+  unmount();
+  expect(JSON.parse(store.exportToJson()).entity.vfx.triggered_release).toEqual({ mirror: false });
+});
+
+it("keeps an explicit null duration scale on export", () => {
+  const store = useSkillStore.getState();
+  const original = JSON.parse(skill(null));
+  original.entity.vfx = { triggered_release: { duration_scale: null } };
+  store.importFromJson(JSON.stringify(original));
+  expect(JSON.parse(store.exportToJson()).entity.vfx).toEqual(original.entity.vfx);
 });

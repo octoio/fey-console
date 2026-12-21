@@ -29,6 +29,7 @@ import {
   SkillChannel,
   SkillEntityDefinition,
   SkillMoveMode,
+  skillPresentationProblem,
   SkillTargetType,
 } from "@models/skill.types";
 import { actionProblem } from "@utils/action-presentation";
@@ -683,7 +684,11 @@ export const useSkillStore = create<SkillEditorState>()(
       exportToJson: () => {
         // Update skill data from nodes first
         get().nodesToSkill();
-        return JSON.stringify(get().skillData, null, 2);
+        const { skillData } = get();
+        // JSON.stringify would silently turn an overflowing duration into null.
+        const problem = skillData && skillPresentationProblem(skillData.entity);
+        if (problem) throw new Error(problem);
+        return JSON.stringify(skillData, null, 2);
       },
 
       importFromJson: (json) => {
