@@ -91,6 +91,8 @@ export class BalanceRules {
         return false;
       };
       const { loot, delirium, personal } = balance;
+      check("player_character", balance.player_character, EntityType.Character);
+      check("starting_stage", balance.starting_stage, EntityType.Stage);
       check("loot.personal_book", loot?.personal_book, EntityType.SkillBook);
       check("loot.reward_table", loot?.reward_table, EntityType.DropTable);
       check("loot.gear_table", loot?.gear_table, EntityType.DropTable);

@@ -362,6 +362,7 @@ describe("Balance rule references", () => {
     version: 1,
     id: `Test:${type}:${key}:1`,
   });
+  const player = ref("Character", "Hero");
   const quest = ref("Quest", "Swap");
   const stage = ref("Stage", "Destination");
   const toll = ref("Status", "Price");
@@ -388,10 +389,13 @@ describe("Balance rule references", () => {
       files[r.key + ".json"] = JSON.stringify({ ...r, entity: changes[r.key] ?? entity });
     };
     add(ref("Balance", "Rules"), {
+      player_character: player,
+      starting_stage: stage,
       delirium: { quest, shrine: { toll, boon } },
       loot,
       personal: { oath_broken: grant },
     });
+    add(player, {});
     add(quest, { stage });
     add(stage, { quest });
     add(toll, health);
@@ -409,6 +413,16 @@ describe("Balance rule references", () => {
 
   it("resolves later files, shared tables and role-specific status rules", async () => {
     expect(await scan()).toEqual([]);
+  });
+
+  it.each([
+    {},
+    { player_character: stage, starting_stage: player },
+    { player_character: ref("Character", "Missing"), starting_stage: ref("Stage", "Missing") },
+  ])("reports both invalid launch references for %j", async (Rules) => {
+    const problems = await scan({ Rules });
+    expect(problems).toContainEqual(expect.stringMatching(/Balance Rules player_character: .*Character/));
+    expect(problems).toContainEqual(expect.stringMatching(/Balance Rules starting_stage: .*Stage/));
   });
 
   it("accepts the minimum oath duration and optional stack flags", async () => {
