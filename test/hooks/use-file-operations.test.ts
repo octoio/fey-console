@@ -26,6 +26,7 @@ describe("useFileOperations Hook", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(fileUtils.readFile).mockRejectedValue(new DOMException("New file", "NotFoundError"));
   });
 
   describe("Initial State", () => {
@@ -173,8 +174,8 @@ describe("useFileOperations Hook", () => {
 
   describe("Save To File", () => {
     it("should save file successfully with selected file", async () => {
-      const testJsonInput = JSON.stringify({ skill: "fireball" });
-      const testFilePath = "skills/fireball.json";
+      const testJsonInput = JSON.stringify({ type: "Skill", entity: { skill: "fireball" } });
+      const testFilePath = "skills/fireball.skill.json";
 
       vi.mocked(fileUtils.writeFile).mockResolvedValue();
 
@@ -207,9 +208,9 @@ describe("useFileOperations Hook", () => {
     });
 
     it("should prioritize destination file over selected file", async () => {
-      const testJsonInput = JSON.stringify({ skill: "icebolt" });
-      const selectedFile = "skills/fireball.json";
-      const destinationFile = "skills/icebolt.json";
+      const testJsonInput = JSON.stringify({ type: "Skill", entity: { skill: "icebolt" } });
+      const selectedFile = "skills/fireball.skill.json";
+      const destinationFile = "skills/icebolt.skill.json";
 
       vi.mocked(fileUtils.writeFile).mockResolvedValue();
 
@@ -286,8 +287,8 @@ describe("useFileOperations Hook", () => {
     });
 
     it("should handle write errors", async () => {
-      const testJsonInput = JSON.stringify({ skill: "fireball" });
-      const testFilePath = "readonly/skills.json";
+      const testJsonInput = JSON.stringify({ type: "Skill", entity: { skill: "fireball" } });
+      const testFilePath = "readonly/skills.skill.json";
 
       vi.mocked(fileUtils.writeFile).mockRejectedValue(
         new Error("Permission denied"),
@@ -324,8 +325,8 @@ describe("useFileOperations Hook", () => {
 
   describe("Directory Handle Management", () => {
     it("should request directory handle when none provided", async () => {
-      const testJsonInput = JSON.stringify({ skill: "lightning" });
-      const testFilePath = "skills/lightning.json";
+      const testJsonInput = JSON.stringify({ type: "Skill", entity: { skill: "lightning" } });
+      const testFilePath = "skills/lightning.skill.json";
       const newDirectoryHandle = {} as FileSystemDirectoryHandle;
 
       vi.mocked(fileUtils.requestDirectoryHandle).mockResolvedValue(

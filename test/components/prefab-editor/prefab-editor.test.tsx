@@ -93,7 +93,22 @@ describe("PrefabEditor", { timeout: 30000 }, () => {
     expect(screen.getByRole("img", { name: "Room canvas" })).toBeInTheDocument();
   });
 
+  it.each([{ type: EntityType.Status }, { id: "different" }, { owner: "Other" }])(
+    "protects a prefab destination replaced with %j", async (change) => {
+      mockReadFile.mockResolvedValueOnce(prefabJson).mockResolvedValue(
+        JSON.stringify({ ...JSON.parse(prefabJson), ...change }),
+      );
+      render(<PrefabEditor files={[prefabFile]} directoryHandle={directoryHandle} />);
+      fireEvent.mouseDown(screen.getByRole("combobox", { name: "Room prefab file" }));
+      fireEvent.click(screen.getByText(prefabFile.name));
+      fireEvent.click(await screen.findByText("Save Room Prefab"));
+      await waitFor(() => expect(mockNotification.error).toHaveBeenCalled());
+      expect(mockWriteFile).not.toHaveBeenCalled();
+    },
+  );
+
   it("creates, edits and saves a prefab", async () => {
+    mockReadFile.mockRejectedValueOnce(new DOMException("Missing", "NotFoundError"));
     render(<PrefabEditor files={[]} directoryHandle={directoryHandle} />);
     fireEvent.change(screen.getByPlaceholderText("New prefab key (e.g. CryptHollowNest)"), {
       target: { value: "CryptNew" },
@@ -109,6 +124,9 @@ describe("PrefabEditor", { timeout: 30000 }, () => {
       "roomprefab/cryptnew.roomprefab.json",
       expect.stringContaining("\"type\": \"RoomPrefab\""),
     );
+    mockReadFile.mockResolvedValueOnce(mockWriteFile.mock.calls[0][2]);
+    fireEvent.click(screen.getByText("Save Room Prefab"));
+    await waitFor(() => expect(mockWriteFile).toHaveBeenCalledTimes(2));
   });
 
   it("shows live problems for a bad prefab id", async () => {

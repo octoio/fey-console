@@ -230,6 +230,8 @@ export type Skill = {
   breaks_on_hit?: boolean;
   /** true: the caster grunts (its character's `effort_sound`) when this skill's swing starts; absent = false. */
   effort?: boolean;
+  /** Enables the idle shortcut to release all control groups on the driven body. */
+  releases_status?: EntityReference | null;
   /** The caster must carry this status to cast the skill. */
   needs_status?: EntityReference;
   /** How many casts can be stocked; one charge comes back every cooldown. Absent = 1. */

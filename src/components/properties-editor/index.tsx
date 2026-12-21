@@ -40,6 +40,7 @@ export const PropertiesEditor: React.FC<PropertiesEditorProps> = ({
   const [path, setPath] = useState<string | null>(null);
   const [shields, setShields] = useState(shellStatuses);
   const request = useRef(0);
+  const loadedText = useRef("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -67,7 +68,9 @@ export const PropertiesEditor: React.FC<PropertiesEditorProps> = ({
     setDefinition(null);
     try {
       const text = await fileUtils.readFile(directoryHandle, filePath);
-      if (id === request.current) setDefinition(parsePropertiesFile(text));
+      if (id !== request.current) return;
+      setDefinition(parsePropertiesFile(text));
+      loadedText.current = text;
     } catch (error) {
       if (id !== request.current) return;
       setPath(null);
@@ -84,12 +87,20 @@ export const PropertiesEditor: React.FC<PropertiesEditorProps> = ({
     setSaving(true);
     try {
       const shield = definition.type === EntityType.Status
-        ? await checkStatusSave(directoryHandle, files, definition as StatusEntityDefinition)
+        ? await checkStatusSave(directoryHandle, files, path, definition as StatusEntityDefinition)
         : undefined;
       if (id !== request.current) return;
-      await fileUtils.writeFile(directoryHandle, path, serializeDefinition(definition));
+      const text = await fileUtils.readFile(directoryHandle, path);
+      if (id !== request.current) return;
+      const current = JSON.parse(text);
+      if (current?.type !== definition.type || current.id !== definition.id ||
+          (definition.type === EntityType.Status && text !== loadedText.current))
+        throw new Error(`${path} changed. Reopen the file before saving.`);
+      const saved = serializeDefinition(definition);
+      await fileUtils.writeFile(directoryHandle, path, saved);
       if (id !== request.current) return;
       if (definition.type === EntityType.Status) {
+        loadedText.current = saved;
         setShields((previous) => {
           const others = previous.filter((s) => s.reference.id !== definition.id);
           return shield ? [...others, shield] : others;

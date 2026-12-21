@@ -31,6 +31,7 @@ import {
   SkillTargetType,
 } from "@models/skill.types";
 import { ManaFacts, emptyManaFacts, withSkillCost } from "@utils/free-skill-check";
+import type { DominateStatus } from "@utils/release-status";
 import { StatusDurations } from "@utils/status-duration";
 
 interface SkillEditorState {
@@ -85,6 +86,7 @@ interface SkillEditorState {
   setManaFacts: (facts: ManaFacts) => void;
 
   // The statuses that own their duration (#559), by id
+  dominateStatuses: DominateStatus[];
   statusDurations: StatusDurations;
   setStatusDurations: (durations: StatusDurations) => void;
 
@@ -764,6 +766,7 @@ export const useSkillStore = create<SkillEditorState>()(
       setManaFacts: (facts) => {
         set({ manaFacts: facts });
       },
+      dominateStatuses: [],
       statusDurations: {},
       setStatusDurations: (statusDurations) => {
         set({ statusDurations });

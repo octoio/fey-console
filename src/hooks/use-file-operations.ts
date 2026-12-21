@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useSkillStore } from "@store/skill.store";
 import { fileUtils } from "@utils/file-utils";
+import { skillSaveProblem } from "@utils/release-status";
 
 export const useFileOperations = (
   directoryHandle: FileSystemDirectoryHandle | null,
@@ -8,7 +9,7 @@ export const useFileOperations = (
   setSuccess: (message: string | null) => void,
   setError: (message: string | null) => void,
 ) => {
-  const { importFromJson } = useSkillStore();
+  const { importFromJson, dominateStatuses = [] } = useSkillStore();
   const [selectedFile, setSelectedFile] = useState("");
   const [destinationFile, setDestinationFile] = useState("");
 
@@ -36,6 +37,12 @@ export const useFileOperations = (
     if (!filePath) return;
 
     try {
+      const problem = await skillSaveProblem(dirHandle, filePath, jsonInput, dominateStatuses);
+      if (problem) {
+        setSuccess(null);
+        setError(problem);
+        return;
+      }
       await fileUtils.writeFile(dirHandle, filePath, jsonInput);
       setSuccess(`Successfully wrote JSON to ${filePath}.`);
     } catch (err) {

@@ -138,6 +138,7 @@ export type StatusStack = {
 };
 
 export type Status = {
+  enrage_badge?: boolean | null;
   metadata: {
     title: string;
     description: string;
@@ -171,3 +172,6 @@ export type StatusEntityDefinition = {
   version: number;
   entity: Status;
 };
+
+export const invalidEnrageBadge = (status: Status) =>
+  status.enrage_badge != null && typeof status.enrage_badge !== "boolean";

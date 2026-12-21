@@ -88,6 +88,7 @@ describe("StageEditor ambience (fey-rs #121)", { timeout: 30000 }, () => {
       JSON.parse(mockWriteFile.mock.calls[0][2] as string).entity.ambience,
     ).toEqual({ key: "Picked" });
     expect(screen.getByLabelText("ambience key")).toHaveValue("Picked");
+    vi.mocked(fileUtils.readFile).mockResolvedValueOnce(mockWriteFile.mock.calls[0][2]);
     fireEvent.click(screen.getByRole("button", { name: "clear ambience" }));
     fireEvent.click(screen.getByText("Save Stage & Anchors"));
     await waitFor(() => expect(mockWriteFile).toHaveBeenCalledTimes(2));

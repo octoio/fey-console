@@ -17,6 +17,7 @@ import React, { useMemo, useState } from "react";
 import { MetadataInput } from "@components/stage-editor/field-inputs";
 import { ObstacleCard } from "@components/stage-editor/obstacle-card";
 import {
+  checkEntityDestination,
   entityFilePath,
   serializeDefinition,
 } from "@components/stage-editor/stage-file-utils";
@@ -79,11 +80,9 @@ export const PrefabEditor: React.FC<PrefabEditorProps> = ({
   const save = async () => {
     if (!definition || !directoryHandle) return;
     try {
-      await fileUtils.writeFile(
-        directoryHandle,
-        entityFilePath(files, EntityType.RoomPrefab, definition.key),
-        serializeDefinition(definition),
-      );
+      const path = entityFilePath(files, EntityType.RoomPrefab, definition.key);
+      await checkEntityDestination(directoryHandle, path, EntityType.RoomPrefab, definition, true);
+      await fileUtils.writeFile(directoryHandle, path, serializeDefinition(definition));
       store.markSaved();
       notification.success({
         message: `Saved ${definition.key}`,
@@ -103,7 +102,10 @@ export const PrefabEditor: React.FC<PrefabEditorProps> = ({
       (f) => f.name === `${definition.key.toLowerCase()}.roomprefab.json`,
     )?.path;
     try {
-      if (path) await fileUtils.deleteFile(directoryHandle, path);
+      if (path) {
+        await checkEntityDestination(directoryHandle, path, EntityType.RoomPrefab, definition);
+        await fileUtils.deleteFile(directoryHandle, path);
+      }
       notification.success({ message: `Deleted ${definition.key}` });
       store.close();
     } catch (error) {

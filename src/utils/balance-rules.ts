@@ -1,5 +1,5 @@
 import type { Balance } from "@models/balance.types";
-import { EntityReference, EntityReferences, EntityType } from "@models/common.types";
+import { EntityReference, EntityReferences, EntityType, validReference } from "@models/common.types";
 import { QualityType } from "@models/quality.types";
 import { ALL_STAT_TYPES } from "@models/stat.types";
 import { ALL_STATUS_DURATION_TYPES, Status } from "@models/status.types";
@@ -33,21 +33,13 @@ function statusProblem(role: Role, s: Status): string | undefined {
   if (first * stack.size <= -1) return "the full stack would take all maximum Health";
 }
 
-const namePattern = /^[a-zA-Z0-9_]{3,64}$/;
 function resolves(
   ref: EntityReference | undefined,
   type: EntityType,
   entities: EntityReferences,
 ): boolean {
   return (
-    ref?.type === type &&
-    typeof ref.owner === "string" &&
-    namePattern.test(ref.owner) &&
-    typeof ref.key === "string" &&
-    namePattern.test(ref.key) &&
-    Number.isInteger(ref.version) &&
-    ref.version >= 1 &&
-    ref.id === `${ref.owner}:${type}:${ref.key}:${ref.version}` &&
+    validReference(ref, type) &&
     entities[type].some(
       (r) => r.id === ref.id && r.owner === ref.owner && r.key === ref.key && r.version === ref.version,
     )

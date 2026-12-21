@@ -1,0 +1,80 @@
+import { EntityReference, EntityType, validReference } from "@models/common.types";
+import type { SkillEntityDefinition } from "@models/skill.types";
+import { Status, StatusControlMode } from "@models/status.types";
+import { fileUtils } from "./file-utils";
+
+export interface DominateStatus {
+  reference: EntityReference;
+  path: string;
+}
+
+export function dominateStatus(
+  definition: EntityReference & { entity?: Status },
+  path: string,
+): DominateStatus | undefined {
+  const mechanic = definition?.entity?.mechanic;
+  if (mechanic?.type !== "Control" || mechanic.mode !== StatusControlMode.Dominate ||
+      !validReference(definition, EntityType.Status)) return;
+  const { id, owner, type, key, version } = definition;
+  return { reference: { id, owner, type, key, version }, path };
+}
+
+// Both sides have canonical ids encoding the owner, type, key and version.
+export function releaseTarget(ref: EntityReference, statuses: DominateStatus[]) {
+  return validReference(ref, EntityType.Status)
+    ? statuses.find(({ reference }) => reference.id === ref.id)
+    : undefined;
+}
+
+export const releaseError = "releases_status must reference an existing Control status in Dominate mode.";
+
+function isSkill(value: Partial<SkillEntityDefinition> | null): value is SkillEntityDefinition {
+  return value?.type === EntityType.Skill && value.entity != null &&
+    typeof value.entity === "object" && !Array.isArray(value.entity);
+}
+
+// A new Save As file is allowed. An unreadable file is not evidence that the path is free.
+async function destinationProblem(directory: FileSystemDirectoryHandle, path: string) {
+  try {
+    const existing = JSON.parse(await fileUtils.readFile(directory, path));
+    if (!isSkill(existing)) return "Only an existing Skill may be overwritten.";
+  } catch (error) {
+    if (!(error instanceof DOMException && error.name === "NotFoundError"))
+      return `Cannot verify the destination ${path}.`;
+  }
+}
+
+// The JSON pane can be edited independently, and files may have changed since the scan.
+export async function skillSaveProblem(
+  directory: FileSystemDirectoryHandle,
+  path: string,
+  text: string,
+  statuses: DominateStatus[],
+): Promise<string | undefined> {
+  let definition;
+  try {
+    definition = JSON.parse(text);
+  } catch {
+    return "Invalid JSON";
+  }
+  if (!isSkill(definition)) return "Only a Skill definition can be saved here.";
+  const segments = path.split("/");
+  if (!/^.+\.skill\.json$/i.test(segments.at(-1)!) ||
+      segments.some((part) => !part || part === "." || part === ".." || part.includes("\\")))
+    return "Choose a relative path ending in .skill.json.";
+  if (statuses.some((s) => s.path.toLowerCase() === path.toLowerCase()))
+    return "Cannot overwrite a Dominate status with a skill.";
+
+  const ref = definition.entity.releases_status;
+  if (ref != null) {
+    const target = releaseTarget(ref, statuses);
+    if (!target) return releaseError;
+    try {
+      const current = JSON.parse(await fileUtils.readFile(directory, target.path));
+      if (dominateStatus(current, target.path)?.reference.id !== ref.id) return releaseError;
+    } catch {
+      return `${releaseError} Cannot read ${target.path}`;
+    }
+  }
+  return destinationProblem(directory, path);
+}

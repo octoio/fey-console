@@ -3,9 +3,10 @@ import { EntityType } from "@models/common.types";
 import { Curse, CurseEntityDefinition, curseRankError, shellStatus } from "@models/curse.types";
 import { QuestDifficultyEntityDefinition, QuestEntityDefinition } from "@models/quest.types";
 import { StatEntityDefinition } from "@models/stat.types";
-import { StatusEntityDefinition } from "@models/status.types";
+import { StatusEntityDefinition, invalidEnrageBadge } from "@models/status.types";
 import { FileInfo } from "@utils/entity-scanner";
 import { fileUtils } from "@utils/file-utils";
+import { dominateStatus, releaseError, releaseTarget } from "@utils/release-status";
 
 export type PropertiesDefinition =
   | QuestDifficultyEntityDefinition
@@ -33,23 +34,33 @@ export const parsePropertiesFile = (text: string): PropertiesDefinition => {
   return definition;
 };
 
-// Read the saved ranks, since the author may have changed their references since the scan.
+// Read current references because skill shortcuts and curse ranks may have changed since the scan.
 export async function checkStatusSave(
   directory: FileSystemDirectoryHandle,
   files: FileInfo[],
+  path: string,
   definition: StatusEntityDefinition,
 ) {
   const { id, owner, key, version, entity } = definition;
+  if (invalidEnrageBadge(entity)) throw new Error("enrage_badge must be a boolean or null.");
+  const target = dominateStatus({ ...definition, type: EntityType.Status }, path);
   const shield = shellStatus({ id, owner, key, version, type: EntityType.Status }, entity);
-  const curses = files.filter((file) => file.entityType === EntityType.Curse);
-  const texts = await Promise.all(curses.map((file) => fileUtils.readFile(directory, file.path)));
+  const sources = files.filter((file) => file.entityType === EntityType.Curse || file.entityType === EntityType.Skill);
+  const texts = await Promise.all(sources.map((file) => fileUtils.readFile(directory, file.path)));
   for (const [i, text] of texts.entries()) {
-    const curse = parsePropertiesFile(text);
+    const source = JSON.parse(text);
+    if (source.type === EntityType.Skill) {
+      const ref = source.entity?.releases_status;
+      if (ref?.id === id && (!target || !releaseTarget(ref, [target])))
+        throw new Error(`${sources[i].path}: ${releaseError}`);
+      continue;
+    }
+    const curse = source as CurseEntityDefinition;
     if (curse.type !== EntityType.Curse) continue;
     for (const [index, rank] of (curse.entity as Curse).ranks.entries()) {
       if (rank.shell_status?.id !== id || !rank.shells) continue;
       const error = curseRankError(rank, shield ? [shield] : []);
-      if (error) throw new Error(`${curses[i].path}, rank ${index + 1} uses ${key}. ${error}`);
+      if (error) throw new Error(`${sources[i].path}, rank ${index + 1} uses ${key}. ${error}`);
     }
   }
   return shield;
