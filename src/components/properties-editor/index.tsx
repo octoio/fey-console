@@ -1,19 +1,19 @@
 import { App as AntApp, Button, Empty, Select, Space, Typography } from "antd";
 import React, { useEffect, useRef, useState } from "react";
-import { entityFilePath, serializeDefinition } from "@components/stage-editor/stage-file-utils";
+import { serializeDefinition } from "@components/stage-editor/stage-file-utils";
 import { Character } from "@models/character.types";
 import { EntityReferences, EntityType } from "@models/common.types";
-import { Curse, ShellStatus, curseRankError, shellStatus } from "@models/curse.types";
+import { Curse, ShellStatus, curseRankError } from "@models/curse.types";
 import { Quest, QuestDifficulty } from "@models/quest.types";
 import { Stat } from "@models/stat.types";
-import { Status } from "@models/status.types";
+import { Status, StatusEntityDefinition } from "@models/status.types";
 import { useSkillStore } from "@store/skill.store";
 import { FileInfo } from "@utils/entity-scanner";
 import { fileUtils } from "@utils/file-utils";
 import { CharacterForm } from "./character-form";
 import { CurseForm } from "./curse-form";
 import { DifficultyForm } from "./difficulty-form";
-import { PROPERTIES_TYPES, PropertiesDefinition, parsePropertiesFile } from "./properties-file";
+import { PROPERTIES_TYPES, PropertiesDefinition, checkStatusSave, parsePropertiesFile } from "./properties-file";
 import { QuestForm } from "./quest-form";
 import { StatForm } from "./stat-form";
 import { StatusForm } from "./status-form";
@@ -40,9 +40,11 @@ export const PropertiesEditor: React.FC<PropertiesEditorProps> = ({
   const [path, setPath] = useState<string | null>(null);
   const [shields, setShields] = useState(shellStatuses);
   const request = useRef(0);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     setPath(null);
+    setSaving(false);
     setDefinition(null);
     return () => { request.current++; };
   }, [directoryHandle]);
@@ -77,17 +79,17 @@ export const PropertiesEditor: React.FC<PropertiesEditorProps> = ({
     (definition.entity as Curse).ranks.some((rank) => curseRankError(rank, shields));
 
   const save = async () => {
-    if (!definition || !directoryHandle || invalidRank) return;
+    if (!definition || !directoryHandle || !path || invalidRank || saving) return;
+    const id = request.current;
+    setSaving(true);
     try {
-      await fileUtils.writeFile(
-        directoryHandle,
-        entityFilePath(files, definition.type as EntityType, definition.key),
-        serializeDefinition(definition),
-      );
-      // A status edited in this folder can change which curses are valid.
+      const shield = definition.type === EntityType.Status
+        ? await checkStatusSave(directoryHandle, files, definition as StatusEntityDefinition)
+        : undefined;
+      if (id !== request.current) return;
+      await fileUtils.writeFile(directoryHandle, path, serializeDefinition(definition));
+      if (id !== request.current) return;
       if (definition.type === EntityType.Status) {
-        const ref = entityReferences.Status.find((s) => s.id === definition.id);
-        const shield = ref && shellStatus(ref, definition.entity as Status);
         setShields((previous) => {
           const others = previous.filter((s) => s.reference.id !== definition.id);
           return shield ? [...others, shield] : others;
@@ -95,7 +97,10 @@ export const PropertiesEditor: React.FC<PropertiesEditorProps> = ({
       }
       notification.success({ message: `Saved ${definition.key}` });
     } catch (error) {
-      notification.error({ message: "Failed to save file", description: String(error) });
+      if (id === request.current)
+        notification.error({ message: "Failed to save file", description: String(error) });
+    } finally {
+      if (id === request.current) setSaving(false);
     }
   };
 
@@ -128,7 +133,7 @@ export const PropertiesEditor: React.FC<PropertiesEditorProps> = ({
           style={{ width: 320 }}
           placeholder="Open a quest difficulty, quest, character, stat or curse"
           aria-label="Properties file"
-          disabled={!directoryHandle}
+          disabled={!directoryHandle || saving}
           value={path}
           onChange={load}
           options={propertiesFiles.map((file) => ({
@@ -136,7 +141,7 @@ export const PropertiesEditor: React.FC<PropertiesEditorProps> = ({
             label: `${file.name}`,
           }))}
         />
-        <Button type="primary" disabled={!definition || invalidRank} onClick={save}>
+        <Button type="primary" disabled={!definition || invalidRank || saving} onClick={save}>
           Save
         </Button>
       </Space>
