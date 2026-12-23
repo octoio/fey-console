@@ -22,7 +22,7 @@ describe("item chances per rank and per-player guarantees (fey-rs#369)", () => {
       skill_book_drops: [],
       item_chances: {
         normal: { equipment: 0.02, weapon: 0.01 },
-        elite: { equipment: 0.17, weapon: 0.08 },
+        strong: { equipment: 0.17, weapon: 0.08 },
         boss: { equipment: 0.17, weapon: 0.08 },
       },
     };
@@ -37,7 +37,7 @@ describe("item chances per rank and per-player guarantees (fey-rs#369)", () => {
         if (!hasGear) continue;
         const chances = table.item_chances;
         expect(chances, file).toBeDefined();
-        for (const rule of [chances!.normal, chances!.elite, chances!.boss]) {
+        for (const rule of [chances!.normal, chances!.strong, chances!.boss]) {
           for (const p of [rule.equipment, rule.weapon]) {
             expect(p, file).toBeGreaterThanOrEqual(0);
             expect(p, file).toBeLessThanOrEqual(1);

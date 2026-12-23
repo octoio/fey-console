@@ -5,7 +5,7 @@ import { Curse, CurseEntityDefinition, curseRankError, shellStatus } from "@mode
 import { iconProblem, statusIconFields } from "@models/icon.types";
 import { QuestDifficultyEntityDefinition, QuestEntityDefinition } from "@models/quest.types";
 import { StatEntityDefinition } from "@models/stat.types";
-import { StatusEntityDefinition, invalidEnrageBadge, statusVfxProblem } from "@models/status.types";
+import { StatusEntityDefinition, invalidEnrageBadge, statusPatchProblem, statusVfxProblem } from "@models/status.types";
 import { FileInfo } from "@utils/entity-scanner";
 import { fileUtils } from "@utils/file-utils";
 import { dominateStatus, releaseError, releaseTarget } from "@utils/release-status";
@@ -51,6 +51,8 @@ export async function checkStatusSave(
   if (invalidEnrageBadge(entity)) throw new Error("enrage_badge must be a boolean or null.");
   const vfxError = statusVfxProblem(entity);
   if (vfxError) throw new Error(vfxError);
+  const patchError = statusPatchProblem(entity);
+  if (patchError) throw new Error(patchError);
   const target = dominateStatus({ ...definition, type: EntityType.Status }, path);
   const shield = shellStatus({ id, owner, key, version, type: EntityType.Status }, entity);
   const sources = files.filter((file) => file.entityType === EntityType.Curse || file.entityType === EntityType.Skill);

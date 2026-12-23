@@ -69,7 +69,7 @@ vi.mock("antd", () => {
       <input
         type="number"
         value={value || ""}
-        onChange={(e) => onChange?.(parseFloat(e.target.value) || 0)}
+        onChange={(e) => onChange?.(e.target.value === "" ? null : parseFloat(e.target.value))}
         min={min}
         step={step}
         data-testid="ant-input-number"
@@ -91,7 +91,10 @@ vi.mock("@ant-design/icons", () => ({
 }));
 
 // The statuses that own their duration, as the scanner fills them
-const storeState = vi.hoisted(() => ({ statusDurations: {} as Record<string, number> }));
+const storeState = vi.hoisted(() => ({
+  statusDurations: {} as Record<string, number>,
+  damageTicks: {} as Record<string, boolean>,
+}));
 vi.mock("@store/skill.store", () => ({
   useSkillStore: (select: (state: typeof storeState) => unknown) => select(storeState),
 }));
@@ -233,6 +236,12 @@ vi.mock("@components/node-common", () => ({
   ),
   NodeInteractive: ({ children }: any) => (
     <div data-testid="node-interactive">{children}</div>
+  ),
+  NodeField: ({ children, label }: any) => (
+    <div>
+      <label>{label}</label>
+      {children}
+    </div>
   ),
   NodeScalers: ({ scalers, onChange, title }: any) => (
     <div data-testid="node-scalers">
@@ -453,6 +462,45 @@ describe("StatusEffectEditor", () => {
       );
       expect(screen.getByTestId("node-table")).toBeInTheDocument();
       expect(screen.queryByTestId("own-duration")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("Drain of a damage tick (#803)", () => {
+    afterEach(() => {
+      storeState.damageTicks = {};
+    });
+
+    const show = (change: Partial<StatusEffect> = {}) =>
+      render(<StatusEffectEditor statusEffect={{ ...mockStatusEffect, ...change }} onChange={mockOnChange} />);
+    const field = () => screen.queryByLabelText("Drain (share healed)");
+
+    it("is offered for a status that ticks damage", () => {
+      storeState.damageTicks = { "test-id": true };
+      show();
+      fireEvent.change(field()!, { target: { value: "0.5" } });
+      expect(mockOnChange).toHaveBeenCalledWith({ ...mockStatusEffect, drain: 0.5 });
+      expect(screen.queryByTestId("dry-drain")).not.toBeInTheDocument();
+    });
+
+    it("is not offered for another status, a status of no scanned folder or a dispel", () => {
+      storeState.damageTicks = { "test-id": false };
+      show().unmount();
+      expect(field()).not.toBeInTheDocument();
+      storeState.damageTicks = {};
+      show().unmount();
+      expect(field()).not.toBeInTheDocument();
+      storeState.damageTicks = { "test-id": true };
+      show({ dispel: true });
+      expect(field()).not.toBeInTheDocument();
+    });
+
+    it("says when the status ticks no damage, and clearing removes the key", () => {
+      storeState.damageTicks = { "test-id": false };
+      show({ drain: 1 });
+      expect(screen.getByTestId("dry-drain")).toHaveTextContent("ticks no damage");
+      fireEvent.change(field()!, { target: { value: "" } });
+      expect(mockOnChange).toHaveBeenCalled();
+      expect(mockOnChange.mock.calls.at(-1)![0]).toStrictEqual(mockStatusEffect);
     });
   });
 

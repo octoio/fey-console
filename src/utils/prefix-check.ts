@@ -1,6 +1,6 @@
 import type { PrefixSynergy } from "@models/balance.types";
 import { ALL_DAMAGE_KINDS, PREFIX_DAMAGE_KINDS } from "@models/effect.types";
-import { TriggerOn } from "@models/trigger.types";
+import { Trigger, TriggerOn } from "@models/trigger.types";
 import type { ArmourFacts } from "@utils/armour-check";
 
 function synergyProblems(where: string, synergy: PrefixSynergy): string[] {
@@ -25,12 +25,20 @@ function synergyProblems(where: string, synergy: PrefixSynergy): string[] {
   return problems;
 }
 
+// As fey-data's validate_trigger: only these events are raised by a tick of a status
+const TICK_EVENTS = [TriggerOn.Hit, TriggerOn.DamageTaken, TriggerOn.Heal, TriggerOn.Overheal];
+
+const skipTicksProblems = (owner: string, { skip_ticks, on }: Trigger): string[] =>
+  skip_ticks == null || TICK_EVENTS.includes(on)
+    ? []
+    : [`${owner} cannot skip status ticks on ${on}; a tick only raises Hit, DamageTaken, Heal and Overheal`];
+
 export function prefixProblems({
   balance,
   prefix,
-  kindFilters = [],
+  filteredTriggers = [],
 }: ArmourFacts): string[] {
-  const problems = kindFilters.flatMap(({ owner, trigger }) => {
+  const kinds = filteredTriggers.flatMap(({ owner, trigger }) => {
     if (trigger.kind === undefined) return [];
     if (!ALL_DAMAGE_KINDS.includes(trigger.kind))
       return [`${owner}: unknown damage kind for ${trigger.key}`];
@@ -45,6 +53,10 @@ export function prefixProblems({
       return [`${owner}: ${trigger.key} cannot filter ${trigger.on} by kind`];
     return [];
   });
+  const problems = [
+    ...kinds,
+    ...filteredTriggers.flatMap(({ owner, trigger }) => skipTicksProblems(`${owner}: ${trigger.key}`, trigger)),
+  ];
   if (balance === undefined) return problems;
   const where = `Balance ${balance}`;
   if (!prefix) return [...problems, `${where}: it has no prefix rules`];
@@ -90,6 +102,7 @@ export function prefixProblems({
       )
         problems.push(`${where}: unknown damage kind for ${key}`);
       checkChance(key, trigger.chance);
+      problems.push(...skipTicksProblems(`${where}: ${key}`, trigger));
       if (trigger.on !== TriggerOn.Hit && trigger.on !== TriggerOn.Crit)
         problems.push(`${where}: ${key} must trigger on Hit or Crit`);
     }

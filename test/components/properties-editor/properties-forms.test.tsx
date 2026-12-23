@@ -83,10 +83,10 @@ describe("DifficultyForm tier", { timeout: 30000 }, () => {
   });
 
   it("edits an affix and removes the last one with the list key", () => {
-    const tier = { order: 1, affixes: [{ name: "Fortified", stat: "Health" as never, multiplier: 1.1, min_rank: "Elite" as never }] };
+    const tier = { order: 1, affixes: [{ name: "Fortified", stat: "Health" as never, multiplier: 1.1, min_rank: "Strong" as never }] };
     const onChange = renderForm(difficulty(tier));
     fireEvent.change(screen.getByLabelText("affix 0 multiplier"), { target: { value: "1.3" } });
-    expect(saved(onChange).tier.affixes[0]).toMatchObject({ name: "Fortified", multiplier: 1.3, min_rank: "Elite" });
+    expect(saved(onChange).tier.affixes[0]).toMatchObject({ name: "Fortified", multiplier: 1.3, min_rank: "Strong" });
     fireEvent.click(screen.getByRole("button", { name: "Remove affix" }));
     expect("affixes" in saved(onChange).tier).toBe(false);
   });

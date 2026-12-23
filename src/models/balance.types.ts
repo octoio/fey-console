@@ -50,10 +50,30 @@ export interface Balance {
   /** The skill book chance, the cards of a pick and the loot range (#38). */
   loot: BalanceLoot;
   personal: { oath_broken: { status: EntityReference; durations: StatusDuration[] } };
+  /** The leaders of monster groups and what they share (#803). */
+  elite: BalanceElite;
   /** The flask, revive and health globe numbers (#38). */
   survival: BalanceSurvival;
   /** The mitigation, level difference, attack speed and crowd-control numbers (#38). */
   combat: BalanceCombat;
+}
+
+/**
+ * The Elites (#803): one body of a group of `min_group` or more may be its Elite, a Normal monster that carries one of
+ * the `buffs` for as long as it lives. A buff is the element: its title is the word before the monster's name, its
+ * triggers are what a hit of the Elite does.
+ */
+export interface BalanceElite {
+  /** The chance a group has an Elite, in [0, 1]. */
+  chance: number;
+  /** The fewest bodies of a group that may have one (whole, min 2). */
+  min_group: number;
+  /** What an Elite's maximum Health is multiplied by (min 1). */
+  health: number;
+  /** What every damage an Elite deals is multiplied by (min 1). */
+  damage: number;
+  /** The Elite buff statuses, at least one, each as likely as the others. */
+  buffs: EntityReference[];
 }
 
 /**

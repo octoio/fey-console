@@ -4,6 +4,7 @@ import { describe, it, expect } from "vitest";
 import {
   BalanceCombat,
   BalanceDelirium,
+  BalanceElite,
   BalanceLoot,
   BalanceProgression,
   BalanceSurvival,
@@ -105,6 +106,15 @@ const survival = (
   globe: { lifetime_secs: 20, ...over.globe },
 });
 
+const elite = (over: Partial<BalanceElite> = {}): BalanceElite => ({
+  chance: 0.25,
+  min_group: 2,
+  health: 3.5,
+  damage: 1.75,
+  buffs: [ref(EntityType.Status, "EliteBurning")],
+  ...over,
+});
+
 const combat = (
   over: {
     mitigation?: Partial<BalanceCombat["mitigation"]>;
@@ -135,6 +145,7 @@ const withCombat = (c: BalanceCombat) =>
     loot: loot(),
     survival: survival(),
     combat: c,
+    elite: elite(),
   });
 
 describe("balance tuning check (#38), as fey-data's", () => {
@@ -147,6 +158,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         loot: loot(),
         survival: survival(),
         combat: combat(),
+        elite: elite(),
       }),
     ).toEqual([]);
   });
@@ -161,6 +173,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         loot: loot(),
         survival: survival(),
         combat: combat(),
+        elite: elite(),
       }),
     ).toEqual([
       "Balance Global delirium shrine: delirium_points is 0, it must be a whole number of at least 1",
@@ -178,6 +191,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
           loot: loot(),
           survival: survival(),
           combat: combat(),
+          elite: elite(),
         }),
       ).toEqual([
         `Balance Global delirium: strong_points is ${strong_points}, it must be a whole number of at least 1`,
@@ -194,6 +208,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         loot: loot(),
         survival: survival(),
         combat: combat(),
+        elite: elite(),
       }),
     ).toEqual([
       "Balance Global progression: kill_xp is 0, it must be above 0",
@@ -210,6 +225,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         loot: loot(),
         survival: survival(),
         combat: combat(),
+        elite: elite(),
       }),
     ).toEqual([
       "Balance Global progression: points_per_level is 0, it must be above 0",
@@ -228,6 +244,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         loot: loot(),
         survival: survival(),
         combat: combat(),
+        elite: elite(),
       }),
     ).toEqual([
       "Balance Global progression: kill_xp_level_step is 1.5, it must be above 0 and at most 1",
@@ -246,6 +263,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         loot: loot(),
         survival: survival(),
         combat: combat(),
+        elite: elite(),
       }),
     ).toEqual([
       "Balance Global progression: skill_defaults.cooldown_per_level_max is 1.2, it must be above 0 and at most 1",
@@ -258,9 +276,34 @@ describe("balance tuning check (#38), as fey-data's", () => {
       "Balance Global: it has no delirium",
       "Balance Global: it has no threat",
       "Balance Global: it has no loot",
+      "Balance Global: it has no elite",
       "Balance Global: it has no survival",
       "Balance Global: it has no combat",
     ]);
+  });
+
+  const withElite = (e: BalanceElite) =>
+    balanceTuningProblems("Global", {
+      progression: progression(),
+      delirium: delirium(),
+      threat: threat(),
+      loot: loot(),
+      survival: survival(),
+      combat: combat(),
+      elite: e,
+    });
+
+  it("refuses Elite numbers outside their bounds (#803)", () => {
+    expect(withElite(elite({ chance: 1.5, min_group: 1, health: 0.5, damage: 0 }))).toEqual([
+      "Balance Global elite: chance is 1.5, it must be between 0 and 1",
+      "Balance Global elite: min_group is 1, it must be a whole number of at least 2",
+      "Balance Global elite: health is 0.5, it must be at least 1",
+      "Balance Global elite: damage is 0, it must be at least 1",
+    ]);
+  });
+
+  it("accepts the lowest Elite numbers (#803)", () => {
+    expect(withElite(elite({ chance: 0, min_group: 2, health: 1, damage: 1 }))).toEqual([]);
   });
 
   it("refuses a delirium chance outside [0, 1] (#541)", () => {
@@ -272,6 +315,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         loot: loot(),
         survival: survival(),
         combat: combat(),
+        elite: elite(),
       }),
     ).toEqual([
       "Balance Global delirium: chance_per_point is 1.5, it must be between 0 and 1",
@@ -288,6 +332,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         loot: loot({ skill_book_chance: 1.5 }),
         survival: survival(),
         combat: combat(),
+        elite: elite(),
       }),
     ).toEqual([
       "Balance Global loot: skill_book_chance is 1.5, it must be between 0 and 1",
@@ -303,6 +348,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         loot: loot({ pick_options: 0 }),
         survival: survival(),
         combat: combat(),
+        elite: elite(),
       }),
     ).toEqual([
       "Balance Global loot: pick_options is 0, it must be at least 1",
@@ -318,6 +364,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         loot: loot({ loot_range: 0 }),
         survival: survival(),
         combat: combat(),
+        elite: elite(),
       }),
     ).toEqual(["Balance Global loot: loot_range is 0, it must be above 0"]);
   });
@@ -331,6 +378,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         loot: loot(),
         survival: survival({ flask: { charges: 0 } }),
         combat: combat(),
+        elite: elite(),
       }),
     ).toEqual([
       "Balance Global survival: flask.charges is 0, it must be at least 1",
@@ -349,6 +397,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
           revive: { cost_fraction: 1.5, mana_fraction: 1 },
         }),
         combat: combat(),
+        elite: elite(),
       }),
     ).toEqual([
       "Balance Global survival: flask.heal_fraction is 0, it must be above 0 and at most 1",
@@ -369,6 +418,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
           globe: { lifetime_secs: 0 },
         }),
         combat: combat(),
+        elite: elite(),
       }),
     ).toEqual([
       "Balance Global survival: flask.cooldown_secs is -1, it must be above 0",

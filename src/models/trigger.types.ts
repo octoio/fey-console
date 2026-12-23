@@ -96,6 +96,8 @@ export type Trigger = {
   max_range?: number;
   /** Only events raised by effects of chain depth up to this one. */
   max_chain?: number;
+  /** true: not raised by a tick of a status (damage or healing over time). Only on Hit, DamageTaken, Heal and Overheal. */
+  skip_ticks?: boolean;
   /** How many more times this trigger may fire inside a chain it already fired in (absent or 0: never again). */
   repeats?: number;
   /** true: the effects raise no further triggers. */

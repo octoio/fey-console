@@ -34,6 +34,7 @@ import {
 import { actionProblem, authoredStrike, strikeRequirement, isActionNode, projectileProblem, type PreviewProjectile } from "@utils/action-presentation";
 import { ManaFacts, emptyManaFacts, withSkillCost } from "@utils/free-skill-check";
 import type { DominateStatus } from "@utils/release-status";
+import type { DamageTicks } from "@utils/status-drain-check";
 import { StatusDurations } from "@utils/status-duration";
 
 interface SkillEditorState {
@@ -91,6 +92,7 @@ interface SkillEditorState {
   comboFiles: { id: string; path: string }[];
   dominateStatuses: DominateStatus[];
   statusDurations: StatusDurations;
+  damageTicks: DamageTicks;
   setStatusDurations: (durations: StatusDurations) => void;
 
   // Helper to get entity references by type
@@ -793,6 +795,7 @@ export const useSkillStore = create<SkillEditorState>()(
       comboFiles: [],
       dominateStatuses: [],
       statusDurations: {},
+      damageTicks: {},
       setStatusDurations: (statusDurations) => {
         set({ statusDurations });
       },

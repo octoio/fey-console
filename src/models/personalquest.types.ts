@@ -4,6 +4,7 @@ import { QualityType } from "./quality.types";
 // Personal quest entity (personal_quest.atd): a goal one character pursues alone, on top of the
 // party quest, and what it gives (#356). The first one is a character's first weapon; the others
 // are the cards of the offer of three, drawn from the pool the character names (`personal_quests`).
+/** DefeatElites counts a credited kill of an Elite: a monster that carries an Elite buff (Balance `elite.buffs`). */
 export type PersonalGoalKind =
   | "DefeatMonsters"
   | "DefeatElites"

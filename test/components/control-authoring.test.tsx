@@ -377,8 +377,7 @@ it("authors skill icons and clears overrides without changing other fields", asy
   render(<SkillPropertiesSection />);
   await pickChoice("Icon glyph", "Bolt");
   await pickChoice("Icon element", "Frost");
-  await pickChoice("Icon weapon", "Bow");
-  expect(entity()).toMatchObject({ icon_glyph: "Bolt", icon_element: "Frost", icon_weapon: "Bow", future: 42 });
+  expect(entity()).toMatchObject({ icon_glyph: "Bolt", icon_element: "Frost", future: 42 });
   const directory = folder(null);
   const write = vi.spyOn(fileUtils, "writeFile").mockResolvedValue();
   let text = "";
@@ -387,12 +386,12 @@ it("authors skill icons and clears overrides without changing other fields", asy
   act(() => result.current.setSelectedFile("shortcut.skill.json"));
   await act(() => result.current.handleSaveToFile());
   expect(JSON.parse(write.mock.calls[0][2]).entity).toEqual(entity());
-  for (const label of ["Icon glyph", "Icon element", "Icon weapon"]) clearChoice(label);
-  for (const key of ["icon_glyph", "icon_element", "icon_weapon"]) expect(entity()).not.toHaveProperty(key);
+  for (const label of ["Icon glyph", "Icon element"]) clearChoice(label);
+  for (const key of ["icon_glyph", "icon_element"]) expect(entity()).not.toHaveProperty(key);
 });
 
 it.each([
-  { icon_glyph: ["Bolt"] }, { icon_element: "Ward" }, { icon_weapon: {} },
+  { icon_glyph: ["Bolt"] }, { icon_element: "Ward" },
   { attack_timing: "Cast" }, { attack_timing: { type: "Cast" } }, { attack_timing: { type: "Future" } },
   { attack_timing: { type: "FirstEffectFor" } }, { attack_timing: { type: "FirstEffectFor", weapon: "Stick" } },
   { clamp_cursor: 1 }, { vfx: [] }, { vfx: { show_all_links: "false" } },

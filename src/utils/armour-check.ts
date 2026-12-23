@@ -30,7 +30,8 @@ export interface ArmourFacts {
   /** The armour rules of the Balance entity; none while the folder has no Balance entity or it has no rules. */
   rules?: ArmourRules;
   prefix?: PrefixRules;
-  kindFilters?: { owner: string; trigger: Trigger }[];
+  /** The triggers that filter their events, by damage kind or by skipping status ticks. */
+  filteredTriggers?: { owner: string; trigger: Trigger }[];
   /** The progression, threat, loot, survival and combat blocks of the Balance entity (#38), for `balanceTuningProblems`. */
   tuning?: BalanceTuning;
   /** Every armour piece, by key. */
@@ -47,8 +48,8 @@ export const collectArmourFacts = (
   if (!json.entity) return;
   if (Array.isArray(json.entity.triggers)) {
     for (const trigger of json.entity.triggers as Trigger[]) {
-      if (trigger.kind !== undefined)
-        (facts.kindFilters ??= []).push({ owner: `${json.type} ${json.key}`, trigger });
+      if (trigger.kind !== undefined || trigger.skip_ticks != null)
+        (facts.filteredTriggers ??= []).push({ owner: `${json.type} ${json.key}`, trigger });
     }
   }
   if (json.type === "Balance") {

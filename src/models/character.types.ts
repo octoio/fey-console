@@ -63,7 +63,7 @@ export const ALL_FACTIONS: Faction[] = Object.values(Faction);
 /** How dangerous a monster is: drop tables gate and tilt their rewards by it. */
 export enum MonsterRank {
   Normal = "Normal",
-  Elite = "Elite",
+  Strong = "Strong",
   Boss = "Boss",
 }
 
@@ -165,7 +165,7 @@ export type Character = {
   health_growth?: number;
   /** Per-level stat growth and level cap. */
   level_growth?: LevelGrowth;
-  /** Normal (default), Elite or Boss. */
+  /** Normal (default), Strong or Boss. */
   rank?: MonsterRank;
   /** true: goes for hostile healers instead of the threat holder. */
   hunts_healers?: boolean;

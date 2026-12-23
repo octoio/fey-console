@@ -6,6 +6,16 @@ import { ALL_STATUS_DURATION_TYPES, Status } from "@models/status.types";
 
 type Role = "delirium.shrine.toll" | "delirium.shrine.boon" | "personal.oath_broken.status";
 
+// An Elite buff lasts as long as the body and is what a hit of the Elite does (#803), like fey-data's elite_buff_problem.
+function eliteBuffProblem(s: Status): string | undefined {
+  if (s.cannot_be_cleansed !== true) return "requires cannot_be_cleansed";
+  if (s.keeps_through_death === true) return "cannot have keeps_through_death: it ends with the body";
+  if (s.duration != null || s.break_burst != null)
+    return "lasts as long as the body: no duration and no break_burst";
+  if (s.mechanic?.type !== "StatChange") return "requires a StatChange status";
+  if (!s.triggers?.length) return "requires triggers: what a hit of the Elite does";
+}
+
 // First violation per role, like fey-data's rule_status_problem.
 function statusProblem(role: Role, s: Status): string | undefined {
   if (s.keeps_through_death !== true) return "requires keeps_through_death";
@@ -82,7 +92,7 @@ export class BalanceRules {
         );
         return false;
       };
-      const { loot, delirium, personal } = balance;
+      const { loot, delirium, personal, elite } = balance;
       check("player_character", balance.player_character, EntityType.Character);
       check("starting_stage", balance.starting_stage, EntityType.Stage);
       check("loot.personal_book", loot?.personal_book, EntityType.SkillBook);
@@ -101,12 +111,19 @@ export class BalanceRules {
         }
       }
 
-      const status = (role: Role, ref: EntityReference | undefined) => {
+      const status = (role: Role | "elite.buffs", ref: EntityReference | undefined) => {
         if (!check(role, ref, EntityType.Status) || !ref) return;
         const target = this.statuses.get(ref.id);
-        const reason = target ? statusProblem(role, target) : "missing status data";
+        const reason = !target ? "missing status data"
+          : role === "elite.buffs" ? eliteBuffProblem(target) : statusProblem(role, target);
         if (reason) warn(`${role} ${ref.key}: ${reason}`);
       };
+      // A Balance without the block is reported by balanceTuningProblems
+      if (elite) {
+        if (Array.isArray(elite.buffs) && elite.buffs.length)
+          elite.buffs.forEach((ref) => status("elite.buffs", ref));
+        else warn("elite.buffs: expected at least one Status");
+      }
       const grant = personal?.oath_broken;
       status("delirium.shrine.toll", delirium?.shrine?.toll);
       status("delirium.shrine.boon", delirium?.shrine?.boon);

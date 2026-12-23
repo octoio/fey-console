@@ -1,7 +1,7 @@
 import { EntityReference, HitType } from "./common.types";
 import { ALL_DAMAGE_KINDS, type DamageKind } from "./effect.types";
 import { StatType } from "./stat.types";
-import { Trigger } from "./trigger.types";
+import { Trigger, TriggerEffect } from "./trigger.types";
 import { StatusVfx, validVfxKey } from "./vfx.types";
 import type { StatusIcon } from "./icon.types";
 
@@ -138,6 +138,25 @@ export type StatusStack = {
   decay?: boolean;
 };
 
+/** When the bearer leaves a patch: each time it has walked that many metres in a fight, or where it dies. */
+export type PatchWhen = ["Steps", number] | "Death";
+
+/** An area the bearer of a status leaves on the ground (#803). */
+export type Patch = {
+  when: PatchWhen;
+  radius: number;
+  /** Seconds of warning before the first pulse; absent: it comes at once. */
+  delay?: number;
+  /** Seconds between two pulses; needs `seconds`. Absent: one pulse. */
+  every?: number;
+  /** Seconds the pulses go on after the first one: a whole multiple of `every`; needs `every`. */
+  seconds?: number;
+  /** What a pulse does to each enemy of the bearer in the patch: hits and statuses on the Selected Enemy. */
+  effects: TriggerEffect[];
+  /** The area effect shown on the ground. */
+  vfx: string;
+};
+
 export type Status = StatusIcon & {
   enrage_badge?: boolean | null;
   metadata: {
@@ -152,6 +171,8 @@ export type Status = StatusIcon & {
   break_burst?: number;
   /** Fire while the character has the status. */
   triggers?: Trigger[];
+  /** The areas the afflicted character leaves on the ground. */
+  patches?: Patch[];
   /** The effect on the afflicted character while the status lasts; presentation only. */
   vfx?: StatusVfx | null;
   /** Played at the character when the status takes hold (its first application, not a stack, refresh or tick); absent: silent. */
@@ -193,3 +214,55 @@ export function statusVfxProblem({ vfx, kind }: Status) {
 
 export const invalidEnrageBadge = (status: Status) =>
   status.enrage_badge != null && typeof status.enrage_badge !== "boolean";
+
+const TICKS_PER_SECOND = 30;
+const positive = (value: unknown) => typeof value === "number" && Number.isFinite(value) && value > 0;
+const whole = (value: number) => Math.abs(value - Math.round(value)) < 1e-6;
+
+// No hit fired a patch, so a hit takes no trigger share
+function pulses({ hit, status, skill, card_combo, exclude_other }: TriggerEffect) {
+  if (skill || card_combo != null || exclude_other != null || (hit && status)) return false;
+  if (hit && hit.trigger_share != null) return false;
+  const effect = hit ?? status;
+  return effect?.target_mechanic?.type === "Selected" && effect.target === "Enemy";
+}
+
+// As fey-data's validate_patch
+function patchProblem({ when, radius, delay, every, seconds, effects, vfx }: Patch): string | undefined {
+  if (when !== "Death" && !(Array.isArray(when) && when[0] === "Steps" && positive(when[1])))
+    return "when must be Death, or Steps with a distance above 0.";
+  if (!positive(radius)) return "radius must be above 0.";
+  if (delay != null && !positive(delay)) return "delay must be above 0.";
+  if ((every == null) !== (seconds == null)) return "every and seconds go together.";
+  if (every != null && seconds != null) {
+    if (!(every >= 0.1 && whole(every * TICKS_PER_SECOND)))
+      return `every must be at least 0.1 s and a whole number of ticks (${TICKS_PER_SECOND} a second).`;
+    if (!(Number.isFinite(seconds) && seconds >= every && whole(seconds / every)))
+      return "seconds must be a whole multiple of every.";
+  }
+  if (!Array.isArray(effects) || !effects.length || !effects.every(pulses))
+    return "effects must be hits or statuses on the Selected Enemy, with no skill, card combo, excluded target or trigger share.";
+  if (!validVfxKey(vfx)) return "vfx must be a lowercase effect key.";
+}
+
+export function statusPatchProblem({ patches }: Status) {
+  if (patches == null) return;
+  if (!Array.isArray(patches)) return "patches must be a list.";
+  for (const [index, patch] of patches.entries()) {
+    const problem = patchProblem(patch);
+    if (problem) return `Patch ${index + 1}: ${problem}`;
+  }
+}
+
+const pulseSummary = ({ hit, status }: TriggerEffect) => {
+  if (hit) return `${hit.hit_type} hit`;
+  return status && `${status.dispel ? "removes" : "applies"} ${status.status?.key}`;
+};
+
+/** One patch in words; only for a patch `statusPatchProblem` accepts. */
+export function patchSummary({ when, radius, delay, every, seconds, effects, vfx }: Patch) {
+  const where = when === "Death" ? "where it dies" : `every ${when[1]} m walked in a fight`;
+  const first = delay == null ? "at once" : `after ${delay} s`;
+  const beat = every == null ? `once ${first}` : `${first}, then every ${every} s for ${seconds} s`;
+  return `${where}: radius ${radius} m, pulses ${beat}, ${effects.map(pulseSummary).join(", ")}, shows ${vfx}`;
+}

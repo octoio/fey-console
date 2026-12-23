@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-empty-function */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { scanFolderForEntities } from "@utils/entity-scanner";
+import { prefixProblems } from "@utils/prefix-check";
 
 // Mock console methods to avoid cluttering test output
 const consoleSpy = {
@@ -375,6 +376,13 @@ describe("Balance rule references", () => {
   const oath = ref("Status", "Penalty");
   const book = ref("SkillBook", "Volume");
   const table = ref("DropTable", "Pool");
+  const buff = ref("Status", "EliteBurning");
+  const elite = {
+    cannot_be_cleansed: true,
+    mechanic: { type: "StatChange", stat: "AttackPower" },
+    stack: { size: 1 },
+    triggers: [{ key: "burn", on: "Hit", effects: [] }],
+  };
   const health = {
     keeps_through_death: true,
     cannot_be_cleansed: true,
@@ -388,7 +396,7 @@ describe("Balance rule references", () => {
     reward_book_quality: "Rare",
   };
   const grant = { status: oath, durations: [{ type: "Room", value: 0 }] };
-  const scan = async (changes: Record<string, unknown> = {}, reverse = false) => {
+  const scan = async (changes: Record<string, unknown> = {}, reverse = false, more: ReturnType<typeof ref>[] = []) => {
     const files: Record<string, string> = {};
     const add = (r: ReturnType<typeof ref>, entity: unknown) => {
       files[r.key + ".json"] = JSON.stringify({ ...r, entity: changes[r.key] ?? entity });
@@ -400,7 +408,9 @@ describe("Balance rule references", () => {
       delirium: { quest, shrine: { toll, boon } },
       loot,
       personal: { oath_broken: grant },
+      elite: { buffs: [buff] },
     });
+    add(buff, elite);
     add(player, {});
     add(quest, { stage });
     add(spider, { nest: { spawn_radius: 2 } });
@@ -416,7 +426,8 @@ describe("Balance rule references", () => {
     add(book, {});
     add(table, {});
     for (const key of ["Second", "Other"])
-      if (key in changes) add(ref("Quest", key), changes[key]);
+      if (changes[key] !== undefined) add(ref("Quest", key), changes[key]);
+    for (const extra of more) add(extra, {});
     const ordered = reverse ? Object.fromEntries(Object.entries(files).reverse()) : files;
     const directory = createMockFileSystemHandle(ordered) as unknown as FileSystemDirectoryHandle;
     return (await scanFolderForEntities("rules", directory)).balanceProblems;
@@ -600,6 +611,73 @@ describe("Balance rule references", () => {
     expect(await scan({ Destination: { quest: ref("Quest", "Other") } })).toEqual([
       expect.stringContaining("Swap"),
     ]);
+  });
+
+  it.each([
+    [{ cannot_be_cleansed: false }, "cannot_be_cleansed"],
+    [{ keeps_through_death: true }, "keeps_through_death"],
+    [{ duration: 4 }, "duration"],
+    [{ break_burst: 0.5 }, "break_burst"],
+    [{ mechanic: { type: "Shield" } }, "StatChange"],
+    [{ triggers: [] }, "triggers"],
+  ])("checks an Elite buff with %j (%s, #803)", async (change, reason) => {
+    expect(await scan({ EliteBurning: { ...elite, ...change } })).toEqual([
+      expect.stringMatching(new RegExp(`Balance Rules elite.buffs EliteBurning: .*${reason}`)),
+    ]);
+  });
+
+  it.each([
+    [[], "at least one Status"],
+    [[ref("Status", "Missing")], "existing Status"],
+  ])("refuses the Elite buffs %j (#803)", async (buffs, reason) => {
+    const rules = { nest_speed_per_level: 0, player_character: player, starting_stage: stage,
+      delirium: { quest, shrine: { toll, boon } }, loot, personal: { oath_broken: grant }, elite: { buffs } };
+    expect(await scan({ Rules: rules })).toEqual([expect.stringContaining(reason)]);
+  });
+
+  const drainingStatus = ref("Status", "Wound");
+  const application = (change = {}) => ({
+    triggers: [{ key: "wound", on: "Hit", effects: [{ status: { status: drainingStatus, drain: 1, ...change } }] }],
+  });
+  const scanDrain = (change: Record<string, unknown>, mechanic: object) =>
+    scan({ EliteBurning: { ...elite, ...application(change) }, Wound: { mechanic } },
+      false, [drainingStatus]);
+  const bleeds = { type: "HitOverTime", hit: "Damage", tick_rate: 1 };
+
+  it("accepts a drain on a status that ticks damage (#803)", async () => {
+    expect(await scanDrain({}, bleeds)).toEqual([]);
+    expect(await scanDrain({ drain: 5 }, bleeds)).toEqual([]);
+  });
+
+  it.each([
+    [{}, { type: "StatChange", stat: "AttackPower" }, "ticks no damage"],
+    [{}, { ...bleeds, hit: "Heal" }, "ticks no damage"],
+    [{ drain: 0 }, bleeds, "above 0 and at most 5"],
+    [{ drain: 6 }, bleeds, "above 0 and at most 5"],
+    [{ dispel: true }, bleeds, "cannot drain"],
+  ])("refuses the drain %j on the mechanic %j (#803)", async (change, mechanic, reason) => {
+    expect(await scanDrain(change, mechanic)).toEqual([
+      expect.stringMatching(new RegExp(`Status EliteBurning: .*Wound.*${reason}`)),
+    ]);
+  });
+
+  it.each([
+    ["Crit", false],
+    ["Kill", true],
+  ])("refuses skip_ticks on a %s trigger (#803)", async (on, value) => {
+    const files = { "a.status.json": JSON.stringify({ ...buff, entity: { triggers: [{ key: "burn", on, skip_ticks: value, effects: [] }] } }) };
+    const directory = createMockFileSystemHandle(files) as unknown as FileSystemDirectoryHandle;
+    const { armourFacts } = await scanFolderForEntities("rules", directory);
+    expect(prefixProblems(armourFacts)).toEqual([
+      `Status EliteBurning: burn cannot skip status ticks on ${on}; a tick only raises Hit, DamageTaken, Heal and Overheal`,
+    ]);
+  });
+
+  it.each(["Hit", "DamageTaken", "Heal", "Overheal"])("accepts skip_ticks on a %s trigger (#803)", async (on) => {
+    const files = { "a.status.json": JSON.stringify({ ...buff, entity: { triggers: [{ key: "burn", on, skip_ticks: true, effects: [] }] } }) };
+    const directory = createMockFileSystemHandle(files) as unknown as FileSystemDirectoryHandle;
+    const { armourFacts } = await scanFolderForEntities("rules", directory);
+    expect(prefixProblems(armourFacts)).toEqual([]);
   });
 
   it.each([

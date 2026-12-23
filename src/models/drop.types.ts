@@ -62,7 +62,7 @@ export type RarityWeights = {
 export type RarityCurve = {
   weights: RarityWeights;
   per_level?: number;
-  elite_tilt?: number;
+  strong_tilt?: number;
   boss_tilt?: number;
 };
 
@@ -87,7 +87,7 @@ export type ItemRule = {
 /** The item chances of a table per monster rank. */
 export type ItemChances = {
   normal: ItemRule;
-  elite: ItemRule;
+  strong: ItemRule;
   boss: ItemRule;
 };
 
@@ -104,7 +104,7 @@ export type GoldRule = {
 export type GoldDrops = {
   per_level?: number;
   normal: GoldRule;
-  elite: GoldRule;
+  strong: GoldRule;
   boss: GoldRule;
 };
 

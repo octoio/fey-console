@@ -8,6 +8,7 @@ import {
   EffectTargetMechanicInternal,
   StatusEffect,
 } from "@models/effect.types";
+import { dropUndefined } from "@models/generator.types";
 import {
   ALL_STATUS_DURATION_TYPES,
   StatusDurationType,
@@ -17,6 +18,7 @@ import { useSkillStore } from "@store/skill.store";
 import { createDefaultTargeting } from "@utils/mechanic";
 import {
   NodeTable,
+  NodeField,
   NodeEntityReference,
   NodeInteractive,
   NodeScalers,
@@ -78,6 +80,16 @@ export const StatusEffectEditor: React.FC<StatusEffectEditorProps> = ({
   const ownDuration = useSkillStore((state) =>
     effect.status ? state.statusDurations[effect.status.id] : undefined,
   );
+
+  // Only a status that ticks damage drains (#803); a drain already there stays in view to be cleared
+  const ticksDamage = useSkillStore((state) =>
+    effect.status ? state.damageTicks[effect.status.id] : undefined,
+  );
+  const offersDrain = effect.drain !== undefined || (ticksDamage === true && !effect.dispel);
+
+  const handleDrainChange = (drain: number | null) => {
+    onChange(dropUndefined({ ...effect, drain: drain ?? undefined }));
+  };
 
   // Columns for the durations table
   const durationColumns = [
@@ -159,6 +171,29 @@ export const StatusEffectEditor: React.FC<StatusEffectEditorProps> = ({
         label="Status"
         placeholder="Select status"
       />
+
+      {offersDrain && (
+        <NodeField label="Drain">
+          <NodeInteractive>
+            <InputNumber
+              size="small"
+              style={{ width: "100%" }}
+              aria-label="Drain (share healed)"
+              placeholder="Share of each tick that heals you"
+              value={effect.drain}
+              min={0.05}
+              max={5}
+              step={0.05}
+              onChange={handleDrainChange}
+            />
+          </NodeInteractive>
+          {ticksDamage === false && (
+            <Typography.Text type="danger" data-testid="dry-drain">
+              This status ticks no damage, so there is nothing to drain
+            </Typography.Text>
+          )}
+        </NodeField>
+      )}
 
       {ownDuration === undefined ? (
         <NodeTable<StatusDuration>

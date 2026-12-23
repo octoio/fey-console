@@ -1,5 +1,4 @@
 import { ALL_VFX_ELEMENTS, VfxElement } from "./vfx.types";
-import { ALL_WEAPON_CATEGORIES, WeaponCategory } from "./weapon.types";
 
 // common.atd
 export enum IconGlyph {
@@ -32,7 +31,6 @@ type Icon = { icon_glyph?: IconGlyph | null };
 
 export type SkillIcon = Icon & {
   icon_element?: VfxElement | null;
-  icon_weapon?: WeaponCategory | null;
 };
 
 export type StatusIcon = Icon & { icon_harmful?: boolean | null };
@@ -41,7 +39,6 @@ const glyph = { key: "icon_glyph", label: "Icon glyph", choices: Object.values(I
 export const skillIconFields = [
   glyph,
   { key: "icon_element", label: "Icon element", choices: ALL_VFX_ELEMENTS },
-  { key: "icon_weapon", label: "Icon weapon", choices: ALL_WEAPON_CATEGORIES },
 ] as const;
 export const statusIconFields = [
   glyph,

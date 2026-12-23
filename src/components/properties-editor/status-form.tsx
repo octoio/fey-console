@@ -4,7 +4,14 @@ import { EntityReferenceSelect } from "@components/common/entity-reference-selec
 import { IconFields } from "@components/common/icon-fields";
 import { EntityType } from "@models/common.types";
 import { ALL_DAMAGE_KINDS } from "@models/effect.types";
-import { Status, invalidEnrageBadge, invalidRingFlag, invalidVfxRecord } from "@models/status.types";
+import {
+  Status,
+  invalidEnrageBadge,
+  invalidRingFlag,
+  invalidVfxRecord,
+  patchSummary,
+  statusPatchProblem,
+} from "@models/status.types";
 import { FlagField, NumberField, SelectField, TextField, withField } from "./fields";
 
 const { Text } = Typography;
@@ -50,10 +57,23 @@ function StatusVfxFields({ entity, saved, onChange }: StatusFormProps) {
   );
 }
 
+// The areas the status leaves on the ground (#803), to read; they are saved as read
+function PatchSummaries({ entity }: { entity: Status }) {
+  const problem = statusPatchProblem(entity);
+  if (problem) return <Text type="danger">{problem} Repair it in the source file.</Text>;
+  return (
+    <>
+      {entity.patches?.map((patch, index) => (
+        <Text type="secondary" key={index}>{`Patch ${index + 1}: ${patchSummary(patch)}`}</Text>
+      ))}
+    </>
+  );
+}
+
 // The duration a status owns (#559): every application lasts it, whatever applies it; empty = each application
 // carries its own. The apply sound (fey-rs#121) plays when the status takes hold; empty = silent. Fixed strength
-// (fey-rs#550): the applying skill's power and level do not scale the status. The mechanic and stack are
-// saved as read.
+// (fey-rs#550): the applying skill's power and level do not scale the status. The mechanic, stack, triggers and
+// patches are saved as read.
 export const StatusForm: React.FC<StatusFormProps> = ({ entity, saved, onChange }) => (
   <Space wrap>
     <NumberField
@@ -100,5 +120,6 @@ export const StatusForm: React.FC<StatusFormProps> = ({ entity, saved, onChange 
         }
       />
     </Space>
+    <PatchSummaries entity={entity} />
   </Space>
 );

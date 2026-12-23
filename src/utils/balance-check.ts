@@ -1,6 +1,7 @@
 import {
   BalanceCombat,
   BalanceDelirium,
+  BalanceElite,
   BalanceLoot,
   BalanceProgression,
   BalanceSacrificeShrine,
@@ -13,9 +14,9 @@ import {
  * validation of `balance.atd`: every number is above 0 (the default XP chart's base at least 1), the kill XP shares and
  * the cap of a skill's cooldown cut per level are at most 1, the skill book chance and the two delirium chances (#541) lie in [0, 1], its strong unease starts at a whole number of points of at least 1, the Whispering Shrine's chances lie in [0, 1] with its reward and delirium chances summing to at most 1 and its counts are whole, a pick offers at
  * least 1 card, a full flask holds at least 1 charge, every survival fraction lies in (0, 1] and every survival
- * duration is above 0; the mitigation cap and the level damage limit lie in (0, 1), the lowest attack speed lies above
+ * duration is above 0; the Elite chance lies in [0, 1], its smallest group is a whole number of at least 2 and its Health and damage factors are at least 1 (#803); the mitigation cap and the level damage limit lie in (0, 1), the lowest attack speed lies above
  * 0 and below the highest, and the diminishing steps are not empty, each in [0, 1], none larger than the one before
- * it; fey-data cannot parse a Balance entity without any of the six blocks.
+ * it; fey-data cannot parse a Balance entity without any of the seven blocks.
  */
 
 /** What the rule reads of a Balance entity. */
@@ -24,6 +25,7 @@ export interface BalanceTuning {
   delirium?: BalanceDelirium;
   threat?: BalanceThreat;
   loot?: BalanceLoot;
+  elite?: BalanceElite;
   survival?: BalanceSurvival;
   combat?: BalanceCombat;
 }
@@ -126,7 +128,19 @@ const combatProblems = (where: string, c: BalanceCombat): string[] => {
   ];
 };
 
-/** What is wrong with the progression, delirium, threat, loot, survival and combat numbers of the Balance entity `key`, one message each. */
+/** What is wrong with the Elite numbers (#803), as fey-data's `elite_rules`; the buffs are `BalanceRules`'. */
+const eliteProblems = (where: string, e: BalanceElite): string[] => [
+  ...failing(where, { chance: e.chance }, between01, "between 0 and 1"),
+  ...failing(where, { min_group: e.min_group }, wholeFrom(2), "a whole number of at least 2"),
+  ...failing(
+    where,
+    { health: e.health, damage: e.damage },
+    (v) => Number.isFinite(v) && v >= 1,
+    "at least 1",
+  ),
+];
+
+/** What is wrong with the progression, delirium, threat, loot, elite, survival and combat numbers of the Balance entity `key`, one message each. */
 export const balanceTuningProblems = (
   key: string,
   b: BalanceTuning,
@@ -137,6 +151,7 @@ export const balanceTuningProblems = (
     ...(b.delirium ? [] : [`${where}: it has no delirium`]),
     ...(b.threat ? [] : [`${where}: it has no threat`]),
     ...(b.loot ? [] : [`${where}: it has no loot`]),
+    ...(b.elite ? [] : [`${where}: it has no elite`]),
     ...(b.survival ? [] : [`${where}: it has no survival`]),
     ...(b.combat ? [] : [`${where}: it has no combat`]),
   ];
@@ -224,6 +239,7 @@ export const balanceTuningProblems = (
         ),
       ]
     : [];
+  const elite = b.elite ? eliteProblems(`${where} elite`, b.elite) : [];
   const s = b.survival;
   const survival = s
     ? [
@@ -263,6 +279,7 @@ export const balanceTuningProblems = (
     ...delirium,
     ...threat,
     ...loot,
+    ...elite,
     ...survival,
     ...combat,
   ];
