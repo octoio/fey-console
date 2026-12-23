@@ -152,6 +152,8 @@ export type Character = {
   female_effort_sound?: EntityReference;
   /** The cry the monster lets out the first time it turns on the party, once per monster and stage (absent: silent). */
   aggro_sound?: EntityReference;
+  /** The creature's attack voice, heard where a skill it casts says AttackVoice (absent: silent). */
+  attack_sound?: EntityReference;
   /** The call an ambient animal lets out now and then where it can be heard (absent: silent). */
   call_sound?: EntityReference;
   enrage?: Enrage;

@@ -285,6 +285,15 @@ export const CharacterForm: React.FC<CharacterFormProps> = ({ entity, onChange }
           />
         </Space>
         <Space direction="vertical">
+          <Text strong>attack sound</Text>
+          <EntityReferenceSelect
+            entityType={EntityType.Sound}
+            value={entity.attack_sound?.key}
+            placeholder="attack sound"
+            onChange={(attack_sound) => set({ attack_sound: attack_sound.key ? attack_sound : undefined })}
+          />
+        </Space>
+        <Space direction="vertical">
           <Text strong>call sound</Text>
           <EntityReferenceSelect
             entityType={EntityType.Sound}

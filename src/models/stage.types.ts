@@ -46,7 +46,6 @@ export interface DrainWarning {
     sound: EntityReference;
     offset_ticks: number[];
     gain: number;
-    pitched: boolean;
   }[];
   eye_rows: number;
   eye_columns: number;

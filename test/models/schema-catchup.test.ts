@@ -35,6 +35,7 @@ import {
   SkillActionNodeType,
   type Skill,
   type SkillActionCallDrainNode,
+  type SkillActionAttackVoiceNode,
   type SkillActionInterruptNode,
 } from "@models/skill.types";
 import { GateOpening, type Stage } from "@models/stage.types";
@@ -283,6 +284,13 @@ describe("skill and effect additions", () => {
 });
 
 describe("character and status additions", () => {
+  it("has a creature's attack_sound and the AttackVoice node that plays it (fey-rs #121)", () => {
+    const character: Pick<Character, "attack_sound"> = { attack_sound: ref(EntityType.Sound, "VocalRat") };
+    const node: SkillActionAttackVoiceNode = { type: SkillActionNodeType.AttackVoice, name: "Vocal" };
+    expect(JSON.parse(serializeDefinition(character))).toEqual(character);
+    expect(node.type).toBe("AttackVoice");
+  });
+
   it("has a nest, swims, lurks, death_sound and the Beast type", () => {
     const character: Pick<
       Character,

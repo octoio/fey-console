@@ -107,8 +107,7 @@ export const PropertiesEditor: React.FC<PropertiesEditorProps> = ({
         if (problem) throw new Error(problem);
       }
       if (definition.type === EntityType.Sound) {
-        const { family, suppress_generic } = definition.entity as Sound;
-        const problem = audioProblem("family", family) ?? audioProblem("suppress_generic", suppress_generic);
+        const problem = audioProblem("family", (definition.entity as Sound).family);
         if (problem) throw new Error(problem);
       }
       const shield = definition.type === EntityType.Status

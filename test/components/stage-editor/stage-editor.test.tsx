@@ -239,7 +239,7 @@ describe("StageEditor", () => {
 
   const sound = {
     sound: { owner: "Octoio", type: EntityType.Sound, key: "Rumble", version: 1, id: "Octoio:Sound:Rumble:1" },
-    gain: 0, pitched: false, offset_ticks: [0, 2],
+    gain: 0, offset_ticks: [0, 2],
   };
   const warning = { sounds: [sound], eye_rows: 1, eye_columns: 16, notice: "", notice_gap_ticks: 0 };
 
@@ -261,7 +261,7 @@ describe("StageEditor", () => {
   it.each([
     { eye_rows: 0 }, { eye_columns: 17 }, { notice_gap_ticks: -1 }, { notice: null },
     { sounds: null }, { sounds: [null] },
-    ...[ { gain: -1 }, { pitched: 1 }, { sound: villageStage.entity.anchors[0] },
+    ...[ { gain: -1 }, { sound: villageStage.entity.anchors[0] },
       ...[[], [-1], [0.5], [2, 2], [2, 1]].map((offset_ticks) => ({ offset_ticks })),
     ].map((patch) => ({ sounds: [{ ...sound, ...patch }] })),
   ])("rejects malformed drain warnings (%#)", (patch) => {

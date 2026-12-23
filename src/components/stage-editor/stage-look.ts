@@ -138,7 +138,6 @@ function checkDrainWarning(problems: string[], warning: StageLook["drain_warning
     const at = `${path}.sounds[${i}]`;
     if (!validReference(sound?.sound, EntityType.Sound)) problems.push(`Invalid Sound reference in ${at}.sound.`);
     if (!Number.isFinite(sound?.gain) || sound.gain < 0) problems.push(`Set ${at}.gain to zero or greater.`);
-    if (typeof sound?.pitched !== "boolean") problems.push(`Provide a boolean for ${at}.pitched.`);
     const ticks = sound?.offset_ticks;
     if (!Array.isArray(ticks) || !ticks.length ||
         !ticks.every((tick, j) => Number.isInteger(tick) && tick >= 0 && (!j || tick > ticks[j - 1])))

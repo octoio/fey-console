@@ -59,6 +59,7 @@ export enum SkillActionNodeType {
   Cleanse = "Cleanse",
   Bubble = "Bubble",
   CallDrain = "CallDrain",
+  AttackVoice = "AttackVoice",
 }
 
 export const presentationRoles = {
@@ -217,6 +218,14 @@ export type SkillActionCleanseNode = SkillActionNode & {
  */
 export type SkillActionCallDrainNode = SkillActionNode & {
   type: SkillActionNodeType.CallDrain;
+};
+
+/**
+ * The caster's own attack voice (its character's `attack_sound`), or nothing for a caster without
+ * one. A skill says a creature's voice only this way: fey-data refuses a Sound node naming it.
+ */
+export type SkillActionAttackVoiceNode = SkillActionNode & {
+  type: SkillActionNodeType.AttackVoice;
 };
 
 /**
