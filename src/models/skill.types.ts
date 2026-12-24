@@ -240,6 +240,8 @@ export type SkillChannel = {
   pulse_cost: number;
   /** Degrees per second the beam follows the aim; 0 keeps the starting direction. */
   turn_rate: number;
+  /** Loops at the caster for as long as the channel is held. */
+  hold_sound?: EntityReference;
 };
 
 export function fallbackClipProblem(clip: unknown) {

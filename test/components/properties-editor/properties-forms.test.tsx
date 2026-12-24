@@ -628,7 +628,11 @@ describe("sound fields (fey-rs #121)", { timeout: 30000 }, () => {
     expect(key in saved(onChange)).toBe(false);
   });
 
-  it("StatusForm apply sound: picking writes it and clearing removes the key", () => {
+  it.each([
+    ["apply sound", "apply_sound"],
+    ["hold sound", "hold_sound"],
+    ["end sound", "end_sound"],
+  ] as const)("StatusForm %s: picking writes it and clearing removes the key", (label, key) => {
     const status = {
       metadata: { title: "Evasive", description: "" },
       mechanic: { type: StatusEffectMechanicType.StatChange } as Status["mechanic"],
@@ -636,12 +640,12 @@ describe("sound fields (fey-rs #121)", { timeout: 30000 }, () => {
     } as Status;
     const onChange = vi.fn();
     const { rerender } = render(<StatusForm entity={status} onChange={onChange} />);
-    fireEvent.click(screen.getByRole("button", { name: "pick apply sound" }));
-    expect(saved(onChange).apply_sound).toEqual({ key: "Picked" });
-    rerender(<StatusForm entity={{ ...status, apply_sound: { key: "Picked" } } as Status} onChange={onChange} />);
-    expect(screen.getByLabelText("apply sound key")).toHaveValue("Picked");
-    fireEvent.click(screen.getByRole("button", { name: "clear apply sound" }));
-    expect("apply_sound" in saved(onChange)).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: `pick ${label}` }));
+    expect(saved(onChange)[key]).toEqual({ key: "Picked" });
+    rerender(<StatusForm entity={{ ...status, [key]: { key: "Picked" } } as Status} onChange={onChange} />);
+    expect(screen.getByLabelText(`${label} key`)).toHaveValue("Picked");
+    fireEvent.click(screen.getByRole("button", { name: `clear ${label}` }));
+    expect(key in saved(onChange)).toBe(false);
   });
 });
 

@@ -16,6 +16,13 @@ import { FlagField, NumberField, SelectField, TextField, withField } from "./fie
 
 const { Text } = Typography;
 
+/** The sounds of a status: as it takes hold, while it is on, as it lets go. */
+const STATUS_SOUNDS = [
+  ["apply_sound", "apply sound"],
+  ["hold_sound", "hold sound"],
+  ["end_sound", "end sound"],
+] as const;
+
 interface StatusFormProps {
   entity: Status;
   saved?: Status;
@@ -104,22 +111,18 @@ export const StatusForm: React.FC<StatusFormProps> = ({ entity, saved, onChange 
       value={entity.fixed_strength}
       onChange={(fixed_strength) => onChange(withField(entity, { fixed_strength }))}
     />
-    <Space direction="vertical">
-      <Text strong>apply sound</Text>
-      <EntityReferenceSelect
-        entityType={EntityType.Sound}
-        value={entity.apply_sound?.key}
-        placeholder="apply sound"
-        // Clearing the key leaves the status silent: the field is removed
-        onChange={(apply_sound) =>
-          onChange(
-            withField(entity, {
-              apply_sound: apply_sound.key ? apply_sound : undefined,
-            }),
-          )
-        }
-      />
-    </Space>
+    {STATUS_SOUNDS.map(([key, label]) => (
+      <Space direction="vertical" key={key}>
+        <Text strong>{label}</Text>
+        <EntityReferenceSelect
+          entityType={EntityType.Sound}
+          value={entity[key]?.key}
+          placeholder={label}
+          // Clearing the key leaves that moment silent: the field is removed
+          onChange={(sound) => onChange(withField(entity, { [key]: sound.key ? sound : undefined }))}
+        />
+      </Space>
+    ))}
     <PatchSummaries entity={entity} />
   </Space>
 );

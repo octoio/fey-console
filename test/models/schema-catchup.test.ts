@@ -22,6 +22,7 @@ import {
   type HitEffect,
 } from "@models/effect.types";
 import { GENERATOR_VERSION } from "@models/generator.types";
+import type { ProjectileArc } from "@models/projectile.types";
 import {
   drainProblem,
   questNodeChildren,
@@ -37,6 +38,7 @@ import {
   type SkillActionCallDrainNode,
   type SkillActionAttackVoiceNode,
   type SkillActionInterruptNode,
+  type SkillChannel,
 } from "@models/skill.types";
 import { GateOpening, type Stage } from "@models/stage.types";
 import {
@@ -371,4 +373,12 @@ describe("stage, anchor and animation additions", () => {
 it("preserves zero breeding speed growth", () => {
   const balance: Pick<Balance, "nest_speed_per_level"> = { nest_speed_per_level: 0 };
   expect(JSON.parse(serializeDefinition(balance))).toEqual(balance);
+});
+
+it("keeps the sounds of a held channel and of a landing (fey-rs#944)", () => {
+  const sound = ref(EntityType.Sound, "Land");
+  const channel: SkillChannel = { pulse_interval: 0.5, pulse_cost: 1, turn_rate: 0, hold_sound: sound };
+  const shot: Pick<ProjectileArc, "land_sound"> = { land_sound: sound };
+  expect(JSON.parse(serializeDefinition(channel))).toEqual(channel);
+  expect(JSON.parse(serializeDefinition(shot))).toEqual(shot);
 });
