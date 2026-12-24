@@ -30,13 +30,17 @@ export interface ArmourFacts {
   /** The armour rules of the Balance entity; none while the folder has no Balance entity or it has no rules. */
   rules?: ArmourRules;
   prefix?: PrefixRules;
-  /** The triggers that filter their events, by damage kind or by skipping status ticks. */
+  /** The triggers with a field that not every event or effect allows (`prefixProblems` reads them). */
   filteredTriggers?: { owner: string; trigger: Trigger }[];
   /** The progression, threat, loot, survival and combat blocks of the Balance entity (#38), for `balanceTuningProblems`. */
   tuning?: BalanceTuning;
   /** Every armour piece, by key. */
   pieces: Record<string, Equipment>;
 }
+
+const hasRestrictedField = ({ kind, skip_ticks, skip_bosses, skip_summons, every, effects }: Trigger): boolean =>
+  kind !== undefined || [skip_ticks, skip_bosses, skip_summons, every].some((field) => field != null) ||
+  (Array.isArray(effects) && effects.some((effect) => effect?.echo != null));
 
 export const emptyArmourFacts = (): ArmourFacts => ({ pieces: {} });
 
@@ -48,7 +52,7 @@ export const collectArmourFacts = (
   if (!json.entity) return;
   if (Array.isArray(json.entity.triggers)) {
     for (const trigger of json.entity.triggers as Trigger[]) {
-      if (trigger.kind !== undefined || trigger.skip_ticks != null)
+      if (hasRestrictedField(trigger))
         (facts.filteredTriggers ??= []).push({ owner: `${json.type} ${json.key}`, trigger });
     }
   }
