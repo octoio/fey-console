@@ -16,6 +16,7 @@ import { SkillActionNodeType } from "@models/skill.types";
 import { useSkillStore } from "@store/skill.store";
 import { autoLayoutNodes } from "@utils/auto-layout";
 import { AnimationNode } from "./nodetypes/animation-node";
+import { AttackVoiceNode } from "./nodetypes/attack-voice-node";
 import { BubbleNode } from "./nodetypes/bubble-node";
 import { CallDrainNode } from "./nodetypes/call-drain-node";
 import { CleanseNode } from "./nodetypes/cleanse-node";
@@ -71,6 +72,7 @@ export const ExecutionTreeEditor: React.FC = () => {
         [SkillActionNodeType.Interrupt]: InterruptNode,
         [SkillActionNodeType.CallDrain]: CallDrainNode,
         [SkillActionNodeType.Cleanse]: CleanseNode,
+        [SkillActionNodeType.AttackVoice]: AttackVoiceNode,
       }) as Record<SkillActionNodeType, React.FC<NodeProps>>,
     [],
   );

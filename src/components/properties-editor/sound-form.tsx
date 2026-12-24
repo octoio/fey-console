@@ -8,10 +8,8 @@ export function SoundForm({ entity, onChange }: { entity: Sound; onChange: (soun
     <Space direction="vertical">
       <AudioField field="family" label="Sound family" value={entity.family}
         onChange={(family) => onChange(withField(entity, { family }))} />
-      <AudioField field="suppress_generic" label="Suppress generic" value={entity.suppress_generic}
-        onChange={(suppress_generic) => onChange(withField(entity, { suppress_generic }))} />
       <Typography.Text type="secondary">
-        Family defaults to Event. Suppression skips the generic fallback only when no sample plays.
+        Family defaults to Event.
       </Typography.Text>
     </Space>
   );

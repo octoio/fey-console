@@ -616,7 +616,7 @@ describe("StatusForm duration (fey-rs #559)", { timeout: 30000 }, () => {
 
 // The sounds of fey-rs#121: each picker writes its reference and clearing it removes the key
 describe("sound fields (fey-rs #121)", { timeout: 30000 }, () => {
-  it.each(["aggro sound", "call sound"])("CharacterForm %s: picking writes it and clearing removes the key", (label) => {
+  it.each(["aggro sound", "attack sound", "call sound"])("CharacterForm %s: picking writes it and clearing removes the key", (label) => {
     const key = label.replace(" ", "_");
     const onChange = vi.fn();
     const { rerender } = render(<CharacterForm entity={character()} onChange={onChange} />);

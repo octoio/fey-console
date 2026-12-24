@@ -277,7 +277,8 @@ it.each([
   }
 });
 
-async function openProperties(path: string, definition: object, label: string) {
+// `ready` is the input that says the form is up, or a button where a bad value leaves no input
+async function openProperties(path: string, definition: object, ready: string | { name: string }) {
   const directory = folder(null, { [path]: JSON.stringify(definition) });
   const { entities, files, shellStatuses } = await scanFolderForEntities("test", directory);
   const write = vi.spyOn(fileUtils, "writeFile");
@@ -285,7 +286,9 @@ async function openProperties(path: string, definition: object, label: string) {
     entityReferences={entities} shellStatuses={shellStatuses} /></App>);
   fireEvent.mouseDown(screen.getByRole("combobox", { name: "Properties file" }));
   fireEvent.click(await screen.findByText(path, { selector: ".ant-select-item-option-content" }));
-  await screen.findByLabelText(label, { selector: "input" });
+  await (typeof ready === "string"
+    ? screen.findByLabelText(ready, { selector: "input" })
+    : screen.findByRole("button", ready));
   return write;
 }
 
@@ -519,13 +522,12 @@ it.each([{}, legacySounds])("edits step_body without changing legacy sound keys 
 
 it.each([
   [EntityType.Sound, "family", "Sound family", "Vocal"],
-  [EntityType.Sound, "suppress_generic", "Suppress generic", "No"],
   [EntityType.Character, "step_body", "Step body", "Skeleton"],
 ] as const)("repairs, sets and clears %s %s", async (type, field, label, choice) => {
   const base = type === EntityType.Sound ? { future: 42, volume: 1 } : { future: 42, structure: true };
   const write = await openProperties(`slime.${type.toLowerCase()}.json`, {
-    ...ref, type, key: "Slime", id: `Octoio:${type}:Slime:2`, entity: { ...base, [field]: field === "suppress_generic" ? "false" : {} },
-  }, type === EntityType.Character ? "model family" : field === "family" ? "Suppress generic" : "Sound family");
+    ...ref, type, key: "Slime", id: `Octoio:${type}:Slime:2`, entity: { ...base, [field]: {} },
+  }, type === EntityType.Character ? "model family" : { name: "Clear invalid family" });
   const save = screen.getByRole("button", { name: "Save" });
   fireEvent.click(save);
   expect(await screen.findByText(new RegExp(field + " must"))).toBeInTheDocument();
@@ -534,15 +536,15 @@ it.each([
   await pickChoice(label, choice);
   fireEvent.click(save);
   await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
-  expect(JSON.parse(write.mock.calls[0][2]).entity).toStrictEqual({ ...base, [field]: choice === "No" ? false : choice });
+  expect(JSON.parse(write.mock.calls[0][2]).entity).toStrictEqual({ ...base, [field]: choice });
   clearChoice(label);
   fireEvent.click(save);
   await waitFor(() => expect(write).toHaveBeenCalledTimes(2));
   expect(JSON.parse(write.mock.calls[1][2]).entity).toStrictEqual(base);
 });
 
-it("keeps null and false on Sound until edited", async () => {
-  const entity = { family: null, suppress_generic: false, future: [1] };
+it("keeps null on Sound until edited", async () => {
+  const entity = { family: null, future: [1] };
   const write = await openProperties("hit.sound.json", {
     ...ref, type: EntityType.Sound, key: "Hit", id: "Octoio:Sound:Hit:2", entity,
   }, "Sound family");
@@ -550,10 +552,10 @@ it("keeps null and false on Sound until edited", async () => {
   fireEvent.click(save);
   await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
   expect(JSON.parse(write.mock.calls[0][2]).entity).toStrictEqual(entity);
-  await pickChoice("Suppress generic", "Yes");
+  await pickChoice("Sound family", "Hit");
   fireEvent.click(save);
   await waitFor(() => expect(write).toHaveBeenCalledTimes(2));
-  expect(JSON.parse(write.mock.calls[1][2]).entity).toStrictEqual({ ...entity, suppress_generic: true });
+  expect(JSON.parse(write.mock.calls[1][2]).entity).toStrictEqual({ ...entity, family: "Hit" });
 });
 
 function openBody(fields: object) {
