@@ -21,6 +21,8 @@ export enum TriggerOn {
   Death = "Death",
   /** A living teammate of the owner died. */
   AllyDeath = "AllyDeath",
+  /** An enemy of the living owner died, whoever killed it (a creature: no nest, no structure). */
+  EnemyDeath = "EnemyDeath",
   /** The owner started a cast. */
   CastStart = "CastStart",
   /** The owner finished a cast. */
@@ -58,12 +60,38 @@ export enum TriggerCentre {
 export const ALL_TRIGGER_CENTRES: TriggerCentre[] =
   Object.values(TriggerCentre).sort();
 
-/** Exactly one of hit, status, skill. Targets: the caster is the owner, the selected target is "other". */
+/** A character called to the owner's side: its summon, with no loot and no experience. */
+export type TriggerSummon = {
+  character: EntityReference;
+  /** Seconds it lives. */
+  lifetime: number;
+  /** Its maximum Health, as a share of the owner's. */
+  health_share: number;
+  /** Its Attack Power, as a share of the damage one blow of the owner's weapon deals. */
+  damage_share: number;
+  /** How many called by this trigger may stand per owner; at the limit the trigger does not fire. */
+  max_alive: number;
+  /** It hunts the enemy nearest to itself within this many metres; absent: it fights beside its owner. */
+  seek?: number;
+};
+
+/** The finished cast goes off once more, from the place and in the direction it was finished. */
+export type TriggerEcho = {
+  /** Seconds after the cast. */
+  delay: number;
+  /** The share of its damage, healing, wards and effects over time. */
+  share: number;
+};
+
+/** Exactly one of hit, status, skill, summon, echo. Targets: the caster is the owner, the selected target is "other". */
 export type TriggerEffect = {
   hit?: HitEffect;
   status?: StatusEffect;
   /** The instant Hit and Status nodes of this skill run as if cast for free by the owner. */
   skill?: EntityReference;
+  summon?: TriggerSummon;
+  /** Only on a terminal CastFinish trigger. */
+  echo?: TriggerEcho;
   /** Show this cast as a combo on the owning skill card. */
   card_combo?: boolean;
   /** Leave "other" out of the targets (a chain jump). */
@@ -96,6 +124,12 @@ export type Trigger = {
   max_range?: number;
   /** Only events raised by effects of chain depth up to this one. */
   max_chain?: number;
+  /** Fire only on every n-th event that passed the filters above (at least 2). */
+  every?: number;
+  /** true: not for a boss as "other". Only on Kill and EnemyDeath. */
+  skip_bosses?: boolean;
+  /** true: not for a summon as "other". Only on Kill and EnemyDeath. */
+  skip_summons?: boolean;
   /** true: not raised by a tick of a status (damage or healing over time). Only on Hit, DamageTaken, Heal and Overheal. */
   skip_ticks?: boolean;
   /** How many more times this trigger may fire inside a chain it already fired in (absent or 0: never again). */

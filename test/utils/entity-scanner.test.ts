@@ -680,6 +680,33 @@ describe("Balance rule references", () => {
     expect(prefixProblems(armourFacts)).toEqual([]);
   });
 
+  const triggerProblems = async (trigger: object) => {
+    const entity = { triggers: [{ key: "call", effects: [], ...trigger }] };
+    const files = { "a.status.json": JSON.stringify({ ...buff, entity }) };
+    const directory = createMockFileSystemHandle(files) as unknown as FileSystemDirectoryHandle;
+    return prefixProblems((await scanFolderForEntities("rules", directory)).armourFacts);
+  };
+  const echo = { effects: [{ echo: { delay: 1, share: 0.5 } }] };
+
+  it.each([
+    [{ on: "Hit", skip_bosses: true }, "cannot skip bosses or summons on Hit"],
+    [{ on: "AllyDeath", skip_summons: true }, "cannot skip bosses or summons on AllyDeath"],
+    [{ on: "CastFinish", every: 1 }, "every must be a whole number of at least 2"],
+    [{ on: "CastFinish", every: 2.5 }, "every must be a whole number of at least 2"],
+    [{ on: "CastFinish", ...echo }, "an echo needs a terminal CastFinish trigger"],
+    [{ on: "Hit", terminal: true, ...echo }, "an echo needs a terminal CastFinish trigger"],
+  ])("refuses the trigger %j (fey-rs#872)", async (trigger, reason) => {
+    expect(await triggerProblems(trigger)).toEqual([expect.stringContaining(reason)]);
+  });
+
+  it.each([
+    { on: "Kill", skip_bosses: true },
+    { on: "EnemyDeath", skip_bosses: true, skip_summons: true },
+    { on: "CastFinish", every: 4, terminal: true, ...echo },
+  ])("accepts the trigger %j (fey-rs#872)", async (trigger) => {
+    expect(await triggerProblems(trigger)).toEqual([]);
+  });
+
   it.each([
     ["Price", { keeps_through_death: false }, "keeps_through_death"],
     ["Gift", { cannot_be_cleansed: false }, "cannot_be_cleansed"],

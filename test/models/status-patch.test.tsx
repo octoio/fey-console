@@ -81,6 +81,8 @@ describe("status patches (#803)", () => {
     [{ effects: [] }, /effects/],
     [{ effects: [{ ...burns, card_combo: false }] }, /effects/],
     [{ effects: [{ ...burns, exclude_other: true }] }, /effects/],
+    [{ effects: [{ ...burns, echo: { delay: 1, share: 0.5 } }] }, /effects/],
+    [{ effects: [{ ...burns, summon: { character: burns.status!.status, lifetime: 10, health_share: 1, damage_share: 1, max_alive: 1 } }] }, /effects/],
     [{ effects: [{ skill: burns.status.status }] }, /effects/],
     [
       { effects: [{ status: { ...burns.status, target: EffectTarget.Ally } }] },

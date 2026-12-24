@@ -171,12 +171,21 @@ export type ProjectileSpawnPosition = {
   offset: Vector3;
 };
 
+/** The fewest and most shots of a ring (fey-data `validate_ring`). */
+export const RING_MIN = 2;
+export const RING_MAX = 16;
+
 export type SkillActionProjectileNode = SkillActionNode & {
   type: SkillActionNodeType.Projectile;
   presentation_roles?: (typeof presentationRoles.Projectile)[number][];
   projectile: EntityReference;
   spawn_position: ProjectileSpawnPosition;
   direction: Vector3;
+  /**
+   * That many shots at once ({@link RING_MIN} to {@link RING_MAX}), evenly around the caster, the
+   * first along the aim; the projectile must be Straight without a pair shock. Absent: one shot.
+   */
+  ring?: number;
 };
 
 export type SkillActionRequirementNode = SkillActionNode & {

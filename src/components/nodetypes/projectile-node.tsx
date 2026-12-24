@@ -11,6 +11,8 @@ import { EntityReference, EntityType } from "@models/common.types";
 import {
   ALL_PROJECTILE_SPAWN_POSITION_TYPES,
   ProjectileSpawnPositionType,
+  RING_MAX,
+  RING_MIN,
   SkillActionNodeType,
 } from "@models/skill.types";
 import {
@@ -211,6 +213,21 @@ export const ProjectileNode = createNodeComponent({
               />
             </NodeInteractive>
           </Space>
+        </NodeField>
+
+        <NodeField label="Ring (shots evenly around, empty = one shot)">
+          <NodeInteractive>
+            <InputNumber
+              addonBefore="Shots"
+              size="small"
+              value={data.ring ?? null}
+              onChange={(value) => updateNodeData({ ring: value ?? undefined })}
+              style={{ width: "100%" }}
+              min={RING_MIN}
+              max={RING_MAX}
+              precision={0}
+            />
+          </NodeInteractive>
         </NodeField>
       </>
     );
