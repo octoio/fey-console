@@ -177,6 +177,10 @@ export type Status = StatusIcon & {
   vfx?: StatusVfx | null;
   /** Played at the character when the status takes hold (its first application, not a stack, refresh or tick); absent: silent. */
   apply_sound?: EntityReference;
+  /** Loops at the character for as long as it has the status. */
+  hold_sound?: EntityReference;
+  /** Played at the character when the last application lets go, not when the character dies. */
+  end_sound?: EntityReference;
   /** true: the status stays on a character that dies and is revived. Only a StatChange status. */
   keeps_through_death?: boolean;
   cannot_be_cleansed?: boolean;

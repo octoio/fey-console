@@ -1,4 +1,4 @@
-import { Metadata, Vector3 } from "./common.types";
+import { EntityReference, Metadata, Vector3 } from "./common.types";
 import { HitEffect, StatusEffect } from "./effect.types";
 import { ProjectileVfx } from "./vfx.types";
 
@@ -68,6 +68,8 @@ export interface ProjectileArc extends Projectile {
   max_range: number;
   radius: number;
   arc_height: number;
+  /** Played where the shot lands, in place of the general impact. */
+  land_sound?: EntityReference;
 }
 
 /** The line of a channelled skill: the skill's `channel` pulses, steers, pays for and ends it, so it has no lifetime. */
