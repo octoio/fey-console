@@ -33,6 +33,26 @@ const skipTicksProblems = (owner: string, { skip_ticks, on }: Trigger): string[]
     ? []
     : [`${owner} cannot skip status ticks on ${on}; a tick only raises Hit, DamageTaken, Heal and Overheal`];
 
+// As fey-data's validate_trigger: a boss or a summon can only be left out of the deaths of others, a count starts at
+// two, and an echo answers a finished cast and sets off nothing itself
+const DEATH_EVENTS = [TriggerOn.Kill, TriggerOn.EnemyDeath];
+
+const summonAndEchoProblems = (
+  owner: string,
+  { skip_bosses, skip_summons, every, on, terminal, effects }: Trigger,
+): string[] => [
+  ...((skip_bosses == null && skip_summons == null) || DEATH_EVENTS.includes(on)
+    ? []
+    : [`${owner} cannot skip bosses or summons on ${on}; only on Kill and EnemyDeath`]),
+  ...(every == null || (Number.isInteger(every) && every >= 2)
+    ? []
+    : [`${owner}: every must be a whole number of at least 2`]),
+  ...(!Array.isArray(effects) || effects.every((effect) => effect?.echo == null) ||
+  (on === TriggerOn.CastFinish && terminal === true)
+    ? []
+    : [`${owner}: an echo needs a terminal CastFinish trigger`]),
+];
+
 export function prefixProblems({
   balance,
   prefix,
@@ -55,7 +75,10 @@ export function prefixProblems({
   });
   const problems = [
     ...kinds,
-    ...filteredTriggers.flatMap(({ owner, trigger }) => skipTicksProblems(`${owner}: ${trigger.key}`, trigger)),
+    ...filteredTriggers.flatMap(({ owner, trigger }) => [
+      ...skipTicksProblems(`${owner}: ${trigger.key}`, trigger),
+      ...summonAndEchoProblems(`${owner}: ${trigger.key}`, trigger),
+    ]),
   ];
   if (balance === undefined) return problems;
   const where = `Balance ${balance}`;
