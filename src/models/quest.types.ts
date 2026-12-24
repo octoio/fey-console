@@ -52,11 +52,13 @@ export type QuestDifficultyEntityDefinition = {
 export type QuestOrigin =
   | "QuestBoard"
   | "Stage"
+  | "Parked"
 ;
 
 export const ALL_QUEST_ORIGINS: QuestOrigin[] = [
   "QuestBoard",
   "Stage",
+  "Parked",
 ];
 
 // Conditions: single event-driven checks tracked by the server.
