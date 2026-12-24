@@ -331,6 +331,29 @@ describe("ProjectileNode", () => {
     });
   });
 
+  describe("Ring", () => {
+    it("shows the shots of a ring and nothing for a single shot", () => {
+      const { unmount } = render(
+        <ProjectileNode {...mockProps} data={{ ...mockProps.data, ring: 8 }} />,
+      );
+      expect(screen.getByTestId("input-shots")).toHaveValue(8);
+      unmount();
+      render(<ProjectileNode {...mockProps} />);
+      expect(screen.getByTestId("input-shots")).toHaveValue(0);
+    });
+
+    it("sets the ring, and removes the field when it is cleared", () => {
+      render(
+        <ProjectileNode {...mockProps} data={{ ...mockProps.data, ring: 8 }} />,
+      );
+      const input = screen.getByTestId("input-shots");
+      fireEvent.change(input, { target: { value: "6" } });
+      expect(mockUpdateNodeData).toHaveBeenLastCalledWith({ ring: 6 });
+      fireEvent.change(input, { target: { value: "" } });
+      expect(mockUpdateNodeData).toHaveBeenLastCalledWith({ ring: undefined });
+    });
+  });
+
   describe("Spawn Position Interactions", () => {
     it("should update spawn position X axis", async () => {
       render(<ProjectileNode {...mockProps} />);
