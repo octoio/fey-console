@@ -54,6 +54,32 @@ export interface DrainWarning {
   notice_gap_ticks: number;
 }
 
+/** A ring of the pour: how far out it reaches (a share of the way from the centre to the edge), then
+ * the shares of the walls and corners that take each thing, and the weights of the floor slabs. */
+export interface PourRing {
+  within: number;
+  cover: number;
+  sheet: number;
+  drip: number;
+  torch: number;
+  pool: number;
+  candles: number;
+  floors: number[];
+}
+
+export const pourShares = ["within", "cover", "sheet", "drip", "torch", "pool", "candles"] as const;
+
+/** Colours a stage brings of its own. */
+export interface StageTint {
+  swatches: Colour[];
+  /** The light of its rooms in place of a torch's ember. */
+  fill?: Colour | null;
+  /** The light the party carries. */
+  lantern?: Colour | null;
+  /** What burns on the torches at its portals and boards in place of ember. */
+  fire?: { edge: Colour; heart: Colour; light: Colour } | null;
+}
+
 export interface StageLook {
   drain_warning?: DrainWarning | null;
   music_scene?: AudioChoice<"music_scene"> | null;
@@ -100,8 +126,10 @@ export interface StageLook {
     slab_floor: boolean;
     door_frames: boolean;
     channel_dress: boolean;
-    growth: boolean;
+    /** Wax poured over the stage, more toward its centre: rings from the inner one out. */
+    pour?: PourRing[] | null;
   } | null;
+  tint?: StageTint | null;
   pack_parent?: StageTheme | null;
   dry_step?: StepSurface | null;
   water_step?: StepSurface | null;
