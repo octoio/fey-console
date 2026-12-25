@@ -450,6 +450,23 @@ describe("balance tuning check (#38), as fey-data's", () => {
     ]);
   });
 
+  it("refuses a reference hit not above 0", () => {
+    const hit = (mean_ratio: number) =>
+      balanceTuningProblems("Global", {
+        progression: progression(),
+        delirium: delirium(),
+        threat: threat(),
+        loot: loot(),
+        survival: survival(),
+        combat: combat(),
+        reference_hit: { mean_base: 2.9, mean_ratio },
+      });
+    expect(hit(0.087)).toEqual([]);
+    expect(hit(0)).toEqual([
+      "Balance Global reference_hit: mean_ratio is 0, it must be above 0",
+    ]);
+  });
+
   it("refuses a boss share of a control outside (0, 1]", () => {
     for (const boss_scale of [0, 1.5]) {
       expect(withCombat(combat({ diminishing: { boss_scale } }))).toEqual([

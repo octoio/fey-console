@@ -2,6 +2,7 @@ import {
   BalanceCombat,
   BalanceDelirium,
   BalanceInteract,
+  BalanceReferenceHit,
   BalanceLoot,
   BalanceProgression,
   BalanceQuestRules,
@@ -30,6 +31,7 @@ export interface BalanceTuning {
   combat?: BalanceCombat;
   quest_rules?: BalanceQuestRules;
   interact?: BalanceInteract;
+  reference_hit?: BalanceReferenceHit;
 }
 
 const positive = (v: number) => Number.isFinite(v) && v > 0;
@@ -297,6 +299,17 @@ export const balanceTuningProblems = (
         "above 0",
       )
     : [];
+  const referenceHit = b.reference_hit
+    ? failing(
+        `${where} reference_hit`,
+        {
+          mean_base: b.reference_hit.mean_base,
+          mean_ratio: b.reference_hit.mean_ratio,
+        },
+        positive,
+        "above 0",
+      )
+    : [];
   const combat = b.combat ? combatProblems(`${where} combat`, b.combat) : [];
   return [
     ...missing,
@@ -308,5 +321,6 @@ export const balanceTuningProblems = (
     ...combat,
     ...questRules,
     ...interact,
+    ...referenceHit,
   ];
 };

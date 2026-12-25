@@ -58,6 +58,15 @@ export interface Balance {
   quest_rules: BalanceQuestRules;
   /** How close a player uses an anchor of each kind (H209). */
   interact: BalanceInteract;
+  /** The authored mean hit the balance model is calibrated to (H211). */
+  reference_hit: BalanceReferenceHit;
+}
+
+/** The mean damage entry of the skills an Adventurer can use, measured in the shipped data (H211). */
+export interface BalanceReferenceHit {
+  mean_base: number;
+  /** The mean midpoint of the scaling. */
+  mean_ratio: number;
 }
 
 /** How close a player must stand to use an anchor of each kind, in metres from its centre (H209). */
