@@ -1,4 +1,4 @@
-import { InputNumber, Space } from "antd";
+import { Input, InputNumber, Space } from "antd";
 import { NodeProps } from "reactflow";
 import {
   createNodeComponent,
@@ -13,6 +13,12 @@ import {
   createNodeDataHandler,
   useNodeOperations,
 } from "@utils/node-operations";
+
+/** What a summon takes from its summoner, as shares of it. */
+const SHARES = [
+  { field: "health_share", label: "Health share" },
+  { field: "damage_share", label: "Damage share" },
+] as const;
 
 export const SummonNode = createNodeComponent({
   nodeType: SkillActionNodeType.Summon,
@@ -83,6 +89,40 @@ export const SummonNode = createNodeComponent({
                 step={0.5}
               />
             </NodeInteractive>
+          </Space>
+        </NodeField>
+
+        <NodeField label="Group (what the limit counts)">
+          <NodeInteractive>
+            <Input
+              size="small"
+              placeholder="This character alone"
+              value={data.group ?? ""}
+              onChange={(e) =>
+                updateNodeData({ group: e.target.value || undefined })
+              }
+            />
+          </NodeInteractive>
+        </NodeField>
+
+        <NodeField label="From the summoner (both or neither)">
+          <Space direction="vertical" style={{ width: "100%" }}>
+            {SHARES.map(({ field, label }) => (
+              <NodeInteractive key={field}>
+                <InputNumber
+                  addonBefore={label}
+                  size="small"
+                  placeholder="Its own"
+                  value={data[field]}
+                  onChange={(value) =>
+                    updateNodeData({ [field]: value ?? undefined })
+                  }
+                  style={{ width: "100%" }}
+                  min={0}
+                  step={0.05}
+                />
+              </NodeInteractive>
+            ))}
           </Space>
         </NodeField>
       </>
