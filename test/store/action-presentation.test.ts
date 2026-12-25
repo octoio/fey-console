@@ -98,7 +98,7 @@ it.each([
   { type: "Hit", presentation_roles: "Preview" },
   { type: "Hit", presentation_roles: null },
   { type: "Hit", presentation_roles: ["Unknown"] },
-  { type: "Status", presentation_roles: ["Preview"] },
+  { type: "Status", presentation_roles: ["FlightLine"] },
   { type: "Projectile", presentation_roles: ["FlightLine"] },
   { type: "Interrupt", presentation_roles: ["ReleaseReach"] },
   { type: "Delay", presentation_roles: ["Preview"] },
