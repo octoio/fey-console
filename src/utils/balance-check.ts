@@ -3,6 +3,7 @@ import {
   BalanceDelirium,
   BalanceLoot,
   BalanceProgression,
+  BalanceQuestRules,
   BalanceSacrificeShrine,
   BalanceSurvival,
   BalanceThreat,
@@ -26,6 +27,7 @@ export interface BalanceTuning {
   loot?: BalanceLoot;
   survival?: BalanceSurvival;
   combat?: BalanceCombat;
+  quest_rules?: BalanceQuestRules;
 }
 
 const positive = (v: number) => Number.isFinite(v) && v > 0;
@@ -264,6 +266,19 @@ export const balanceTuningProblems = (
         ),
       ]
     : [];
+  const questRules = b.quest_rules
+    ? failing(
+        `${where} quest_rules`,
+        {
+          light_secs: b.quest_rules.light_secs,
+          smother_radius: b.quest_rules.smother_radius,
+          post_range: b.quest_rules.post_range,
+          lead_clearance: b.quest_rules.lead_clearance,
+        },
+        positive,
+        "above 0",
+      )
+    : [];
   const combat = b.combat ? combatProblems(`${where} combat`, b.combat) : [];
   return [
     ...missing,
@@ -273,5 +288,6 @@ export const balanceTuningProblems = (
     ...loot,
     ...survival,
     ...combat,
+    ...questRules,
   ];
 };

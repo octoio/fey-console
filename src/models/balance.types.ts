@@ -54,6 +54,20 @@ export interface Balance {
   survival: BalanceSurvival;
   /** The mitigation, level difference, attack speed and crowd-control numbers (#38). */
   combat: BalanceCombat;
+  /** The lamp post and escort rules every quest shares (H209). */
+  quest_rules: BalanceQuestRules;
+}
+
+/** The rules of the quest conditions that stay the same on every stage (H209). */
+export interface BalanceQuestRules {
+  /** How long lighting a lamp post takes, in seconds. */
+  light_secs: number;
+  /** A living nest this close to a lamp post keeps it from being lit, in metres. */
+  smother_radius: number;
+  /** How far a lit lamp post lights the ground, in metres. */
+  post_range: number;
+  /** How far ahead along an escort's route the party leads, beyond the escort's own proximity limit, in metres. */
+  lead_clearance: number;
 }
 
 /**
