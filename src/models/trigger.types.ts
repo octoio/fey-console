@@ -105,7 +105,8 @@ export type TriggerEffect = {
   /** The instant Hit and Status nodes of this skill run as if cast for free by the owner. */
   skill?: EntityReference;
   /** Only with `skill`; true: the skill goes off whole (its delays, loops, zones and projectiles too), aimed at the
-   * spot where the trigger's centre stands now. It raises no further triggers and ends with its owner's life. */
+   * spot where the trigger's centre stands now. It raises no further triggers and ends with its owner's life.
+   *  The owner has one of it at a time: the next takes the place of the last and keeps its rhythm. */
   whole?: boolean;
   summon?: TriggerSummon;
   /** Only on a terminal CastFinish trigger. */
