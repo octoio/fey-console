@@ -204,8 +204,7 @@ export type SkillActionRequirementNode = SkillActionNode & {
 /**
  * Cancels the running cast of each character the mechanic and team pick (the mechanic must be
  * Selected, which stands for the interrupted character). `on_interrupt` is a status applied to
- * each character whose cast was really cancelled. `blocked_by`: a character that carries this
- * status is not interrupted and gets no `on_interrupt`.
+ * each character whose cast was really cancelled.
  */
 export type SkillActionInterruptNode = SkillActionNode & {
   type: SkillActionNodeType.Interrupt;
@@ -213,7 +212,6 @@ export type SkillActionInterruptNode = SkillActionNode & {
   target_mechanic: EffectTargetMechanicInternal;
   target: EffectTarget;
   on_interrupt?: StatusEffect;
-  blocked_by?: EntityReference;
 };
 
 /**

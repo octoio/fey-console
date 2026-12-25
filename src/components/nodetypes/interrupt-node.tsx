@@ -4,11 +4,10 @@ import {
   createNodeComponent,
   NODE_COLORS,
   NodeField,
-  NodeEntityReference,
   NodeInteractive,
   StatusEffectEditor,
 } from "@components/node-common";
-import { EntityReference, EntityType } from "@models/common.types";
+import { EntityType } from "@models/common.types";
 import {
   ALL_EFFECT_TARGETS,
   EffectTarget,
@@ -61,15 +60,6 @@ export const InterruptNode = createNodeComponent({
             />
           </NodeInteractive>
         </NodeField>
-        <NodeEntityReference
-          entityType={EntityType.Status}
-          value={(data.blocked_by as EntityReference | undefined)?.key ?? ""}
-          onChange={(entity: EntityReference) =>
-            updateNodeData({ blocked_by: entity.key ? entity : undefined })
-          }
-          label="Blocked by status"
-          placeholder="none"
-        />
         <NodeField label="Status on interrupt">
           <NodeInteractive>
             <Checkbox
