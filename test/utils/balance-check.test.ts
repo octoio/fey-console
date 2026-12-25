@@ -4,6 +4,7 @@ import { describe, it, expect } from "vitest";
 import {
   BalanceCombat,
   BalanceDelirium,
+  BalanceDirector,
   BalanceElite,
   BalanceHeroLook,
   BalanceLoot,
@@ -31,6 +32,24 @@ const progression = (
     cooldown_per_level_max: 0.1,
     scaling_levels: 10,
   },
+  ...over,
+});
+
+const director = (over: Partial<BalanceDirector> = {}): BalanceDirector => ({
+  minutes_per_level: 8,
+  early_levels: 2,
+  level_slowdown: 1.25,
+  credit_step: 0.5,
+  credits_per_level: 0.15,
+  cost_unit: 10,
+  wave_max: 5,
+  wave_gap_min_seconds: 20,
+  wave_gap_max_seconds: 40,
+  cap_base: 6,
+  cap_per_member: 2,
+  wave_grace_seconds: 120,
+  wave_area_radius: 6,
+  pack_spread: 2,
   ...over,
 });
 
@@ -162,6 +181,7 @@ const withCombat = (c: BalanceCombat) =>
     threat: threat(),
     loot: loot(),
     survival: survival(),
+    director: director(),
     hero_look: heroLook(),
     combat: c,
     elite: elite(),
@@ -176,6 +196,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat(),
         loot: loot(),
         survival: survival(),
+        director: director(),
         hero_look: heroLook(),
         combat: combat(),
         elite: elite(),
@@ -196,6 +217,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat(),
         loot: loot(),
         survival: survival(),
+        director: director(),
         hero_look: heroLook(),
         combat: combat(),
         elite: elite(),
@@ -215,6 +237,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
           threat: threat(),
           loot: loot(),
           survival: survival(),
+          director: director(),
           hero_look: heroLook(),
           combat: combat(),
           elite: elite(),
@@ -233,6 +256,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat({ heal: -1 }),
         loot: loot(),
         survival: survival(),
+        director: director(),
         hero_look: heroLook(),
         combat: combat(),
         elite: elite(),
@@ -251,6 +275,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat(),
         loot: loot(),
         survival: survival(),
+        director: director(),
         hero_look: heroLook(),
         combat: combat(),
         elite: elite(),
@@ -271,6 +296,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat(),
         loot: loot(),
         survival: survival(),
+        director: director(),
         hero_look: heroLook(),
         combat: combat(),
         elite: elite(),
@@ -291,6 +317,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat(),
         loot: loot(),
         survival: survival(),
+        director: director(),
         hero_look: heroLook(),
         combat: combat(),
         elite: elite(),
@@ -309,6 +336,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
       "Balance Global: it has no elite",
       "Balance Global: it has no survival",
       "Balance Global: it has no combat",
+      "Balance Global: it has no director",
       "Balance Global: it has no hero_look",
     ]);
   });
@@ -320,6 +348,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
       threat: threat(),
       loot: loot(),
       survival: survival(),
+      director: director(),
       hero_look: heroLook(),
       combat: combat(),
       elite: e,
@@ -350,6 +379,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat(),
         loot: loot(),
         survival: survival(),
+        director: director(),
         hero_look: heroLook(),
         combat: combat(),
         elite: elite(),
@@ -368,6 +398,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat(),
         loot: loot({ skill_book_chance: 1.5 }),
         survival: survival(),
+        director: director(),
         hero_look: heroLook(),
         combat: combat(),
         elite: elite(),
@@ -385,6 +416,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat(),
         loot: loot({ pick_options: 0 }),
         survival: survival(),
+        director: director(),
         hero_look: heroLook(),
         combat: combat(),
         elite: elite(),
@@ -402,6 +434,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat(),
         loot: loot({ loot_range: 0 }),
         survival: survival(),
+        director: director(),
         hero_look: heroLook(),
         combat: combat(),
         elite: elite(),
@@ -417,6 +450,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat(),
         loot: loot(),
         survival: survival({ flask: { charges: 0 } }),
+        director: director(),
         hero_look: heroLook(),
         combat: combat(),
         elite: elite(),
@@ -437,6 +471,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
           flask: { heal_fraction: 0 },
           revive: { cost_fraction: 1.5, mana_fraction: 1 },
         }),
+        director: director(),
         hero_look: heroLook(),
         combat: combat(),
         elite: elite(),
@@ -459,6 +494,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
           revive: { channel_secs: 0 },
           globe: { lifetime_secs: 0 },
         }),
+        director: director(),
         hero_look: heroLook(),
         combat: combat(),
         elite: elite(),
@@ -528,6 +564,26 @@ describe("balance tuning check (#38), as fey-data's", () => {
     ).toEqual([]);
   });
 
+  it("refuses a pace of the director out of range", () => {
+    const say = (d: BalanceDirector) =>
+      balanceTuningProblems("Global", { director: d }).filter((m) =>
+        m.startsWith("Balance Global director"),
+      );
+    expect(say(director())).toEqual([]);
+    expect(say(director({ wave_gap_min_seconds: 40 }))).toEqual([]);
+    for (const bad of [
+      { minutes_per_level: 0 },
+      { level_slowdown: 1 },
+      { cost_unit: 0.5 },
+      { credit_step: -1 },
+      { cap_base: 1.5 },
+      { wave_max: 0 },
+      { wave_gap_min_seconds: 41 },
+      { wave_area_radius: 0 },
+    ])
+      expect(say(director(bad))).toHaveLength(1);
+  });
+
   it("refuses look options that do not fit together", () => {
     const say = (look: BalanceHeroLook) =>
       balanceTuningProblems("Global", { hero_look: look }).filter((m) =>
@@ -544,9 +600,8 @@ describe("balance tuning check (#38), as fey-data's", () => {
       heroLook({ beards: [{ key: "beard.none", bodies: ["female"] }] }),
       heroLook({ bare: { ...bare, hair: "hair.bob" } }),
       heroLook({ bare: { ...bare, haircolor: "haircolor.grey" } }),
-    ]) 
+    ])
       expect(say(bad)).toHaveLength(1);
-    
   });
 
   it.skipIf(!hasShippedData)("the shipped Global passes the rule", () => {

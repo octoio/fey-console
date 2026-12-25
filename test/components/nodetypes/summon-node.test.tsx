@@ -317,6 +317,59 @@ describe("SummonNode", () => {
     });
   });
 
+  describe("Group and shares of the summoner", () => {
+    const withData = (extra: Record<string, unknown>) => ({
+      ...mockProps,
+      data: { ...mockProps.data, ...extra },
+    });
+    const group = () => screen.getByPlaceholderText("This character alone");
+    const shares = () => screen.getAllByPlaceholderText("Its own");
+
+    it("should show what the data says", () => {
+      render(
+        <SummonNode
+          {...withData({
+            group: "sentry",
+            health_share: 0.4,
+            damage_share: 0.35,
+          })}
+        />,
+      );
+      expect(group()).toHaveValue("sentry");
+      expect(shares().map((i) => i.getAttribute("value"))).toEqual([
+        "0.40",
+        "0.35",
+      ]);
+    });
+
+    it("should be empty for a summon with its own numbers", () => {
+      render(<SummonNode {...mockProps} />);
+      expect(group()).toHaveValue("");
+      shares().forEach((input) => expect(input).toHaveValue(""));
+    });
+
+    it("should write each field, and take a cleared one away", () => {
+      render(
+        <SummonNode {...withData({ group: "sentry", damage_share: 0.35 })} />,
+      );
+      const [health, damage] = shares();
+      fireEvent.change(health, { target: { value: "0.4" } });
+      expect(mockUpdateNodeData).toHaveBeenLastCalledWith({
+        health_share: 0.4,
+      });
+      fireEvent.change(damage, { target: { value: "" } });
+      expect(mockUpdateNodeData).toHaveBeenLastCalledWith({
+        damage_share: undefined,
+      });
+      fireEvent.change(group(), { target: { value: "creature" } });
+      expect(mockUpdateNodeData).toHaveBeenLastCalledWith({
+        group: "creature",
+      });
+      fireEvent.change(group(), { target: { value: "" } });
+      expect(mockUpdateNodeData).toHaveBeenLastCalledWith({ group: undefined });
+    });
+  });
+
   describe("Node Properties", () => {
     it("should have correct node type", () => {
       render(<SummonNode {...mockProps} />);
@@ -412,7 +465,7 @@ describe("SummonNode", () => {
       render(<SummonNode {...mockProps} />);
 
       // Check that inputs have step attribute for decimal values
-      const inputs = screen.getAllByRole("spinbutton");
+      const inputs = screen.getAllByRole("spinbutton").slice(0, 3);
       inputs.forEach((input) => {
         expect(input).toHaveAttribute("step", "0.5");
       });
