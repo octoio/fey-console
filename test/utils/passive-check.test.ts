@@ -68,8 +68,6 @@ it("knows where the trigger fields of the wax passives belong", () => {
   ] as const)
     expect(triggerProblems(type, trigger)).toEqual([]);
   for (const [type, trigger] of [
-    ["Weapon", { on: "Heal", status }],
-    ["Weapon", { on: "Hit", min_stacks: 4 }],
     ["Weapon", { on: "Heal", skip_bosses: true }],
     ["Weapon", { on: "Hit", skip_summons: true }],
     ["Weapon", { on: "Kill", hurt_by_owner: true }],

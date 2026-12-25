@@ -46,16 +46,13 @@ const summonAndBossProblems = (owner: string, { skip_bosses, skip_summons, on }:
     : [`${owner} cannot skip summons on ${on}; only on Kill and EnemyDeath`]),
 ];
 
-// The fields of the wax passives (fey-rs#901), as fey-data's validate_trigger and validate_trigger_effect
+// The fields of the wax passives (fey-rs#901), as fey-data's validate_trigger and validate_trigger_effect; the status
+// they ask for is checked in stack-check.ts
 const waxProblems = (
   owner: string,
   ofStatus: boolean,
-  { on, status, min_stacks, hurt_by_owner, by_applier, effects }: Trigger,
+  { on, hurt_by_owner, by_applier, effects }: Trigger,
 ): string[] => [
-  ...(status == null || on === TriggerOn.StatusApplied || on === TriggerOn.Hit
-    ? []
-    : [`${owner} cannot ask for a status on ${on}; only on StatusApplied and Hit`]),
-  ...(min_stacks == null || status != null ? [] : [`${owner}: min_stacks needs a status`]),
   ...(hurt_by_owner == null || on === TriggerOn.EnemyDeath
     ? []
     : [`${owner}: hurt_by_owner is only for EnemyDeath`]),

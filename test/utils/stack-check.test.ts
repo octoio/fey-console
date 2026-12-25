@@ -33,6 +33,13 @@ describe("triggers that read or end stacks (fey-rs#948)", () => {
     expect(problems(trigger)).toEqual([]);
   });
 
+  it("reads the passives of the balance too", () => {
+    const rules = new StackRules();
+    const passives = [{ key: "wax", triggers: [{ key: "it", on: "Hit", min_stacks: 2 }] }];
+    rules.collect({ type: "Balance", id: "ownr:Balance:Global:1", key: "Global", entity: { passives } });
+    expect(rules.problems()).toEqual(["Balance Global: wax: it: min_stacks needs a status"]);
+  });
+
   it.each([
     [{ on: "Crit", first_attack: true, effects: [] }, "first_attack needs a Hit trigger"],
     [{ on: "Heal", status: BLEED, effects: [] }, "a status needs a StatusApplied, Hit or Crit trigger"],
