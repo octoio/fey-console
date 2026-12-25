@@ -2,7 +2,7 @@ import { StatAffix } from "./affix.types";
 import { EntityReference, IntRange, Metadata } from "./common.types";
 import { ModelAnchorSet } from "./model.types";
 import { QualityType } from "./quality.types";
-import { VisualLayer } from "./visual.types";
+import { ItemVisual } from "./visual.types";
 
 export enum WeaponCategory {
   None = "None",
@@ -45,7 +45,7 @@ export const ALL_WEAPON_SHEATHE_LOCATIONS: WeaponSheatheLocation[] =
 export type Weapon = {
   metadata: Metadata;
   /** Look layer shown for the weapon (a model hung on the weapon class's hand socket). */
-  visual?: VisualLayer;
+  visual?: ItemVisual;
   category: WeaponCategory;
   /** Equip slot the weapon occupies; explicit data, not derived from the category. */
   hand: WeaponEquipIndex;
