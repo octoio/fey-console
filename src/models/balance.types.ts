@@ -66,6 +66,32 @@ export interface Balance {
   hero_look: BalanceHeroLook;
   /** The lamp post and escort rules every quest shares (H209). */
   quest_rules: BalanceQuestRules;
+  /** How close a player uses an anchor of each kind (H209). */
+  interact: BalanceInteract;
+  /** The authored mean hit the balance model is calibrated to (H211). */
+  reference_hit: BalanceReferenceHit;
+}
+
+/** The mean damage entry of the skills an Adventurer can use, measured in the shipped data (H211). */
+export interface BalanceReferenceHit {
+  mean_base: number;
+  /** The mean midpoint of the scaling. */
+  mean_ratio: number;
+}
+
+/** How close a player must stand to use an anchor of each kind, in metres from its centre (H209). */
+export interface BalanceInteract {
+  /** How far outside an interactive anchor's reach the interact key still works. */
+  margin: number;
+  lamp_reach: number;
+  /** A sacrifice shrine's too; a merchant's stall is used from it and the margin. */
+  shrine_reach: number;
+  lever_reach: number;
+  chest_reach: number;
+  /** With no margin. */
+  portal_range: number;
+  /** The quest board's, with no margin. */
+  board_range: number;
 }
 
 /** The rules of the quest conditions that stay the same on every stage (H209). */
