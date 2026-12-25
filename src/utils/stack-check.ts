@@ -4,7 +4,7 @@ import { Trigger, TriggerOn } from "@models/trigger.types";
 /**
  * What a trigger asks of the stacks and hits on "other" (fey-rs#948), the same as fey-data's `validate_trigger_effect`,
  * `validate_trigger` and `Status_check.collapse_error_messages`: a status filter needs StatusApplied, or min_stacks on a
- * Hit or Crit; first_hit needs a Hit; per_stack needs a hit; a collapse answers a blow and ends a status that ticks
+ * Hit or Crit; first_attack needs a Hit; per_stack needs a hit; a collapse answers a blow and ends a status that ticks
  * damage for a time of its own.
  */
 
@@ -13,14 +13,14 @@ type Json = { type?: string; id?: string; key?: string; entity?: Record<string, 
 const BLOWS = [TriggerOn.Hit, TriggerOn.Crit, TriggerOn.StatusApplied];
 
 function triggerProblems(trigger: Trigger): string[] {
-  const { on, status, min_stacks, first_hit } = trigger;
+  const { on, status, min_stacks, first_attack } = trigger;
   const problems: string[] = [];
   if (min_stacks != null && !status) problems.push("min_stacks needs a status");
   if (min_stacks != null && !(Number.isSafeInteger(min_stacks) && min_stacks >= 1))
     problems.push("min_stacks is at least 1");
   if (status && on !== TriggerOn.StatusApplied && (min_stacks == null || !BLOWS.includes(on)))
     problems.push("a status needs StatusApplied, or min_stacks on a Hit or Crit");
-  if (first_hit != null && on !== TriggerOn.Hit) problems.push("first_hit needs a Hit trigger");
+  if (first_attack != null && on !== TriggerOn.Hit) problems.push("first_attack needs a Hit trigger");
   for (const { hit, status: applied, skill, summon, echo, spread, imbue, collapse, per_stack } of effectsOf(trigger)) {
     if (per_stack && !hit) problems.push("per_stack needs a hit");
     if (!collapse) continue;
