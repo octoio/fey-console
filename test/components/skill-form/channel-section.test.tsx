@@ -98,6 +98,52 @@ describe("ChannelSection", () => {
     });
   });
 
+  it("sets, changes and takes away what a channel may leave out", async () => {
+    render(<ChannelSection />);
+    expect(screen.getByLabelText("Duration")).toHaveValue("");
+    expect(screen.getByLabelText("Walk Speed")).toHaveValue("");
+    fireEvent.change(screen.getByLabelText("Duration"), {
+      target: { value: "3" },
+    });
+    expect(updateChannel).toHaveBeenLastCalledWith({ ...channel, duration: 3 });
+    fireEvent.change(screen.getByLabelText("Walk Speed"), {
+      target: { value: "0.4" },
+    });
+    expect(updateChannel).toHaveBeenLastCalledWith({
+      ...channel,
+      walk_speed: 0.4,
+    });
+    fireEvent.click(screen.getByRole("switch", { name: "Held" }));
+    expect(updateChannel).toHaveBeenLastCalledWith({ ...channel, held: true });
+  });
+
+  it("shows a held cone's numbers and drops an emptied one", () => {
+    const breath = { ...channel, duration: 3, walk_speed: 0.4, held: true };
+    const data = skill(true);
+    data.entity.channel = breath;
+    (useSkillStore as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      skillData: data,
+      updateChannel,
+    });
+    render(<ChannelSection />);
+    expect(screen.getByLabelText("Duration")).toHaveValue("3.0");
+    expect(screen.getByRole("switch", { name: "Held" })).toBeChecked();
+    fireEvent.change(screen.getByLabelText("Walk Speed"), {
+      target: { value: "" },
+    });
+    expect(updateChannel).toHaveBeenLastCalledWith({
+      ...channel,
+      duration: 3,
+      held: true,
+    });
+    fireEvent.click(screen.getByRole("switch", { name: "Held" }));
+    expect(updateChannel).toHaveBeenLastCalledWith({
+      ...channel,
+      duration: 3,
+      walk_speed: 0.4,
+    });
+  });
+
   it("turns the channel off", async () => {
     render(<ChannelSection />);
 

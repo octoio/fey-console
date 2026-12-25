@@ -42,6 +42,8 @@ export interface Balance {
   /** The share of a blocked hit's damage that lands, 0 to 1; the batch's balance check sets it. */
   block_taken: number;
   armour: ArmourRules;
+  /** The passives a weapon can carry (fey-rs#901); a weapon names them by key (`Weapon.passives`). */
+  passives: WeaponPassive[];
   prefix: PrefixRules;
   /** Kill XP, what a level gives and the default curves (#38). */
   progression: BalanceProgression;
@@ -401,6 +403,15 @@ export interface PrefixFamily {
   weapon_text: string;
   /** What the prefix does on an armour piece, one player sentence. */
   armour_text: string;
+}
+
+/** A passive a weapon can carry: its triggers follow the weapon as its own do. */
+export interface WeaponPassive {
+  key: string;
+  title: string;
+  /** The card's sentence, with the numbers. */
+  text: string;
+  triggers: Trigger[];
 }
 
 export interface SynergyStep {

@@ -692,8 +692,8 @@ describe("Balance rule references", () => {
   const echo = { effects: [{ echo: { delay: 1, share: 0.5 } }] };
 
   it.each([
-    [{ on: "Hit", skip_bosses: true }, "cannot skip bosses or summons on Hit"],
-    [{ on: "AllyDeath", skip_summons: true }, "cannot skip bosses or summons on AllyDeath"],
+    [{ on: "Heal", skip_bosses: true }, "cannot skip bosses on Heal"],
+    [{ on: "AllyDeath", skip_summons: true }, "cannot skip summons on AllyDeath"],
     [{ on: "CastFinish", every: 1 }, "every must be a whole number of at least 2"],
     [{ on: "CastFinish", every: 2.5 }, "every must be a whole number of at least 2"],
     [{ on: "CastFinish", ...echo }, "an echo needs a terminal CastFinish trigger"],
