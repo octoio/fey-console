@@ -16,6 +16,9 @@ const collapse = { collapse: { status: BLEED } };
 
 describe("triggers that read or end stacks (fey-rs#948)", () => {
   it.each([
+    { on: "Crit", own_basic_attack: true, effects: [{ hit: {} }] },
+    { on: "Kill", own_basic_attack: true, effects: [{ hit: {} }] },
+    { on: "Hit", own_basic_attack: true, effects: [{ hit: {} }] },
     { on: "Hit", first_attack: true, effects: [{ hit: {} }] },
     { on: "Hit", effects: [{ hit: {}, per_stack: BLEED }] },
     { on: "Hit", status: BLEED, min_stacks: 6, effects: [collapse] },
@@ -41,6 +44,7 @@ describe("triggers that read or end stacks (fey-rs#948)", () => {
   });
 
   it.each([
+    [{ on: "Heal", own_basic_attack: true, effects: [] }, "own_basic_attack needs a Hit, Crit or Kill trigger"],
     [{ on: "Crit", first_attack: true, effects: [] }, "first_attack needs a Hit trigger"],
     [{ on: "Heal", status: BLEED, effects: [] }, "a status needs a StatusApplied, Hit or Crit trigger"],
     [{ on: "Kill", status: BLEED, min_stacks: 2, effects: [] }, "a status needs a StatusApplied, Hit or Crit trigger"],

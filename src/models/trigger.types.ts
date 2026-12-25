@@ -169,6 +169,8 @@ export type Trigger = {
   inflicts?: Affliction[];
   /** true: only the first hit of the owner's basic attack on "other" in the life of that one. Only on Hit. */
   first_attack?: boolean;
+  /** On Hit, Crit or Kill, only a direct hit of the main hand's own basic attack. */
+  own_basic_attack?: boolean;
   /** Only when "other" stands within this many metres of the owner, edge to edge (as a cast distance is measured). */
   max_range?: number;
   /** Only events raised by effects of chain depth up to this one. */
@@ -187,7 +189,7 @@ export type Trigger = {
   skip_ticks?: boolean;
   /** How many more times this trigger may fire inside a chain it already fired in (absent or 0: never again). */
   repeats?: number;
-  /** true: the effects raise no further triggers. */
+  /** true: only reactions to a death, including Kill, can follow. */
   terminal?: boolean;
   effects: TriggerEffect[];
 };

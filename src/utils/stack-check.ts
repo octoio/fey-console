@@ -42,6 +42,8 @@ function triggerProblems(trigger: Trigger): string[] {
   if (min_stacks != null && !(Number.isSafeInteger(min_stacks) && min_stacks >= 1))
     problems.push("min_stacks is at least 1");
   if (status && !BLOWS.includes(on)) problems.push("a status needs a StatusApplied, Hit or Crit trigger");
+  if (trigger.own_basic_attack != null && ![TriggerOn.Hit, TriggerOn.Crit, TriggerOn.Kill].includes(on))
+    problems.push("own_basic_attack needs a Hit, Crit or Kill trigger");
   if (first_attack != null && on !== TriggerOn.Hit) problems.push("first_attack needs a Hit trigger");
   if (inflicts != null && on !== TriggerOn.StatusApplied) problems.push("inflicts needs a StatusApplied trigger");
   if (inflicts != null && !isListOfAfflictions(inflicts))
