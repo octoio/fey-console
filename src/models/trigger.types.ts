@@ -1,5 +1,10 @@
 import { EntityReference } from "./common.types";
-import { DamageKind, EffectScaling, HitEffect, StatusEffect } from "./effect.types";
+import {
+  DamageKind,
+  EffectScaling,
+  HitEffect,
+  StatusEffect,
+} from "./effect.types";
 
 /** What raises a trigger. The owner is the subject of the event; "other" is its counterpart. */
 export enum TriggerOn {
@@ -27,8 +32,6 @@ export enum TriggerOn {
   CastStart = "CastStart",
   /** The owner finished a cast. */
   CastFinish = "CastFinish",
-  /** The owner healed past max health; the amount is the overheal. */
-  Overheal = "Overheal",
   /** The owner blocked a hit; other = the attacker; the amount is the damage the block took off. */
   Block = "Block",
   /** The owner's skill or status ended a cast or channel of another; other = the one interrupted. */
@@ -61,6 +64,14 @@ export enum TriggerCentre {
 
 export const ALL_TRIGGER_CENTRES: TriggerCentre[] =
   Object.values(TriggerCentre).sort();
+
+/** What a status that was applied does to its bearer, read from its mechanic and never from its name. */
+export enum Affliction {
+  Stun = "Stun",
+  Root = "Root",
+  /** A lower movement speed. */
+  Slow = "Slow",
+}
 
 /** A character called to the owner's side: its summon, with no loot and no experience. */
 export type TriggerSummon = {
@@ -104,7 +115,7 @@ export type TriggerCollapse = {
   status: EntityReference;
 };
 
-/** Exactly one of hit, status, skill, summon, echo, spread, imbue, collapse. Targets: the caster is the owner, the selected target is "other". */
+/** Exactly one of hit, status, skill, summon, echo, spread, imbue, collapse, gold. Targets: the caster is the owner, the selected target is "other". */
 export type TriggerEffect = {
   hit?: HitEffect;
   status?: StatusEffect;
@@ -119,6 +130,11 @@ export type TriggerEffect = {
   imbue?: TriggerImbue;
   /** Only on a Hit, Crit or StatusApplied trigger. */
   collapse?: TriggerCollapse;
+  /** Gold for the owner's hero, at least 1, by the rules of a corpse's gold. */
+  gold?: number;
+  /** true, only with a hit: of those it reaches, only the one with the smallest share of its Health left; nobody when
+   * all are whole. */
+  most_hurt?: boolean;
   /** Only with a hit: as many times as strong as "other" has stacks of this status; with none it does not fire. */
   per_stack?: EntityReference;
   /** true, only with a hit that has no kind: it takes the kind of the mark an imbue of the same owner left. */
@@ -152,6 +168,8 @@ export type Trigger = {
   status?: EntityReference;
   /** Only with status: "other" has at least this many stacks (at least 1). */
   min_stacks?: number;
+  /** Only on StatusApplied: the status does one of these to "other". */
+  inflicts?: Affliction[];
   /** true: only the first hit of the owner's basic attack on "other" in the life of that one. Only on Hit. */
   first_attack?: boolean;
   /** Only when "other" stands within this many metres of the owner, edge to edge (as a cast distance is measured). */
@@ -164,7 +182,7 @@ export type Trigger = {
   skip_bosses?: boolean;
   /** true: not for a summon as "other". Only on Kill and EnemyDeath. */
   skip_summons?: boolean;
-  /** true: not raised by a tick of a status (damage or healing over time). Only on Hit, DamageTaken, Heal and Overheal. */
+  /** true: not raised by a tick of a status (damage or healing over time). Only on Hit, DamageTaken and Heal. */
   skip_ticks?: boolean;
   /** How many more times this trigger may fire inside a chain it already fired in (absent or 0: never again). */
   repeats?: number;
