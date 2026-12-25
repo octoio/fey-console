@@ -134,8 +134,16 @@ export type SkillActionSummonNode = SkillActionNode & {
   position_offset: Vector3;
   /** Seconds the summon lives; absent = until it dies or its summoner does. */
   lifetime?: number;
-  /** How many summons of this entity one summoner may have alive. */
+  /** How many summons of this entity, or of its `group`, one summoner may have alive. */
   max_alive?: number;
+  /** `max_alive` (then required) counts every summon of this group, not this entity alone. */
+  group?: string;
+  /** At `max_alive` the oldest one goes and the new one stands; absent = no new one. */
+  renews?: boolean;
+  /** Its maximum Health, as a share of the summoner's. Both shares or neither; absent = its own. */
+  health_share?: number;
+  /** Its Attack Power, as a share of the damage one blow of the summoner's weapon deals. */
+  damage_share?: number;
   /** The summoner steers the summon for its lifetime while its body idles. */
   controlled?: boolean;
 };
