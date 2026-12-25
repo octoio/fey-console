@@ -33,6 +33,10 @@ describe("triggers that read or end stacks (fey-rs#948)", () => {
     [{ on: "Hit", min_stacks: 2, effects: [] }, "min_stacks needs a status"],
     [{ on: "Hit", status: BLEED, min_stacks: 0, effects: [] }, "min_stacks is at least 1"],
     [{ on: "Hit", effects: [{ status: {}, per_stack: BLEED }] }, "per_stack needs a hit"],
+    [{ on: "Kill", effects: [{ hit: {}, per_stack: BLEED }] }, "per_stack counts nothing on the dead"],
+    [{ on: "AllyDeath", effects: [{ hit: {}, per_stack: BLEED }] }, "per_stack counts nothing on the dead"],
+    [{ on: "EnemyDeath", effects: [{ hit: {}, per_stack: BLEED }] }, "per_stack counts nothing on the dead"],
+    [{ on: "EnemyDeath", effects: [collapse] }, "a collapse needs a Hit, Crit or StatusApplied trigger"],
     [{ on: "Kill", effects: [collapse] }, "a collapse needs a Hit, Crit or StatusApplied trigger"],
     [{ on: "Hit", effects: [{ hit: {}, ...collapse }] }, "an effect does exactly one thing"],
   ])("refuses %j", (trigger, reason) => {
@@ -46,6 +50,18 @@ describe("triggers that read or end stacks (fey-rs#948)", () => {
   ])("refuses to collapse the status %j", (status, reason) => {
     expect(problems({ on: "Hit", effects: [collapse] }, status)).toEqual([
       `Weapon Claw: the collapsed status Bleed ${reason}`,
+    ]);
+  });
+
+  it.each(["weapon_triggers", "step_triggers"])("checks the %s of a prefix family", (list) => {
+    const rules = new StackRules();
+    const trigger = { key: "it", on: "Crit", first_attack: true, effects: [collapse] };
+    const families = [{ kind: "Fire", weapon_triggers: [], step_triggers: [], [list]: [trigger] }];
+    rules.collect({ type: "Balance", id: "ownr:Balance:Global:1", key: "Global", entity: { prefix: { families } } });
+    rules.collect({ type: "Status", id: BLEED.id, key: "Bleed", entity: { ...wound, duration: undefined } });
+    expect(rules.problems()).toEqual([
+      "Balance Global: Fire: it: first_attack needs a Hit trigger",
+      "Balance Global: Fire: the collapsed status Bleed owns no duration",
     ]);
   });
 });

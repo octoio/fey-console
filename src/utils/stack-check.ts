@@ -1,16 +1,16 @@
 import type { Status } from "@models/status.types";
 import { Trigger, TriggerOn } from "@models/trigger.types";
+import { effectsOf, ownedTriggers, type EntityJson } from "@utils/owned-triggers";
 
 /**
  * What a trigger asks of the stacks and hits on "other" (fey-rs#948), the same as fey-data's `validate_trigger_effect`,
  * `validate_trigger` and `Status_check.collapse_error_messages`: a status filter needs StatusApplied, or min_stacks on a
- * Hit or Crit; first_attack needs a Hit; per_stack needs a hit; a collapse answers a blow and ends a status that ticks
+ * Hit or Crit; first_attack needs a Hit; per_stack needs a hit, on one who lives; a collapse answers a blow and ends a status that ticks
  * damage for a time of its own.
  */
 
-type Json = { type?: string; id?: string; key?: string; entity?: Record<string, unknown> };
-
 const BLOWS = [TriggerOn.Hit, TriggerOn.Crit, TriggerOn.StatusApplied];
+const DEATHS_OF_OTHER = [TriggerOn.Kill, TriggerOn.AllyDeath, TriggerOn.EnemyDeath];
 
 function triggerProblems(trigger: Trigger): string[] {
   const { on, status, min_stacks, first_attack } = trigger;
@@ -23,6 +23,7 @@ function triggerProblems(trigger: Trigger): string[] {
   if (first_attack != null && on !== TriggerOn.Hit) problems.push("first_attack needs a Hit trigger");
   for (const { hit, status: applied, skill, summon, echo, spread, imbue, collapse, per_stack } of effectsOf(trigger)) {
     if (per_stack && !hit) problems.push("per_stack needs a hit");
+    if (per_stack && DEATHS_OF_OTHER.includes(on)) problems.push("per_stack counts nothing on the dead");
     if (!collapse) continue;
     if (!BLOWS.includes(on)) problems.push("a collapse needs a Hit, Crit or StatusApplied trigger");
     if ([hit, applied, skill, summon, echo, spread, imbue].some((other) => other != null))
@@ -30,8 +31,6 @@ function triggerProblems(trigger: Trigger): string[] {
   }
   return problems;
 }
-
-const effectsOf = ({ effects }: Trigger) => (Array.isArray(effects) ? effects : []);
 
 function collapsedProblem({ mechanic, duration, stack }: Status): string | undefined {
   if (mechanic?.type !== "HitOverTime" || mechanic.hit !== "Damage") return "ticks no damage";
@@ -45,16 +44,15 @@ export class StackRules {
   private collapsed: { where: string; id: string; key: string }[] = [];
   private found: string[] = [];
 
-  collect({ type, id, key, entity }: Json) {
-    if (!entity) return;
-    if (type === "Status" && id) this.statuses[id] = entity as unknown as Status;
-    if (!Array.isArray(entity.triggers)) return;
-    const where = `${type} ${key}`;
-    for (const trigger of entity.triggers as Trigger[]) {
-      this.found.push(...triggerProblems(trigger).map((problem) => `${where}: ${trigger.key}: ${problem}`));
-      for (const { collapse } of effectsOf(trigger))
-        if (collapse?.status) this.collapsed.push({ where, id: collapse.status.id, key: collapse.status.key });
-    }
+  collect(json: EntityJson) {
+    const { type, id, entity } = json;
+    if (type === "Status" && id && entity) this.statuses[id] = entity as unknown as Status;
+    for (const { where, triggers } of ownedTriggers(json))
+      for (const trigger of triggers) {
+        this.found.push(...triggerProblems(trigger).map((problem) => `${where}: ${trigger.key}: ${problem}`));
+        for (const { collapse } of effectsOf(trigger))
+          if (collapse?.status) this.collapsed.push({ where, id: collapse.status.id, key: collapse.status.key });
+      }
   }
 
   problems(): string[] {

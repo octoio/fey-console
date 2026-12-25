@@ -60,4 +60,19 @@ describe("spread and imbue effects (fey-rs#967)", () => {
       "Weapon Blade: the mark FrostMark has the element of another mark",
     ]);
   });
+
+  it("checks the weapon and step triggers of a prefix family as one owner's", () => {
+    const family = (weapon_triggers: object[], step_triggers: object[]) => {
+      const rules = new ImbueRules();
+      const families = [{ kind: "Fire", weapon_triggers, step_triggers }];
+      rules.collect({ type: "Balance", id: "ownr:Balance:Global:1", key: "Global", entity: { prefix: { families } } });
+      [FIRE, FROST].forEach((status) => rules.collect(status));
+      return rules.problems();
+    };
+    expect(family([leaves], [strikes])).toEqual([]);
+    expect(family([], [strikes])).toEqual(["Balance Global: Fire: an imbued hit needs an imbue beside it"]);
+    expect(family([{ ...leaves, on: "Hit" }], [])).toEqual([
+      "Balance Global: Fire: leaves: an imbue needs a CastFinish trigger",
+    ]);
+  });
 });
