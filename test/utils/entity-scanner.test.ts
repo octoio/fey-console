@@ -397,17 +397,10 @@ describe("Balance rule references", () => {
     raise_cap: "Rare",
   };
   const grant = { status: oath, durations: [{ type: "Room", value: 0 }] };
-  const scan = async (
-    changes: Record<string, unknown> = {},
-    reverse = false,
-    more: ReturnType<typeof ref>[] = [],
-  ) => {
+  const scan = async (changes: Record<string, unknown> = {}, reverse = false, more: ReturnType<typeof ref>[] = []) => {
     const files: Record<string, string> = {};
     const add = (r: ReturnType<typeof ref>, entity: unknown) => {
-      files[r.key + ".json"] = JSON.stringify({
-        ...r,
-        entity: changes[r.key] ?? entity,
-      });
+      files[r.key + ".json"] = JSON.stringify({ ...r, entity: changes[r.key] ?? entity });
     };
     add(ref("Balance", "Rules"), {
       nest_speed_per_level: 0,
@@ -436,145 +429,69 @@ describe("Balance rule references", () => {
     for (const key of ["Second", "Other"])
       if (changes[key] !== undefined) add(ref("Quest", key), changes[key]);
     for (const extra of more) add(extra, {});
-    const ordered = reverse
-      ? Object.fromEntries(Object.entries(files).reverse())
-      : files;
-    const directory = createMockFileSystemHandle(
-      ordered,
-    ) as unknown as FileSystemDirectoryHandle;
+    const ordered = reverse ? Object.fromEntries(Object.entries(files).reverse()) : files;
+    const directory = createMockFileSystemHandle(ordered) as unknown as FileSystemDirectoryHandle;
     return (await scanFolderForEntities("rules", directory)).balanceProblems;
   };
 
   describe("stage drain rules", () => {
     const tuning = {
-      warning_ticks: 10,
-      quiet_ticks: 5,
-      wake_radius: 8,
-      call_reach: 6,
-      flank_reach: 4,
-      flank_min_gap: 2,
+      warning_ticks: 10, quiet_ticks: 5, wake_radius: 8,
+      call_reach: 6, flank_reach: 4, flank_min_gap: 2,
     };
     const drains = (changes = {}, target = stage) => ({
       stage: target,
-      root: {
-        type: "Sequence",
-        children: [
-          {
-            type: "Protect",
-            child: {
-              type: "Parallel",
-              children: [
-                {
-                  type: "Action",
-                  action: {
-                    type: "StartDrains",
-                    spawn: slime,
-                    ...tuning,
-                    ...changes,
-                  },
-                },
-              ],
-            },
-          },
-        ],
-      },
+      root: { type: "Sequence", children: [{ type: "Protect", child: {
+        type: "Parallel", children: [{
+          type: "Action", action: { type: "StartDrains", spawn: slime, ...tuning, ...changes },
+        }],
+      } }] },
     });
     const warning = (...ticks: unknown[]) => ({
-      quest,
-      look: {
-        drain_warning: {
-          sounds: [{ offset_ticks: [0] }, { offset_ticks: ticks }],
-        },
-      },
+      quest, look: { drain_warning: { sounds: [{ offset_ticks: [0] }, { offset_ticks: ticks }] } },
     });
-    const check = async (
-      changes: Record<string, unknown>,
-      problems: string[],
-    ) => {
+    const check = async (changes: Record<string, unknown>, problems: string[]) => {
       const expected = problems.map((problem) => stage.id + ": " + problem);
       expect(await scan(changes)).toEqual(expected);
       expect(await scan(changes, true)).toEqual(expected);
     };
 
-    it.each(Object.keys(tuning))(
-      "rejects a shared stage with conflicting %s",
-      async (field) => {
-        await check({ Swap: drains(), Second: drains({ [field]: 12 }) }, [
-          "conflicting StartDrains tuning",
-        ]);
-      },
-    );
+    it.each(Object.keys(tuning))("rejects a shared stage with conflicting %s", async (field) => {
+      await check({ Swap: drains(), Second: drains({ [field]: 12 }) }, ["conflicting StartDrains tuning"]);
+    });
 
     it("allows replacement spawns, unrelated tuning and the last tick before the pour", async () => {
-      await check(
-        {
-          Swap: drains(),
-          Second: drains({ spawn: spider, cap: 3 }),
-          Destination: warning(9),
-          Other: drains({ warning_ticks: 3 }, ref("Stage", "Elsewhere")),
-        },
-        [],
-      );
+      await check({
+        Swap: drains(), Second: drains({ spawn: spider, cap: 3 }), Destination: warning(9),
+        Other: drains({ warning_ticks: 3 }, ref("Stage", "Elsewhere")),
+      }, []);
     });
 
     it("requires a start on the warning's own stage", async () => {
-      await check(
-        {
-          Destination: warning(0),
-          Other: drains({}, ref("Stage", "Elsewhere")),
-        },
-        ["drain warning without StartDrains"],
-      );
+      await check({ Destination: warning(0), Other: drains({}, ref("Stage", "Elsewhere")) },
+        ["drain warning without StartDrains"]);
     });
 
     it("reports a sound that is late for only one of two conflicting starts", async () => {
-      await check(
-        {
-          Swap: drains(),
-          Second: drains({ warning_ticks: 12 }),
-          Destination: warning(10),
-        },
-        ["conflicting StartDrains tuning", "drain sound must precede the pour"],
-      );
+      await check({ Swap: drains(), Second: drains({ warning_ticks: 12 }), Destination: warning(10) },
+        ["conflicting StartDrains tuning", "drain sound must precede the pour"]);
     });
 
-    it.each([undefined, { toString: null }, "1", 0, 1.5])(
-      "keeps valid pours alongside warning_ticks %j",
-      async (value) => {
-        await check(
-          {
-            Swap: drains(),
-            Second: drains({ warning_ticks: value }),
-            Destination: warning(10),
-          },
-          [
-            "StartDrains.warning_ticks must be a positive integer.",
-            "drain sound must precede the pour",
-          ],
-        );
-      },
-    );
+    it.each([undefined, { toString: null }, "1", 0, 1.5])("keeps valid pours alongside warning_ticks %j", async (value) => {
+      await check({ Swap: drains(), Second: drains({ warning_ticks: value }), Destination: warning(10) },
+        ["StartDrains.warning_ticks must be a positive integer.", "drain sound must precede the pour"]);
+    });
 
     it("reports malformed offsets without losing later valid offsets or tuning conflicts", async () => {
       const destination = warning({ toString: null }, 10);
-      await check(
-        {
-          Swap: drains(),
-          Second: drains({ quiet_ticks: 6 }),
-          Destination: destination,
-        },
-        [
-          "conflicting StartDrains tuning",
-          "drain sound must precede the pour",
-          "drain_warning.sounds[1].offset_ticks must be strictly increasing nonnegative integers",
-        ],
-      );
+      await check({ Swap: drains(), Second: drains({ quiet_ticks: 6 }), Destination: destination }, [
+        "conflicting StartDrains tuning", "drain sound must precede the pour",
+        "drain_warning.sounds[1].offset_ticks must be strictly increasing nonnegative integers",
+      ]);
     });
 
     it.each([10, 11])("rejects a sound at tick %i", async (tick) => {
-      await check({ Destination: warning(tick), Second: drains() }, [
-        "drain sound must precede the pour",
-      ]);
+      await check({ Destination: warning(tick), Second: drains() }, ["drain sound must precede the pour"]);
     });
   });
 
@@ -593,69 +510,40 @@ describe("Balance rule references", () => {
 
   it("rejects GreenSlime as the nest even when SpiderNest exists", async () => {
     expect(await scan({ Swap: escalation(slime) })).toEqual([
-      expect.stringMatching(
-        /Quest Swap node 7.*StartEscalation.*nest block.*GreenSlime/,
-      ),
+      expect.stringMatching(/Quest Swap node 7.*StartEscalation.*nest block.*GreenSlime/),
     ]);
   });
 
   it("identifies nests by full reference and reports missing targets within the scanned folder", async () => {
     const other = { ...spider, version: 2, id: "Test:Character:SpiderNest:2" };
-    expect(await scan({ Swap: escalation(other) })).toEqual([
-      expect.stringContaining(other.id),
+    expect(await scan({ Swap: escalation(other) })).toEqual([expect.stringContaining(other.id)]);
+    expect(await scan({ Swap: escalation({ ...spider, key: slime.key }) })).toEqual([
+      expect.stringContaining("StartEscalation"),
     ]);
-    expect(
-      await scan({ Swap: escalation({ ...spider, key: slime.key }) }),
-    ).toEqual([expect.stringContaining("StartEscalation")]);
   });
 
   it("reports invalid nest fields together, including nested escalation actions", async () => {
     const problems = await scan({
       Hero: { nest: {}, goo_splash_at: 1 },
-      Swap: {
-        stage,
-        root: {
-          type: "Protect",
-          child: {
-            type: "Action",
-            id: 3,
-            action: { type: "StartEscalation", roam_radius: 0 },
-          },
-        },
-      },
+      Swap: { stage, root: { type: "Protect", child: {
+        type: "Action", id: 3, action: { type: "StartEscalation", roam_radius: 0 },
+      } } },
       Rules: { nest_speed_per_level: -1 },
     });
-    for (const field of [
-      "spawn_radius",
-      "goo_splash_at",
-      "roam_radius",
-      "nest_speed_per_level",
-    ])
+    for (const field of ["spawn_radius", "goo_splash_at", "roam_radius", "nest_speed_per_level"])
       expect(problems).toContainEqual(expect.stringContaining(field));
   });
 
-  it.each([0, 1, -0.2, 1.2, "0.4"])(
-    "rejects goo_splash_at %j even without a nest",
-    async (value) => {
-      expect(await scan({ Hero: { goo_splash_at: value } })).toEqual([
-        expect.stringContaining("goo_splash_at"),
-      ]);
-    },
-  );
+  it.each([0, 1, -0.2, 1.2, "0.4"])("rejects goo_splash_at %j even without a nest", async (value) => {
+    expect(await scan({ Hero: { goo_splash_at: value } })).toEqual([expect.stringContaining("goo_splash_at")]);
+  });
 
   it("treats an explicit null goo threshold as absent", async () => {
     expect(await scan({ Hero: { goo_splash_at: null } })).toEqual([]);
   });
 
   it("accepts a splash threshold independent of the nest burst", async () => {
-    expect(
-      await scan({
-        Hero: {
-          goo_splash_at: 0.2,
-          nest: { spawn_radius: 0.5, burst_at: 0.7 },
-        },
-      }),
-    ).toEqual([]);
+    expect(await scan({ Hero: { goo_splash_at: 0.2, nest: { spawn_radius: 0.5, burst_at: 0.7 } } })).toEqual([]);
   });
 
   it("resolves later files, shared tables and role-specific status rules", async () => {
@@ -665,34 +553,19 @@ describe("Balance rule references", () => {
   it.each([
     {},
     { player_character: stage, starting_stage: player },
-    {
-      player_character: ref("Character", "Missing"),
-      starting_stage: ref("Stage", "Missing"),
-    },
+    { player_character: ref("Character", "Missing"), starting_stage: ref("Stage", "Missing") },
   ])("reports both invalid launch references for %j", async (Rules) => {
     const problems = await scan({ Rules });
-    expect(problems).toContainEqual(
-      expect.stringMatching(/Balance Rules player_character: .*Character/),
-    );
-    expect(problems).toContainEqual(
-      expect.stringMatching(/Balance Rules starting_stage: .*Stage/),
-    );
+    expect(problems).toContainEqual(expect.stringMatching(/Balance Rules player_character: .*Character/));
+    expect(problems).toContainEqual(expect.stringMatching(/Balance Rules starting_stage: .*Stage/));
   });
 
   it("accepts the minimum oath duration and optional stack flags", async () => {
     expect(
       await scan({
-        Price: {
-          ...health,
-          duration: null,
-          stack: { ...health.stack, accumulate: null },
-        },
+        Price: { ...health, duration: null, stack: { ...health.stack, accumulate: null } },
         Gift: { ...health, stack: { size: 1, accumulate: true } },
-        Penalty: {
-          ...health,
-          duration: 0.1,
-          stack: { ...health.stack, accumulate: false },
-        },
+        Penalty: { ...health, duration: 0.1, stack: { ...health.stack, accumulate: false } },
       }),
     ).toEqual([]);
   });
@@ -738,9 +611,9 @@ describe("Balance rule references", () => {
   });
 
   it("requires the quest's own stage to bind it", async () => {
-    expect(
-      await scan({ Destination: { quest: ref("Quest", "Other") } }),
-    ).toEqual([expect.stringContaining("Swap")]);
+    expect(await scan({ Destination: { quest: ref("Quest", "Other") } })).toEqual([
+      expect.stringContaining("Swap"),
+    ]);
   });
 
   it.each([
@@ -752,9 +625,7 @@ describe("Balance rule references", () => {
     [{ triggers: [] }, "triggers"],
   ])("checks an Elite buff with %j (%s, #803)", async (change, reason) => {
     expect(await scan({ EliteBurning: { ...elite, ...change } })).toEqual([
-      expect.stringMatching(
-        new RegExp(`Balance Rules elite.buffs EliteBurning: .*${reason}`),
-      ),
+      expect.stringMatching(new RegExp(`Balance Rules elite.buffs EliteBurning: .*${reason}`)),
     ]);
   });
 
@@ -762,39 +633,18 @@ describe("Balance rule references", () => {
     [[], "at least one Status"],
     [[ref("Status", "Missing")], "existing Status"],
   ])("refuses the Elite buffs %j (#803)", async (buffs, reason) => {
-    const rules = {
-      nest_speed_per_level: 0,
-      player_character: player,
-      starting_stage: stage,
-      delirium: { quest, shrine: { toll, boon } },
-      loot,
-      personal: { oath_broken: grant },
-      elite: { buffs },
-    };
-    expect(await scan({ Rules: rules })).toEqual([
-      expect.stringContaining(reason),
-    ]);
+    const rules = { nest_speed_per_level: 0, player_character: player, starting_stage: stage,
+      delirium: { quest, shrine: { toll, boon } }, loot, personal: { oath_broken: grant }, elite: { buffs } };
+    expect(await scan({ Rules: rules })).toEqual([expect.stringContaining(reason)]);
   });
 
   const drainingStatus = ref("Status", "Wound");
   const application = (change = {}) => ({
-    triggers: [
-      {
-        key: "wound",
-        on: "Hit",
-        effects: [{ status: { status: drainingStatus, drain: 1, ...change } }],
-      },
-    ],
+    triggers: [{ key: "wound", on: "Hit", effects: [{ status: { status: drainingStatus, drain: 1, ...change } }] }],
   });
   const scanDrain = (change: Record<string, unknown>, mechanic: object) =>
-    scan(
-      {
-        EliteBurning: { ...elite, ...application(change) },
-        Wound: { mechanic },
-      },
-      false,
-      [drainingStatus],
-    );
+    scan({ EliteBurning: { ...elite, ...application(change) }, Wound: { mechanic } },
+      false, [drainingStatus]);
   const bleeds = { type: "HitOverTime", hit: "Damage", tick_rate: 1 };
 
   it("accepts a drain on a status that ticks damage (#803)", async () => {
@@ -808,95 +658,48 @@ describe("Balance rule references", () => {
     [{ drain: 0 }, bleeds, "above 0 and at most 5"],
     [{ drain: 6 }, bleeds, "above 0 and at most 5"],
     [{ dispel: true }, bleeds, "cannot drain"],
-  ])(
-    "refuses the drain %j on the mechanic %j (#803)",
-    async (change, mechanic, reason) => {
-      expect(await scanDrain(change, mechanic)).toEqual([
-        expect.stringMatching(
-          new RegExp(`Status EliteBurning: .*Wound.*${reason}`),
-        ),
-      ]);
-    },
-  );
+  ])("refuses the drain %j on the mechanic %j (#803)", async (change, mechanic, reason) => {
+    expect(await scanDrain(change, mechanic)).toEqual([
+      expect.stringMatching(new RegExp(`Status EliteBurning: .*Wound.*${reason}`)),
+    ]);
+  });
 
   it.each([
     ["Crit", false],
     ["Kill", true],
   ])("refuses skip_ticks on a %s trigger (#803)", async (on, value) => {
-    const files = {
-      "a.status.json": JSON.stringify({
-        ...buff,
-        entity: {
-          triggers: [{ key: "burn", on, skip_ticks: value, effects: [] }],
-        },
-      }),
-    };
-    const directory = createMockFileSystemHandle(
-      files,
-    ) as unknown as FileSystemDirectoryHandle;
+    const files = { "a.status.json": JSON.stringify({ ...buff, entity: { triggers: [{ key: "burn", on, skip_ticks: value, effects: [] }] } }) };
+    const directory = createMockFileSystemHandle(files) as unknown as FileSystemDirectoryHandle;
     const { armourFacts } = await scanFolderForEntities("rules", directory);
     expect(prefixProblems(armourFacts)).toEqual([
       `Status EliteBurning: burn cannot skip status ticks on ${on}; a tick only raises Hit, DamageTaken and Heal`,
     ]);
   });
 
-  it.each(["Hit", "DamageTaken", "Heal"])(
-    "accepts skip_ticks on a %s trigger (#803)",
-    async (on) => {
-      const files = {
-        "a.status.json": JSON.stringify({
-          ...buff,
-          entity: {
-            triggers: [{ key: "burn", on, skip_ticks: true, effects: [] }],
-          },
-        }),
-      };
-      const directory = createMockFileSystemHandle(
-        files,
-      ) as unknown as FileSystemDirectoryHandle;
-      const { armourFacts } = await scanFolderForEntities("rules", directory);
-      expect(prefixProblems(armourFacts)).toEqual([]);
-    },
-  );
+  it.each(["Hit", "DamageTaken", "Heal"])("accepts skip_ticks on a %s trigger (#803)", async (on) => {
+    const files = { "a.status.json": JSON.stringify({ ...buff, entity: { triggers: [{ key: "burn", on, skip_ticks: true, effects: [] }] } }) };
+    const directory = createMockFileSystemHandle(files) as unknown as FileSystemDirectoryHandle;
+    const { armourFacts } = await scanFolderForEntities("rules", directory);
+    expect(prefixProblems(armourFacts)).toEqual([]);
+  });
 
   const triggerProblems = async (trigger: object) => {
     const entity = { triggers: [{ key: "call", effects: [], ...trigger }] };
     const files = { "a.status.json": JSON.stringify({ ...buff, entity }) };
-    const directory = createMockFileSystemHandle(
-      files,
-    ) as unknown as FileSystemDirectoryHandle;
-    return prefixProblems(
-      (await scanFolderForEntities("rules", directory)).armourFacts,
-    );
+    const directory = createMockFileSystemHandle(files) as unknown as FileSystemDirectoryHandle;
+    return prefixProblems((await scanFolderForEntities("rules", directory)).armourFacts);
   };
   const echo = { effects: [{ echo: { delay: 1, share: 0.5 } }] };
 
   it.each([
     [{ on: "Hit", skip_bosses: true }, "cannot skip bosses or summons on Hit"],
-    [
-      { on: "AllyDeath", skip_summons: true },
-      "cannot skip bosses or summons on AllyDeath",
-    ],
-    [
-      { on: "CastFinish", every: 1 },
-      "every must be a whole number of at least 2",
-    ],
-    [
-      { on: "CastFinish", every: 2.5 },
-      "every must be a whole number of at least 2",
-    ],
-    [
-      { on: "CastFinish", ...echo },
-      "an echo needs a terminal CastFinish trigger",
-    ],
-    [
-      { on: "Hit", terminal: true, ...echo },
-      "an echo needs a terminal CastFinish trigger",
-    ],
+    [{ on: "AllyDeath", skip_summons: true }, "cannot skip bosses or summons on AllyDeath"],
+    [{ on: "CastFinish", every: 1 }, "every must be a whole number of at least 2"],
+    [{ on: "CastFinish", every: 2.5 }, "every must be a whole number of at least 2"],
+    [{ on: "CastFinish", ...echo }, "an echo needs a terminal CastFinish trigger"],
+    [{ on: "Hit", terminal: true, ...echo }, "an echo needs a terminal CastFinish trigger"],
   ])("refuses the trigger %j (fey-rs#872)", async (trigger, reason) => {
-    expect(await triggerProblems(trigger)).toEqual([
-      expect.stringContaining(reason),
-    ]);
+    expect(await triggerProblems(trigger)).toEqual([expect.stringContaining(reason)]);
   });
 
   it.each([
@@ -921,21 +724,12 @@ describe("Balance rule references", () => {
     ["Penalty", { break_burst: 0.5 }, "break_burst"],
     ["Gift", { duration: 2 }, "duration"],
     ["Price", { stack: { size: 1, accumulate: true } }, "accumulate"],
-    [
-      "Penalty",
-      { mechanic: { type: "StatChange", stat: "ManaModifier" } },
-      "HealthModifier",
-    ],
+    ["Penalty", { mechanic: { type: "StatChange", stat: "ManaModifier" } }, "HealthModifier"],
     ["Penalty", { stack: { size: 1 } }, "magnitudes"],
     ["Price", { stack: { size: 2, magnitudes: [-0.1, -0.2] } }, "equal"],
     ["Price", { stack: { size: 1, magnitudes: [0] } }, "between"],
     ["Price", { stack: { size: 5, magnitudes: [-0.2] } }, "maximum Health"],
-  ] as const)(
-    "checks %s against its role (%s)",
-    async (key, change, reason) => {
-      expect(await scan({ [key]: { ...health, ...change } })).toEqual([
-        expect.stringContaining(reason),
-      ]);
-    },
-  );
+  ] as const)("checks %s against its role (%s)", async (key, change, reason) => {
+    expect(await scan({ [key]: { ...health, ...change } })).toEqual([expect.stringContaining(reason)]);
+  });
 });

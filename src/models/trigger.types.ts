@@ -1,10 +1,5 @@
 import { EntityReference } from "./common.types";
-import {
-  DamageKind,
-  EffectScaling,
-  HitEffect,
-  StatusEffect,
-} from "./effect.types";
+import { DamageKind, EffectScaling, HitEffect, StatusEffect } from "./effect.types";
 
 /** What raises a trigger. The owner is the subject of the event; "other" is its counterpart. */
 export enum TriggerOn {

@@ -204,96 +204,44 @@ export function invalidVfxRecord(vfx: Status["vfx"]) {
 }
 
 export function invalidRingFlag(vfx: Status["vfx"]) {
-  return (
-    vfx?.replaces_borrowed_ring != null &&
-    typeof vfx.replaces_borrowed_ring !== "boolean"
-  );
+  return vfx?.replaces_borrowed_ring != null && typeof vfx.replaces_borrowed_ring !== "boolean";
 }
 
 export function statusVfxProblem({ vfx, kind }: Status) {
   if (vfx == null) return;
   if (invalidVfxRecord(vfx)) return "vfx must be an object or null.";
-  if (invalidRingFlag(vfx))
-    return "vfx.replaces_borrowed_ring must be a boolean or null.";
+  if (invalidRingFlag(vfx)) return "vfx.replaces_borrowed_ring must be a boolean or null.";
   if (!validVfxKey(vfx.effect))
     return "vfx.effect must be a lowercase effect key.";
-  if (!kind || !ALL_DAMAGE_KINDS.includes(kind))
-    return "A status with VFX requires a valid kind.";
+  if (!kind || !ALL_DAMAGE_KINDS.includes(kind)) return "A status with VFX requires a valid kind.";
 }
 
 export const invalidEnrageBadge = (status: Status) =>
   status.enrage_badge != null && typeof status.enrage_badge !== "boolean";
 
 const TICKS_PER_SECOND = 30;
-const positive = (value: unknown) =>
-  typeof value === "number" && Number.isFinite(value) && value > 0;
+const positive = (value: unknown) => typeof value === "number" && Number.isFinite(value) && value > 0;
 const whole = (value: number) => Math.abs(value - Math.round(value)) < 1e-6;
 
 // No hit fired a patch, so a hit takes no trigger share
-function pulses({
-  hit,
-  status,
-  skill,
-  summon,
-  echo,
-  spread,
-  imbue,
-  imbued,
-  collapse,
-  per_stack,
-  gold,
-  most_hurt,
-  card_combo,
-  exclude_other,
-}: TriggerEffect) {
-  if (
-    skill ||
-    summon ||
-    echo ||
-    spread ||
-    imbue ||
-    imbued != null ||
-    collapse ||
-    per_stack ||
-    gold != null ||
-    most_hurt != null ||
-    card_combo != null ||
-    exclude_other != null ||
-    (hit && status)
-  )
-    return false;
+function pulses({ hit, status, skill, summon, echo, spread, imbue, imbued, collapse, per_stack, gold, most_hurt, card_combo, exclude_other }: TriggerEffect) {
+  if (skill || summon || echo || spread || imbue || imbued != null || collapse || per_stack || gold != null || most_hurt != null || card_combo != null || exclude_other != null || (hit && status)) return false;
   if (hit && hit.trigger_share != null) return false;
   const effect = hit ?? status;
-  return (
-    effect?.target_mechanic?.type === "Selected" && effect.target === "Enemy"
-  );
+  return effect?.target_mechanic?.type === "Selected" && effect.target === "Enemy";
 }
 
 // As fey-data's validate_patch
-function patchProblem({
-  when,
-  radius,
-  delay,
-  every,
-  seconds,
-  effects,
-  vfx,
-}: Patch): string | undefined {
-  if (
-    when !== "Death" &&
-    !(Array.isArray(when) && when[0] === "Steps" && positive(when[1]))
-  )
+function patchProblem({ when, radius, delay, every, seconds, effects, vfx }: Patch): string | undefined {
+  if (when !== "Death" && !(Array.isArray(when) && when[0] === "Steps" && positive(when[1])))
     return "when must be Death, or Steps with a distance above 0.";
   if (!positive(radius)) return "radius must be above 0.";
   if (delay != null && !positive(delay)) return "delay must be above 0.";
-  if ((every == null) !== (seconds == null))
-    return "every and seconds go together.";
+  if ((every == null) !== (seconds == null)) return "every and seconds go together.";
   if (every != null && seconds != null) {
     if (!(every >= 0.1 && whole(every * TICKS_PER_SECOND)))
       return `every must be at least 0.1 s and a whole number of ticks (${TICKS_PER_SECOND} a second).`;
-    if (
-      !(Number.isFinite(seconds) && seconds >= every && whole(seconds / every))
-    )
+    if (!(Number.isFinite(seconds) && seconds >= every && whole(seconds / every)))
       return "seconds must be a whole multiple of every.";
   }
   if (!Array.isArray(effects) || !effects.length || !effects.every(pulses))
@@ -312,27 +260,13 @@ export function statusPatchProblem({ patches }: Status) {
 
 const pulseSummary = ({ hit, status }: TriggerEffect) => {
   if (hit) return `${hit.hit_type} hit`;
-  return (
-    status && `${status.dispel ? "removes" : "applies"} ${status.status?.key}`
-  );
+  return status && `${status.dispel ? "removes" : "applies"} ${status.status?.key}`;
 };
 
 /** One patch in words; only for a patch `statusPatchProblem` accepts. */
-export function patchSummary({
-  when,
-  radius,
-  delay,
-  every,
-  seconds,
-  effects,
-  vfx,
-}: Patch) {
-  const where =
-    when === "Death" ? "where it dies" : `every ${when[1]} m walked in a fight`;
+export function patchSummary({ when, radius, delay, every, seconds, effects, vfx }: Patch) {
+  const where = when === "Death" ? "where it dies" : `every ${when[1]} m walked in a fight`;
   const first = delay == null ? "at once" : `after ${delay} s`;
-  const beat =
-    every == null
-      ? `once ${first}`
-      : `${first}, then every ${every} s for ${seconds} s`;
+  const beat = every == null ? `once ${first}` : `${first}, then every ${every} s for ${seconds} s`;
   return `${where}: radius ${radius} m, pulses ${beat}, ${effects.map(pulseSummary).join(", ")}, shows ${vfx}`;
 }

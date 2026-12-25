@@ -1,35 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { StackRules } from "@utils/stack-check";
 
-const BLEED = {
-  owner: "ownr",
-  type: "Status",
-  key: "Bleed",
-  version: 1,
-  id: "ownr:Status:Bleed:1",
-};
-const wound = {
-  mechanic: { type: "HitOverTime", hit: "Damage", tick_rate: 1 },
-  duration: 7.5,
-  stack: { size: 255 },
-};
+const BLEED = { owner: "ownr", type: "Status", key: "Bleed", version: 1, id: "ownr:Status:Bleed:1" };
+const wound = { mechanic: { type: "HitOverTime", hit: "Damage", tick_rate: 1 }, duration: 7.5, stack: { size: 255 } };
 
 const problems = (trigger: object, status: object = wound) => {
   const rules = new StackRules();
   // The owner is read before its status: the order of the files does not matter
   const entity = { triggers: [{ key: "it", ...trigger }] };
-  rules.collect({
-    type: "Weapon",
-    id: "ownr:Weapon:Claw:1",
-    key: "Claw",
-    entity,
-  });
-  rules.collect({
-    type: "Status",
-    id: BLEED.id,
-    key: "Bleed",
-    entity: status as Record<string, unknown>,
-  });
+  rules.collect({ type: "Weapon", id: "ownr:Weapon:Claw:1", key: "Claw", entity });
+  rules.collect({ type: "Status", id: BLEED.id, key: "Bleed", entity: status as Record<string, unknown> });
   return rules.problems();
 };
 const collapse = { collapse: { status: BLEED } };
@@ -52,88 +32,32 @@ describe("triggers that read or end stacks (fey-rs#948)", () => {
   });
 
   it.each([
-    [
-      { on: "Crit", first_attack: true, effects: [] },
-      "first_attack needs a Hit trigger",
-    ],
-    [
-      { on: "Hit", status: BLEED, effects: [] },
-      "a status needs StatusApplied, or min_stacks on a Hit or Crit",
-    ],
-    [
-      { on: "Kill", status: BLEED, min_stacks: 2, effects: [] },
-      "a status needs StatusApplied, or min_stacks on a Hit or Crit",
-    ],
+    [{ on: "Crit", first_attack: true, effects: [] }, "first_attack needs a Hit trigger"],
+    [{ on: "Hit", status: BLEED, effects: [] }, "a status needs StatusApplied, or min_stacks on a Hit or Crit"],
+    [{ on: "Kill", status: BLEED, min_stacks: 2, effects: [] },
+      "a status needs StatusApplied, or min_stacks on a Hit or Crit"],
     [{ on: "Hit", min_stacks: 2, effects: [] }, "min_stacks needs a status"],
-    [
-      { on: "Hit", status: BLEED, min_stacks: 0, effects: [] },
-      "min_stacks is at least 1",
-    ],
-    [
-      { on: "Hit", effects: [{ status: {}, per_stack: BLEED }] },
-      "per_stack needs a hit",
-    ],
-    [
-      { on: "Kill", effects: [{ hit: {}, per_stack: BLEED }] },
-      "per_stack counts nothing on the dead",
-    ],
-    [
-      { on: "AllyDeath", effects: [{ hit: {}, per_stack: BLEED }] },
-      "per_stack counts nothing on the dead",
-    ],
-    [
-      { on: "EnemyDeath", effects: [{ hit: {}, per_stack: BLEED }] },
-      "per_stack counts nothing on the dead",
-    ],
-    [
-      { on: "EnemyDeath", effects: [collapse] },
-      "a collapse needs a Hit, Crit or StatusApplied trigger",
-    ],
-    [
-      { on: "Kill", effects: [collapse] },
-      "a collapse needs a Hit, Crit or StatusApplied trigger",
-    ],
-    [
-      { on: "Hit", effects: [{ hit: {}, ...collapse }] },
-      "an effect does exactly one thing",
-    ],
-    [
-      { on: "Hit", inflicts: ["Root"], effects: [] },
-      "inflicts needs a StatusApplied trigger",
-    ],
-    [
-      { on: "StatusApplied", inflicts: [], effects: [] },
-      "inflicts names Stun, Root or Slow, at least one and each once",
-    ],
-    [
-      { on: "StatusApplied", inflicts: ["Root", "Root"], effects: [] },
-      "inflicts names Stun, Root or Slow, at least one and each once",
-    ],
-    [
-      { on: "StatusApplied", inflicts: ["Sleep"], effects: [] },
-      "inflicts names Stun, Root or Slow, at least one and each once",
-    ],
+    [{ on: "Hit", status: BLEED, min_stacks: 0, effects: [] }, "min_stacks is at least 1"],
+    [{ on: "Hit", effects: [{ status: {}, per_stack: BLEED }] }, "per_stack needs a hit"],
+    [{ on: "Kill", effects: [{ hit: {}, per_stack: BLEED }] }, "per_stack counts nothing on the dead"],
+    [{ on: "AllyDeath", effects: [{ hit: {}, per_stack: BLEED }] }, "per_stack counts nothing on the dead"],
+    [{ on: "EnemyDeath", effects: [{ hit: {}, per_stack: BLEED }] }, "per_stack counts nothing on the dead"],
+    [{ on: "EnemyDeath", effects: [collapse] }, "a collapse needs a Hit, Crit or StatusApplied trigger"],
+    [{ on: "Kill", effects: [collapse] }, "a collapse needs a Hit, Crit or StatusApplied trigger"],
+    [{ on: "Hit", effects: [{ hit: {}, ...collapse }] }, "an effect does exactly one thing"],
+    [{ on: "Hit", inflicts: ["Root"], effects: [] }, "inflicts needs a StatusApplied trigger"],
+    [{ on: "StatusApplied", inflicts: [], effects: [] }, "inflicts names Stun, Root or Slow, at least one and each once"],
+    [{ on: "StatusApplied", inflicts: ["Root", "Root"], effects: [] }, "inflicts names Stun, Root or Slow, at least one and each once"],
+    [{ on: "StatusApplied", inflicts: ["Sleep"], effects: [] }, "inflicts names Stun, Root or Slow, at least one and each once"],
     [{ on: "Hit", effects: [{ gold: 0 }] }, "gold is at least 1"],
-    [
-      { on: "Hit", effects: [{ gold: 1, hit: {} }] },
-      "an effect does exactly one thing",
-    ],
-    [
-      { on: "Hit", effects: [{ status: {}, most_hurt: true }] },
-      "most_hurt needs a hit",
-    ],
+    [{ on: "Hit", effects: [{ gold: 1, hit: {} }] }, "an effect does exactly one thing"],
+    [{ on: "Hit", effects: [{ status: {}, most_hurt: true }] }, "most_hurt needs a hit"],
   ])("refuses %j", (trigger, reason) => {
     expect(problems(trigger)).toEqual([`Weapon Claw: it: ${reason}`]);
   });
 
   it.each([
-    [
-      {
-        ...wound,
-        mechanic: { type: "HitOverTime", hit: "Heal", tick_rate: 1 },
-      },
-      "ticks no damage",
-    ],
+    [{ ...wound, mechanic: { type: "HitOverTime", hit: "Heal", tick_rate: 1 } }, "ticks no damage"],
     [{ ...wound, duration: undefined }, "owns no duration"],
     [{ ...wound, stack: { size: 3, decay: true } }, "fades"],
   ])("refuses to collapse the status %j", (status, reason) => {
@@ -145,58 +69,22 @@ describe("triggers that read or end stacks (fey-rs#948)", () => {
   it.each([
     [{ size: 5, renews: true }, undefined],
     [{ size: 5, renews: true, full_stack: "RefreshAll" }, undefined],
-    [
-      { size: 5, renews: true, full_stack: "ReplaceOldest" },
-      "a stack that renews renews a full one too",
-    ],
-    [
-      { size: 1, renews: true, accumulate: true },
-      "a stack that renews has a cap",
-    ],
-    [
-      { size: 5, renews: true, decay: true },
-      "a stack that renews does not fade",
-    ],
+    [{ size: 5, renews: true, full_stack: "ReplaceOldest" }, "a stack that renews renews a full one too"],
+    [{ size: 1, renews: true, accumulate: true }, "a stack that renews has a cap"],
+    [{ size: 5, renews: true, decay: true }, "a stack that renews does not fade"],
   ])("checks the stack %j", (stack, problem) => {
-    expect(
-      problems({ on: "Hit", effects: [{ hit: {} }] }, { ...wound, stack }),
-    ).toEqual(problem ? [`Status Bleed: ${problem}`] : []);
+    expect(problems({ on: "Hit", effects: [{ hit: {} }] }, { ...wound, stack })).toEqual(problem ? [`Status Bleed: ${problem}`] : []);
   });
 
-  it.each(["weapon_triggers", "step_triggers"])(
-    "checks the %s of a prefix family",
-    (list) => {
-      const rules = new StackRules();
-      const trigger = {
-        key: "it",
-        on: "Crit",
-        first_attack: true,
-        effects: [collapse],
-      };
-      const families = [
-        {
-          kind: "Fire",
-          weapon_triggers: [],
-          step_triggers: [],
-          [list]: [trigger],
-        },
-      ];
-      rules.collect({
-        type: "Balance",
-        id: "ownr:Balance:Global:1",
-        key: "Global",
-        entity: { prefix: { families } },
-      });
-      rules.collect({
-        type: "Status",
-        id: BLEED.id,
-        key: "Bleed",
-        entity: { ...wound, duration: undefined },
-      });
-      expect(rules.problems()).toEqual([
-        "Balance Global: Fire: it: first_attack needs a Hit trigger",
-        "Balance Global: Fire: the collapsed status Bleed owns no duration",
-      ]);
-    },
-  );
+  it.each(["weapon_triggers", "step_triggers"])("checks the %s of a prefix family", (list) => {
+    const rules = new StackRules();
+    const trigger = { key: "it", on: "Crit", first_attack: true, effects: [collapse] };
+    const families = [{ kind: "Fire", weapon_triggers: [], step_triggers: [], [list]: [trigger] }];
+    rules.collect({ type: "Balance", id: "ownr:Balance:Global:1", key: "Global", entity: { prefix: { families } } });
+    rules.collect({ type: "Status", id: BLEED.id, key: "Bleed", entity: { ...wound, duration: undefined } });
+    expect(rules.problems()).toEqual([
+      "Balance Global: Fire: it: first_attack needs a Hit trigger",
+      "Balance Global: Fire: the collapsed status Bleed owns no duration",
+    ]);
+  });
 });
