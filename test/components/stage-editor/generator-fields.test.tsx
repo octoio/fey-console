@@ -2,7 +2,13 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it, expect, vi } from "vitest";
 import { GeneratorCard } from "@components/stage-editor/generator-card";
-import { AnchorSlot, GeneratorSpec } from "@models/generator.types";
+import {
+  AnchorSlot,
+  createDefaultMazeTrap,
+  GeneratorSpec,
+  MazeTrapKind,
+  withTrapKind,
+} from "@models/generator.types";
 import { SHIPPED_JSON_DIR, shippedTitle } from "@test-utils/shipped-data";
 import { fireEvent, render, screen } from "@testing-library/react";
 
@@ -115,7 +121,7 @@ describe("GeneratorCard field levels", { timeout: 30000 }, () => {
     expect(onChange.mock.calls.at(-1)?.[0].maze).toBeUndefined();
   });
 
-  it("adds glyph traps to a maze with one effect, edits the count and removes them (#541)", () => {
+  it("adds traps to a maze, a row a kind, edits them and removes them (#541, #898)", () => {
     const onChange = vi.fn();
     const maze = {
       cells: 17,
@@ -130,19 +136,36 @@ describe("GeneratorCard field levels", { timeout: 30000 }, () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Add traps" }));
     const withTraps = onChange.mock.calls.at(-1)?.[0].maze;
-    expect(withTraps.traps.count).toEqual({ min: 4, max: 6 });
-    expect(withTraps.traps.effects).toHaveLength(1);
-    rerender(
-      <GeneratorCard spec={{ ...inline, maze: withTraps }} lookupPrefab={() => undefined} onChange={onChange} onRemove={vi.fn()} />,
-    );
-    expect(value("Maze traps min")).toBe("4");
-    fireEvent.change(screen.getByRole("spinbutton", { name: "Maze traps max" }), { target: { value: "8" } });
-    expect(onChange.mock.calls.at(-1)?.[0].maze.traps.count).toEqual({ min: 4, max: 8 });
-    expect(screen.queryByRole("button", { name: "traps effect 0 remove" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Remove traps" }));
+    expect(withTraps.traps).toHaveLength(1);
+    expect(withTraps.traps[0]).toMatchObject({ kind: "Glyph", count: { min: 4, max: 6 }, length: 1.6 });
+    expect("cycle" in withTraps.traps[0]).toBe(false);
+    expect(withTraps.traps[0].effects).toHaveLength(1);
+    const show = (m: typeof withTraps) =>
+      rerender(
+        <GeneratorCard spec={{ ...inline, maze: m }} lookupPrefab={() => undefined} onChange={onChange} onRemove={vi.fn()} />,
+      );
+    show(withTraps);
+    expect(value("Glyph traps min")).toBe("4");
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Glyph traps max" }), { target: { value: "8" } });
+    expect(onChange.mock.calls.at(-1)?.[0].maze.traps[0].count).toEqual({ min: 4, max: 8 });
+    expect(screen.queryByRole("button", { name: "Glyph traps effect 0 remove" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add traps" }));
+    const two = onChange.mock.calls.at(-1)?.[0].maze;
+    expect(two.traps.map((t: { kind: string }) => t.kind)).toEqual(["Glyph", "SoftWax"]);
+    show(two);
+    fireEvent.click(screen.getByRole("button", { name: "Remove SoftWax traps" }));
+    expect(onChange.mock.calls.at(-1)?.[0].maze.traps).toHaveLength(1);
+    show(withTraps);
+    fireEvent.click(screen.getByRole("button", { name: "Remove Glyph traps" }));
     const without = onChange.mock.calls.at(-1)?.[0].maze;
     expect(without).toEqual(maze);
     expect("traps" in without).toBe(false);
+  });
+
+  it("gives spikes a clock and takes it from what has none (#898)", () => {
+    const spikes = withTrapKind(createDefaultMazeTrap(), MazeTrapKind.Spikes);
+    expect(spikes.cycle).toEqual({ rest: 3, warning: 1, up: 1, sink: 0.5 });
+    expect("cycle" in withTrapKind(spikes, MazeTrapKind.SoftWax)).toBe(false);
   });
 
   it.skipIf(!shipped)(shippedTitle("shows the level fields of the shipped Warrens"), () => {

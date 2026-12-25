@@ -1,11 +1,13 @@
-import { Button, Card, InputNumber, Space, Typography } from "antd";
+import { Button, Card, InputNumber, Select, Space, Typography } from "antd";
 import React from "react";
 import {
+  ALL_MAZE_TRAP_KINDS,
   createDefaultMazeRules,
-  createDefaultMazeTraps,
+  createDefaultMazeTrap,
   dropUndefined,
   MazeRules,
-  MazeTraps,
+  MazeTrap,
+  withTrapKind,
 } from "@models/generator.types";
 import { GroundEffectsEditor } from "./ground-effects-editor";
 
@@ -26,44 +28,106 @@ const FIELDS: { key: MazeNumberKey; label: string; min: number; max?: number; st
   { key: "patrol_circuits", label: "Maze patrol circuits", min: 0, step: 1 },
 ];
 
-// The optional glyph traps of a maze (#541): added with one effect, removed whole (the key leaves the JSON)
-const MazeTrapsFields: React.FC<{ traps?: MazeTraps; onChange: (traps: MazeTraps | undefined) => void }> = ({
-  traps,
-  onChange,
-}) =>
-  traps ? (
+const CYCLE = ["rest", "warning", "up", "sink"] as const;
+
+// One kind of trap: its numbers, the seconds of its clock when it has one, and what it does
+const MazeTrapRow: React.FC<{
+  trap: MazeTrap;
+  free: MazeTrap["kind"][]; // the kinds no other row has
+  onChange: (trap: MazeTrap) => void;
+  onRemove: () => void;
+}> = ({ trap, free, onChange, onRemove }) => {
+  const label = `${trap.kind} traps`;
+  const number = (
+    name: string,
+    value: number | undefined,
+    [min, max, step]: [number, number | undefined, number],
+    set: (v: number | null) => void,
+  ) => (
+    <InputNumber
+      key={name}
+      size="small"
+      style={{ width: 150 }}
+      min={min}
+      max={max}
+      step={step}
+      prefix={<Text type="secondary">{name}</Text>}
+      aria-label={`${label} ${name}`}
+      value={value}
+      onChange={set}
+    />
+  );
+  const { cycle } = trap;
+  return (
     <Space direction="vertical" style={{ width: "100%" }}>
       <Space wrap>
-        {(["min", "max"] as const).map((end) => (
-          <InputNumber
-            key={`traps.${end}`}
-            size="small"
-            style={{ width: 150 }}
-            min={1}
-            max={100}
-            step={1}
-            prefix={<Text type="secondary">{`traps ${end}`}</Text>}
-            aria-label={`Maze traps ${end}`}
-            value={traps.count[end]}
-            onChange={(v) => onChange({ ...traps, count: { ...traps.count, [end]: v ?? 1 } })}
-          />
-        ))}
-        <Button danger size="small" onClick={() => onChange(undefined)}>
-          Remove traps
+        <Select
+          size="small"
+          style={{ width: 110 }}
+          value={trap.kind}
+          aria-label={`${label} kind`}
+          onChange={(kind) => onChange(withTrapKind(trap, kind))}
+          options={ALL_MAZE_TRAP_KINDS.map((k) => ({
+            value: k,
+            label: k,
+            disabled: k !== trap.kind && !free.includes(k),
+          }))}
+        />
+        {(["min", "max"] as const).map((end) =>
+          number(end, trap.count[end], [1, 100, 1], (v) =>
+            onChange({ ...trap, count: { ...trap.count, [end]: v ?? 1 } }),
+          ),
+        )}
+        {number("length", trap.length, [0.5, 4, 0.1], (v) => onChange({ ...trap, length: v ?? 1.6 }))}
+        {number("inwards", trap.inwards, [0, 1, 0.1], (v) =>
+          onChange(dropUndefined({ ...trap, inwards: v ?? undefined })),
+        )}
+        {cycle &&
+          CYCLE.map((phase) =>
+            number(phase, cycle[phase], [0.1, undefined, 0.1], (v) =>
+              onChange({ ...trap, cycle: { ...cycle, [phase]: v ?? 0.1 } }),
+            ),
+          )}
+        <Button danger size="small" onClick={onRemove}>
+          {`Remove ${label}`}
         </Button>
       </Space>
       <GroundEffectsEditor
-        label="traps"
-        effects={traps.effects}
+        label={label}
+        effects={trap.effects}
         minCount={1}
-        onChange={(effects) => onChange({ ...traps, effects })}
+        onChange={(effects) => onChange({ ...trap, effects })}
       />
     </Space>
-  ) : (
-    <Button size="small" onClick={() => onChange(createDefaultMazeTraps())}>
-      Add traps
-    </Button>
   );
+};
+
+// The optional traps of a maze (#541, fey-rs#898), a row a kind: the last one removed, the key leaves the JSON
+const MazeTrapsFields: React.FC<{ traps?: MazeTrap[]; onChange: (traps: MazeTrap[] | undefined) => void }> = ({
+  traps = [],
+  onChange,
+}) => {
+  const free = ALL_MAZE_TRAP_KINDS.filter((k) => !traps.some((t) => t.kind === k));
+  const set = (rows: MazeTrap[]) => onChange(rows.length ? rows : undefined);
+  return (
+    <Space direction="vertical" style={{ width: "100%" }}>
+      {traps.map((trap, i) => (
+        <MazeTrapRow
+          key={trap.kind}
+          trap={trap}
+          free={free}
+          onChange={(row) => set(traps.map((t, k) => (k === i ? row : t)))}
+          onRemove={() => set(traps.filter((_, k) => k !== i))}
+        />
+      ))}
+      {free.length > 0 && (
+        <Button size="small" onClick={() => set([...traps, createDefaultMazeTrap(free[0])])}>
+          Add traps
+        </Button>
+      )}
+    </Space>
+  );
+};
 
 // The optional maze record of a Crypt generator: added with TheMaze's rules, removed whole (the key leaves the JSON)
 export const MazeRulesCard: React.FC<MazeRulesCardProps> = ({ rules, onChange }) => (
