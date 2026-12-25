@@ -27,6 +27,9 @@ export enum TriggerOn {
   CastStart = "CastStart",
   /** The owner finished a cast. */
   CastFinish = "CastFinish",
+  /** Whoever called the owner finished a cast that was no basic attack; other = that one. Only on a skill of a
+   * character something calls. */
+  SummonerCastFinish = "SummonerCastFinish",
   /** The owner healed past max health; the amount is the overheal. */
   Overheal = "Overheal",
   /** The owner blocked a hit; other = the attacker; the amount is the damage the block took off. */
@@ -83,6 +86,8 @@ export type TriggerEcho = {
   delay: number;
   /** The share of its damage, healing, wards and effects over time. */
   share: number;
+  /** true: only what `share` weakens is repeated: damage, healing, wards and effects over time. Absent = false. */
+  amounts_only?: boolean;
 };
 
 /** The blow carries wounds: "other" gets one stack of each status that ticks damage which another enemy struck by the
@@ -105,7 +110,7 @@ export type TriggerEffect = {
   /** The instant Hit and Status nodes of this skill run as if cast for free by the owner. */
   skill?: EntityReference;
   summon?: TriggerSummon;
-  /** Only on a terminal CastFinish trigger. */
+  /** Only on a terminal CastFinish or SummonerCastFinish trigger. */
   echo?: TriggerEcho;
   /** Only on a Hit trigger. */
   spread?: TriggerSpread;

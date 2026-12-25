@@ -142,6 +142,8 @@ export type Character = {
   /** The skill it attacks with unarmed. Absent only for what never attacks: a structure or a skittish animal (fey-data refuses any other character without one, and those two with one). */
   auto_attack?: EntityReference;
   skills: EntityReference[];
+  /** One of its `skills` that a rooted, called character keeps for the nearest enemy that is casting (absent: nothing). */
+  at_casters?: EntityReference;
   stat_sheet: StatSheet;
   drop_table: EntityReference;
   /** Played where the character dies (absent: the generic death sound). */

@@ -32,6 +32,21 @@ export type SkillVfx = {
   impact?: string;
   /** On the ground over the telegraphed area when it lands. */
   area?: string;
+  /** On a body for as long as a status of the skill is on it: the crowd control of its trap, or for a skill that throws
+   * none the status it puts on someone. */
+  held?: string;
+  /** On the body the skill calls into the world. Only for a skill that calls one. */
+  called?: CalledVfx;
+};
+
+/** What shows where a called body stands. */
+export type CalledVfx = {
+  /** As it is called. */
+  arrives?: string;
+  /** As it goes by itself: its time is over, or its hero called another. */
+  leaves?: string;
+  /** As it is killed, in place of the smoke every body dies in. */
+  breaks?: string;
 };
 
 /** Effects of a projectile, coloured by the element of the skill that fired it. */

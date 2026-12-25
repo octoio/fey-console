@@ -145,6 +145,8 @@ export type HitEffect = {
   mana_on_hit?: number;
   /** Damage only, in (0, 5]: the share of the Health this hit takes from each target that heals the dealer; 1 = all of it. */
   drain?: number;
+  /** Only with `drain`; true: what the hit takes heals the one who called the dealer, not the dealer. Absent = false. */
+  drain_to_summoner?: boolean;
   /** Damage or Heal inside a trigger only, in (0, 2]: adds this share of the raw hit that fired the trigger. */
   trigger_share?: number;
 };

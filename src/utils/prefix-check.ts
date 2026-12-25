@@ -48,9 +48,9 @@ const summonAndEchoProblems = (
     ? []
     : [`${owner}: every must be a whole number of at least 2`]),
   ...(!Array.isArray(effects) || effects.every((effect) => effect?.echo == null) ||
-  (on === TriggerOn.CastFinish && terminal === true)
+  ([TriggerOn.CastFinish, TriggerOn.SummonerCastFinish].includes(on) && terminal === true)
     ? []
-    : [`${owner}: an echo needs a terminal CastFinish trigger`]),
+    : [`${owner}: an echo needs a terminal CastFinish or SummonerCastFinish trigger`]),
 ];
 
 export function prefixProblems({
