@@ -290,7 +290,7 @@ describe("StageEditor", () => {
   it.each([
     null,
     {
-      ...look, light: { ...look.light, tone_reference: null, vault: null },
+      ...look, light: { ...look.light, tone_reference: null, vault: null, gloom: null },
       grass: null, water: null, dress: null, pack_parent: null, dry_step: null,
       drain_warning: null, music_scene: null, water_step: null, wade_depth: null, brazier: null,
     },
@@ -410,6 +410,10 @@ describe("StageEditor", () => {
     editNumber("Moon colour G", "1");
     click("Add vault");
     editNumber("Stone R", "5.125");
+    click("Add gloom");
+    editNumber("Sight near", "30");
+    expect(screen.getByText(/sight_near no further than sight_far/i)).toBeInTheDocument();
+    editNumber("Sight near", "3");
     click("Grass and water");
     click("Add grass");
     click("Add water");
@@ -422,7 +426,7 @@ describe("StageEditor", () => {
     const saved = (await savedEntity()).look;
     expect(saved).toMatchObject({
       paint: "Slab", backdrop: "Mire", dry_step: "Stone", wade_depth: 0.25,
-      light: { tone_reference: true, vault: { stone: [5.125, 0, 0] } },
+      light: { tone_reference: true, vault: { stone: [5.125, 0, 0] }, gloom: { levels: 10, sight_near: 3 } },
       water: { stretch: 2 }, dress: { door_frames: true }, torches: [],
     });
     expect(saved.grass).toHaveLength(3);

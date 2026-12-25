@@ -1,6 +1,6 @@
 import { Button, Checkbox, Space } from "antd";
 import { FlagField, withField } from "@components/properties-editor/fields";
-import { StageLook } from "@models/stage.types";
+import { Gloom, StageLook } from "@models/stage.types";
 import { fieldLabel, LookProps, OptionalBlock, Pair, Scalar, Tuple } from "./look-fields";
 
 type Light = StageLook["light"];
@@ -18,6 +18,18 @@ export const newLight = (): Light => ({
   lantern: false,
   outside: false,
   indoor: false,
+});
+
+// The gloom of Blackwater Mire, a working start to edit from.
+const newGloom = (): Gloom => ({
+  levels: 10,
+  gain_seconds: 0.8,
+  clear_seconds: 0.5,
+  sight_far: 24,
+  sight_near: 2.5,
+  sight_soft: 1,
+  shade_max: 1,
+  hide_shade: 0.95,
 });
 
 export function Lighting({ look, set }: LookProps) {
@@ -99,6 +111,25 @@ export function Lighting({ look, set }: LookProps) {
               />
             ))}
             <Tuple label="Stone" value={vault.stone} onChange={(stone) => change({ ...vault, stone })} />
+          </Space>
+        )}
+      </OptionalBlock>
+      <OptionalBlock<Gloom>
+        name="gloom"
+        value={light.gloom}
+        create={newGloom}
+        onChange={(gloom) => edit({ gloom })}
+      >
+        {(gloom, change) => (
+          <Space wrap>
+            {(Object.keys(newGloom()) as (keyof Gloom)[]).map((key) => (
+              <Scalar
+                key={key}
+                label={fieldLabel(key)}
+                value={gloom[key]}
+                onChange={(n) => change({ ...gloom, [key]: n ?? 0 })}
+              />
+            ))}
           </Space>
         )}
       </OptionalBlock>

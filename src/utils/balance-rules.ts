@@ -100,6 +100,8 @@ export class BalanceRules {
       check("loot.gear_table", loot?.gear_table, EntityType.DropTable);
       if (!loot || !Object.values(QualityType).includes(loot?.reward_book_quality))
         warn("loot.reward_book_quality: expected a quality");
+      if (!loot || !Object.values(QualityType).includes(loot?.raise_cap))
+        warn("loot.raise_cap: expected a quality");
 
       const quest = delirium?.quest;
       if (check("delirium.quest", quest, EntityType.Quest) && quest) {
