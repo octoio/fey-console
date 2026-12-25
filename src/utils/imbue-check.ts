@@ -12,7 +12,7 @@ import { Trigger, TriggerEffect, TriggerOn } from "@models/trigger.types";
 
 type Json = { type?: string; id?: string; key?: string; entity?: Record<string, unknown> };
 
-const DOES = ["hit", "status", "skill", "summon", "echo", "spread", "imbue"] as const;
+const DOES = ["hit", "status", "skill", "summon", "echo", "spread", "imbue", "collapse"] as const;
 
 function effectProblems(on: TriggerOn, effect: TriggerEffect): string[] {
   const { hit, spread, imbue, imbued } = effect;

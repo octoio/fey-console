@@ -14,6 +14,7 @@ import { ManaFacts, collectManaFacts, emptyManaFacts } from "@utils/free-skill-c
 import { ImbueRules } from "@utils/imbue-check";
 import { NestRules } from "@utils/nest-check";
 import { DominateStatus, dominateStatus, releaseError, releaseTarget } from "@utils/release-status";
+import { StackRules } from "@utils/stack-check";
 import { DamageTicks, StatusDrainRules } from "@utils/status-drain-check";
 import { StatusDurations, collectStatusDurations } from "@utils/status-duration";
 import { authoredStrike, type PreviewProjectile } from "./action-presentation";
@@ -55,7 +56,7 @@ const mapEntityReferencesFromFileEntityReferences = (
 export async function scanFolderForEntities(
   folderPath: string,
   dirHandle: FileSystemDirectoryHandle | null,
-): Promise<Omit<ScanFacts, "rules" | "nests" | "drains" | "statusDrains" | "imbues" | "releases"> & { damageTicks: DamageTicks; comboFiles: FileEntityReference[]; releaseProblems: string[]; balanceProblems: string[]; entities: EntityReferences; files: FileInfo[] }> {
+): Promise<Omit<ScanFacts, "rules" | "nests" | "drains" | "statusDrains" | "imbues" | "stacks" | "releases"> & { damageTicks: DamageTicks; comboFiles: FileEntityReference[]; releaseProblems: string[]; balanceProblems: string[]; entities: EntityReferences; files: FileInfo[] }> {
   // Group entities by type
   const entityReferences: FileEntityReferences =
     getDefaultEntityReferences() as FileEntityReferences;
@@ -73,6 +74,7 @@ export async function scanFolderForEntities(
     nests: new NestRules(),
     statusDrains: new StatusDrainRules(),
     imbues: new ImbueRules(),
+    stacks: new StackRules(),
     blockProblems: [],
   };
 
@@ -86,13 +88,13 @@ export async function scanFolderForEntities(
     } else throw new Error("Directory handle is required for scanning");
 
     if (!entityReferences.Weapon.length) facts.manaFacts.weaponScanComplete = false;
-    const { rules, nests, drains, statusDrains, imbues, releases, ...result } = facts;
+    const { rules, nests, drains, statusDrains, imbues, stacks, releases, ...result } = facts;
     return {
       comboFiles: [...entityReferences.Skill, ...entityReferences.Status],
       releaseProblems: releases.flatMap(({ key, ref }) =>
         releaseTarget(ref, result.dominateStatuses) ? [] : [`Skill ${key}: ${releaseError}`],
       ),
-      balanceProblems: [...rules.problems(entityReferences), ...nests.problems(), ...drains.problems(), ...statusDrains.problems(), ...imbues.problems()],
+      balanceProblems: [...rules.problems(entityReferences), ...nests.problems(), ...drains.problems(), ...statusDrains.problems(), ...imbues.problems(), ...stacks.problems()],
       damageTicks: statusDrains.damageTicks,
       entities: mapEntityReferencesFromFileEntityReferences(entityReferences),
       files: allFiles,
@@ -120,6 +122,7 @@ interface ScanFacts {
   drains: DrainRules;
   statusDrains: StatusDrainRules;
   imbues: ImbueRules;
+  stacks: StackRules;
   blockProblems: string[];
 }
 
@@ -187,7 +190,7 @@ async function processJsonFile(
   filePath: string,
   entityReferences: FileEntityReferences,
   fileList: FileInfo[],
-  { rules, manaFacts, projectiles, statusDurations, shellStatuses, dominateStatuses, releases, armourFacts, nests, drains, statusDrains, imbues, blockProblems }: ScanFacts,
+  { rules, manaFacts, projectiles, statusDurations, shellStatuses, dominateStatuses, releases, armourFacts, nests, drains, statusDrains, imbues, stacks, blockProblems }: ScanFacts,
 ): Promise<void> {
   try {
     // Get file handle
@@ -261,6 +264,7 @@ async function processJsonFile(
       drains.collect(json);
       statusDrains.collect(json);
       imbues.collect(json);
+      stacks.collect(json);
     }
   } catch (error) {
     manaFacts.weaponScanComplete = false;

@@ -98,7 +98,13 @@ export type TriggerImbue = {
   marks: EntityReference[];
 };
 
-/** Exactly one of hit, status, skill, summon, echo, spread, imbue. Targets: the caster is the owner, the selected target is "other". */
+/** Every stack of the status on "other", whoever put it there, ends at once; what their ticks had left is one hit. */
+export type TriggerCollapse = {
+  /** Ticks damage, owns its duration and does not fade. */
+  status: EntityReference;
+};
+
+/** Exactly one of hit, status, skill, summon, echo, spread, imbue, collapse. Targets: the caster is the owner, the selected target is "other". */
 export type TriggerEffect = {
   hit?: HitEffect;
   status?: StatusEffect;
@@ -111,6 +117,10 @@ export type TriggerEffect = {
   spread?: TriggerSpread;
   /** Only on a CastFinish trigger. */
   imbue?: TriggerImbue;
+  /** Only on a Hit, Crit or StatusApplied trigger. */
+  collapse?: TriggerCollapse;
+  /** Only with a hit: as many times as strong as "other" has stacks of this status; with none it does not fire. */
+  per_stack?: EntityReference;
   /** true, only with a hit that has no kind: it takes the kind of the mark an imbue of the same owner left. */
   imbued?: boolean;
   /** Show this cast as a combo on the owning skill card. */
@@ -138,9 +148,12 @@ export type Trigger = {
   min_amount?: number;
   /** The event amount must be at least this share of the owner's maximum Health, in (0, 1]. */
   min_amount_share?: number;
-  /** Only for StatusApplied: the status that was applied. */
+  /** StatusApplied: the status that was applied. Hit and Crit: a status "other" has, with min_stacks. */
   status?: EntityReference;
+  /** Only with status: "other" has at least this many stacks (at least 1). */
   min_stacks?: number;
+  /** true: only the owner's first hit on "other" in the life of that one. Only on Hit. */
+  first_hit?: boolean;
   /** Only when "other" stands within this many metres of the owner, edge to edge (as a cast distance is measured). */
   max_range?: number;
   /** Only events raised by effects of chain depth up to this one. */
