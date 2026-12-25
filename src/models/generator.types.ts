@@ -171,13 +171,33 @@ export interface MazeRules {
   loop_span: number; // at least 2: a loop opens only between rooms at most this many tree steps apart
   dead_ends: IntRange; // min <= max: passage cells with one opening the finished maze holds
   patrol_circuits: number; // at least 0: the most patrol circuits the maze lays (its PatrolLoop anchors ask for no more)
-  traps?: MazeTraps; // glyph traps across some straight passages; absent = none
+  traps?: MazeTrap[]; // traps across some straight passages, a row a kind; absent = none
 }
 
-// Glyph traps of a maze (#541): count glyphs drawn wall to wall across straight passages, each a Glyph ground zone
-// carrying effects.
-export interface MazeTraps {
+export enum MazeTrapKind {
+  Glyph = "Glyph",
+  SoftWax = "SoftWax",
+  Spikes = "Spikes",
+}
+
+export const ALL_MAZE_TRAP_KINDS: MazeTrapKind[] = Object.values(MazeTrapKind);
+
+// The clock of a trap that goes off by itself, in seconds: rest, a warning, up (it hurts), sinking, and again.
+export interface TrapCycle {
+  rest: number; // each min 0.1
+  warning: number;
+  up: number;
+  sink: number;
+}
+
+// One kind of trap of a maze (#541, fey-rs#898): count ground zones of kind, wall to wall across straight passages,
+// each carrying effects. A maze has one row a kind.
+export interface MazeTrap {
+  kind: MazeTrapKind;
   count: IntRange; // 1..100, min <= max
+  length: number; // 0.5..4: how far along its passage it runs
+  inwards?: number; // 0..1: how much the draw leans to the middle of the maze; absent = 0
+  cycle?: TrapCycle; // Spikes, and only they
   effects: GroundEffect[]; // min 1
 }
 
@@ -199,10 +219,18 @@ export const createDefaultGroundEffect = (): GroundEffect => ({
   magnitude: 0,
 });
 
-export const createDefaultMazeTraps = (): MazeTraps => ({
-  count: { min: 4, max: 6 },
-  effects: [createDefaultGroundEffect()],
-});
+export const createDefaultTrapCycle = (): TrapCycle => ({ rest: 3, warning: 1, up: 1, sink: 0.5 });
+
+// `trap` as one of `kind`: spikes get a clock, the others lose theirs
+export const withTrapKind = (trap: MazeTrap, kind: MazeTrapKind): MazeTrap =>
+  dropUndefined({
+    ...trap,
+    kind,
+    cycle: kind === MazeTrapKind.Spikes ? (trap.cycle ?? createDefaultTrapCycle()) : undefined,
+  });
+
+export const createDefaultMazeTrap = (kind: MazeTrapKind = MazeTrapKind.Glyph): MazeTrap =>
+  withTrapKind({ kind, count: { min: 4, max: 6 }, length: 1.6, effects: [createDefaultGroundEffect()] }, kind);
 
 export const createDefaultWaterRules = (): WaterRules => ({
   effects: [createDefaultGroundEffect()],
@@ -244,7 +272,7 @@ export interface AnchorBinding {
 }
 
 // The generator version the data is tuned for (fey_core::mapgen::GENERATOR_VERSION)
-export const GENERATOR_VERSION = 36;
+export const GENERATOR_VERSION = 37;
 
 export const createDefaultRequirement = (
   role: RoomRole = RoomRole.Combat,
