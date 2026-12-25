@@ -535,6 +535,31 @@ describe("balance tuning check (#38), as fey-data's", () => {
     ]);
   });
 
+  it("refuses a lamp post or escort rule not above 0", () => {
+    expect(
+      balanceTuningProblems("Global", {
+        progression: progression(),
+        delirium: delirium(),
+        threat: threat(),
+        loot: loot(),
+        survival: survival(),
+        combat: combat(),
+        director: director(),
+        hero_look: heroLook(),
+        elite: elite(),
+        quest_rules: {
+          light_secs: 0,
+          smother_radius: 2.5,
+          post_range: -1,
+          lead_clearance: 3,
+        },
+      }),
+    ).toEqual([
+      "Balance Global quest_rules: light_secs is 0, it must be above 0",
+      "Balance Global quest_rules: post_range is -1, it must be above 0",
+    ]);
+  });
+
   it("refuses a boss share of a control outside (0, 1]", () => {
     for (const boss_scale of [0, 1.5]) {
       expect(withCombat(combat({ diminishing: { boss_scale } }))).toEqual([

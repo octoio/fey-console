@@ -6,6 +6,7 @@ import {
   BalanceElite,
   BalanceLoot,
   BalanceProgression,
+  BalanceQuestRules,
   BalanceSacrificeShrine,
   BalanceSurvival,
   BalanceThreat,
@@ -32,6 +33,7 @@ export interface BalanceTuning {
   combat?: BalanceCombat;
   hero_look?: BalanceHeroLook;
   director?: BalanceDirector;
+  quest_rules?: BalanceQuestRules;
 }
 
 const positive = (v: number) => Number.isFinite(v) && v > 0;
@@ -384,6 +386,19 @@ export const balanceTuningProblems = (
         ),
       ]
     : [];
+  const questRules = b.quest_rules
+    ? failing(
+        `${where} quest_rules`,
+        {
+          light_secs: b.quest_rules.light_secs,
+          smother_radius: b.quest_rules.smother_radius,
+          post_range: b.quest_rules.post_range,
+          lead_clearance: b.quest_rules.lead_clearance,
+        },
+        positive,
+        "above 0",
+      )
+    : [];
   const combat = b.combat ? combatProblems(`${where} combat`, b.combat) : [];
   const director = b.director
     ? directorProblems(`${where} director`, b.director)
@@ -402,5 +417,6 @@ export const balanceTuningProblems = (
     ...combat,
     ...director,
     ...heroLook,
+    ...questRules,
   ];
 };
