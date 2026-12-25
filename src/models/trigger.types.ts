@@ -31,6 +31,8 @@ export enum TriggerOn {
   Overheal = "Overheal",
   /** The owner blocked a hit; other = the attacker; the amount is the damage the block took off. */
   Block = "Block",
+  /** The owner's skill or status ended a cast or channel of another; other = the one interrupted. */
+  Interrupt = "Interrupt",
 }
 
 export const ALL_TRIGGER_ONS: TriggerOn[] = Object.values(TriggerOn).sort();
