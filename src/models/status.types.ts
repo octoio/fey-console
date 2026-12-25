@@ -164,6 +164,8 @@ export type Patch = {
   seconds?: number;
   /** What a pulse does to each enemy of the bearer in the patch: hits and statuses on the Selected Enemy. */
   effects: TriggerEffect[];
+  /** true: it pulses nothing and keeps what comes out of the floor from whoever stands on it. */
+  shelter?: boolean;
   /** The area effect shown on the ground. */
   vfx: string;
 };
@@ -184,6 +186,8 @@ export type Status = StatusIcon & {
   triggers?: Trigger[];
   /** The areas the afflicted character leaves on the ground. */
   patches?: Patch[];
+  /** When the bearer dies, its summoner casts this skill at once, whole and for free. */
+  death_casts?: EntityReference; // Skill
   /** The effect on the afflicted character while the status lasts; presentation only. */
   vfx?: StatusVfx | null;
   /** Played at the character when the status takes hold (its first application, not a stack, refresh or tick); absent: silent. */

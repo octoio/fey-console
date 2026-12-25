@@ -171,6 +171,7 @@ const combat = (
     ...over.level_difference,
   },
   attack_speed: { min: 0.25, max: 4, ...over.attack_speed },
+  traps_out: 3,
   diminishing: {
     window_secs: 15,
     steps: [1, 0.5, 0.25],

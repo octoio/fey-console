@@ -177,6 +177,8 @@ export interface BalanceCombat {
   attack_speed: CombatAttackSpeed;
   /** The diminishing returns of crowd control. */
   diminishing: CombatDiminishing;
+  /** How many traps one character may have out at once, over all kinds (at least 1). */
+  traps_out: number;
 }
 
 /** The mitigation curve of armour and resistance (#38). */

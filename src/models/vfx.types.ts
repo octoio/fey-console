@@ -60,6 +60,12 @@ export type ProjectileVfx = {
 export type StatusVfx = {
   replaces_borrowed_ring?: boolean | null;
   effect: string;
+  /** How the status changes the look of the body itself. */
+  body?: { tint: number; element?: VfxElement; pattern?: "Rim" | "Ember" | "Stone" | "Spikes"; light?: number };
+  /** Plays on the character at each blow the status answers. */
+  struck?: string;
+  /** Plays once on the character when the status ends. */
+  ended?: string;
 };
 
 export function validVfxKey(key: unknown): key is string {

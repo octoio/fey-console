@@ -40,6 +40,7 @@ export enum AnchorSlot {
   ForestDeepThicket = "ForestDeepThicket",
   Sacrifice = "Sacrifice", // the sacrifice shrine (#541): at most one, beside the healing shrines
   PatrolLoop = "PatrolLoop", // a maze only (#541): the first waypoint of the maze's Nth patrol circuit
+  NestGuard = "NestGuard", // a Crypt with several Boss rooms (#859): the middle of the last room before each of them
 }
 
 export enum RoomSize {
@@ -120,6 +121,8 @@ export interface PinnedPrefab {
 
 export interface ParRule {
   boss_path: FloatRange;
+  /** The shortest walk from the player spawn past every boss; absent: not bounded. */
+  tour?: FloatRange;
 }
 
 // The pack that appears when the locked gate opens, at the anchor bound to the GatePack slot.
@@ -167,6 +170,7 @@ export interface WildlifeRules {
 export interface MazeRules {
   cells: number; // odd, at least 2 x chamber + 5: the grid is cells x cells
   chamber: number; // odd, at least 3: a chamber's side in cells
+  centre: number; // odd: the side in cells of the boss's chamber at the middle (#896)
   loops: number; // 0..0.5: the share of the closed walls between nearby rooms that open again
   loop_span: number; // at least 2: a loop opens only between rooms at most this many tree steps apart
   dead_ends: IntRange; // min <= max: passage cells with one opening the finished maze holds
@@ -205,6 +209,7 @@ export interface MazeTrap {
 export const createDefaultMazeRules = (): MazeRules => ({
   cells: 17,
   chamber: 3,
+  centre: 5,
   loops: 0.15,
   loop_span: 10,
   dead_ends: { min: 15, max: 25 },
@@ -247,6 +252,7 @@ export interface GeneratorSpec {
   requirements: RoomRequirement[];
   connections: ConnectionRules;
   forbidden_adjacent?: RolePair[];
+  nests_apart?: number; // at least 1: the fewest rooms on the shortest way between two Boss rooms
   pinned?: PinnedPrefab[];
   party_size?: number;
   corridor_width?: number;
