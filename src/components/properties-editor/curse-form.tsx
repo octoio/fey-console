@@ -1,7 +1,7 @@
 import { Button, Card, InputNumber, Select, Space, Typography } from "antd";
 import React from "react";
-import { Curse, CurseEffect, MAX_CURSE_RANKS, MAX_SHELLS, ShellStatus, curseRankError } from "@models/curse.types";
-import { NumberField, withField } from "./fields";
+import { Curse, CurseEffect, MAX_CURSE_RANKS, MAX_SHELLS, ShellStatus, VolatileBomb, bombError, curseRankError, volatilePatch } from "@models/curse.types";
+import { NumberField, TextField, withField } from "./fields";
 import { AffixList, PackTraitsField } from "./tier-knobs";
 
 const { Text } = Typography;
@@ -51,6 +51,45 @@ const ShellFields = ({ rank, label, set, statuses }: ShellFieldsProps) => {
           set(shells ? { shells } : { shells, shell_status: undefined });
         }}
       />
+      {error && <Text type="danger">{error}</Text>}
+    </Space>
+  );
+};
+
+interface BombFieldsProps {
+  rank: CurseEffect;
+  label: string;
+  set: (patch: Partial<CurseEffect>) => void;
+}
+
+const BombFields = ({ rank, label, set }: BombFieldsProps) => {
+  const { bomb } = rank;
+  const error = bombError(rank);
+  const change = (patch: Partial<VolatileBomb>) => bomb && set({ bomb: { ...bomb, ...patch } });
+  return (
+    <Space wrap>
+      {bomb && (
+        <>
+          <NumberField
+            label={`${label} bomb radius`}
+            value={bomb.radius}
+            min={0.5}
+            step={0.5}
+            onChange={(radius) => radius && change({ radius })}
+          />
+          <NumberField
+            label={`${label} bomb fuse seconds`}
+            value={bomb.fuse_seconds}
+            min={0.1}
+            max={10}
+            step={0.1}
+            onChange={(fuse_seconds) => fuse_seconds && change({ fuse_seconds })}
+          />
+          <TextField label={`${label} bomb title`} value={bomb.title} onChange={(title = "") => change({ title })} />
+          <TextField label={`${label} bomb mark effect`} value={bomb.mark_fx} onChange={(mark_fx = "") => change({ mark_fx })} />
+          <TextField label={`${label} bomb burst effect`} value={bomb.burst_fx} onChange={(burst_fx = "") => change({ burst_fx })} />
+        </>
+      )}
       {error && <Text type="danger">{error}</Text>}
     </Space>
   );
@@ -116,10 +155,11 @@ const RankCard: React.FC<RankCardProps> = ({ number, rank, statuses, canRemove, 
             value={rank.volatile}
             min={0}
             step={0.1}
-            onChange={(volatile) => set({ volatile })}
+            onChange={(volatile) => set(volatilePatch(rank, volatile))}
           />
         </Space>
         <ShellFields statuses={statuses} rank={rank} label={label} set={set} />
+        <BombFields rank={rank} label={label} set={set} />
         <AffixList label={`${label} affix`} affixes={rank.affixes} onChange={(affixes) => set({ affixes })} />
         <PackTraitsField
           label={`${label} pack traits`}

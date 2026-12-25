@@ -51,6 +51,8 @@ export interface ProjectileHoming extends Projectile {
   type: "Homing";
   speed: number;
   rotation_speed: number;
+  /** The size of the shot for collisions, in metres (fey-rs H204 of #565). */
+  radius: number;
 }
 
 /** A skillshot: flies the aimed line, hits the first `max_hit_count` bodies, ends at `max_range`. */
@@ -99,7 +101,7 @@ export function createDefaultProjectile(
   const base = baseProjectile();
   switch (type) {
     case "Homing":
-      return { ...base, type, lifetime: 5, speed: 10, rotation_speed: 180 };
+      return { ...base, type, lifetime: 5, speed: 10, rotation_speed: 180, radius: 0.25 };
     case "Straight":
       return {
         ...base,
