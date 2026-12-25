@@ -161,6 +161,8 @@ export interface BalanceLoot {
   personal_book: EntityReference;
   reward_table: EntityReference;
   reward_book_quality: QualityType;
+  /** The best rarity a skill book's raise lifts an offered skill to. */
+  raise_cap: QualityType;
   gear_table: EntityReference;
 }
 

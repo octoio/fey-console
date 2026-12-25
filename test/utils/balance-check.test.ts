@@ -81,6 +81,7 @@ const loot = (over: Partial<BalanceLoot> = {}): BalanceLoot => ({
   reward_table: ref(EntityType.DropTable, "Reward"),
   gear_table: ref(EntityType.DropTable, "Gear"),
   reward_book_quality: QualityType.Rare,
+  raise_cap: QualityType.Rare,
   ...over,
 });
 

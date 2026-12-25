@@ -59,6 +59,8 @@ export const ALL_STATUS_CONTROL_MODES: StatusControlMode[] =
 export type StatusEffectMechanicControl = {
   type: "Control";
   mode: StatusControlMode;
+  /** Seconds a takeover of a player's body winds up before it lands; Dominate and SwapWithSource name one. */
+  windup_secs?: number;
 };
 
 export type StatusEffectMechanicInternal =
