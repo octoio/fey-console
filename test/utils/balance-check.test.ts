@@ -68,6 +68,8 @@ const threat = (over: Partial<BalanceThreat> = {}): BalanceThreat => ({
   mana: 0.1,
   timeout_secs: 10,
   boss_fight_secs: 30,
+  taunt_lead: 1.1,
+  search_secs: 5,
   ...over,
 });
 
@@ -100,9 +102,10 @@ const survival = (
     channel_secs: 6,
     mana_fraction: 0.4,
     cost_fraction: 0.5,
+    range: 3,
     ...over.revive,
   },
-  globe: { lifetime_secs: 20, ...over.globe },
+  globe: { lifetime_secs: 20, touch_radius: 1.2, ...over.globe },
 });
 
 const combat = (
@@ -123,6 +126,7 @@ const combat = (
   diminishing: {
     window_secs: 15,
     steps: [1, 0.5, 0.25],
+    boss_scale: 0.5,
     ...over.diminishing,
   },
 });
@@ -375,6 +379,35 @@ describe("balance tuning check (#38), as fey-data's", () => {
       "Balance Global survival: revive.channel_secs is 0, it must be above 0",
       "Balance Global survival: globe.lifetime_secs is 0, it must be above 0",
     ]);
+  });
+
+  it("refuses a revive range and a globe reach not above 0", () => {
+    expect(
+      balanceTuningProblems("Global", {
+        progression: progression(),
+        delirium: delirium(),
+        threat: threat({ taunt_lead: 0, search_secs: -1 }),
+        loot: loot(),
+        survival: survival({
+          revive: { range: 0 },
+          globe: { touch_radius: 0 },
+        }),
+        combat: combat(),
+      }),
+    ).toEqual([
+      "Balance Global threat: taunt_lead is 0, it must be above 0",
+      "Balance Global threat: search_secs is -1, it must be above 0",
+      "Balance Global survival: revive.range is 0, it must be above 0",
+      "Balance Global survival: globe.touch_radius is 0, it must be above 0",
+    ]);
+  });
+
+  it("refuses a boss share of a control outside (0, 1]", () => {
+    for (const boss_scale of [0, 1.5]) {
+      expect(withCombat(combat({ diminishing: { boss_scale } }))).toEqual([
+        `Balance Global combat: diminishing.boss_scale is ${boss_scale}, it must be above 0 and at most 1`,
+      ]);
+    }
   });
 
   it("refuses a combat cap outside (0, 1)", () => {

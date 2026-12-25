@@ -13,9 +13,9 @@ import {
  * validation of `balance.atd`: every number is above 0 (the default XP chart's base at least 1), the kill XP shares and
  * the cap of a skill's cooldown cut per level are at most 1, the skill book chance and the two delirium chances (#541) lie in [0, 1], its strong unease starts at a whole number of points of at least 1, the Whispering Shrine's chances lie in [0, 1] with its reward and delirium chances summing to at most 1 and its counts are whole, a pick offers at
  * least 1 card, a full flask holds at least 1 charge, every survival fraction lies in (0, 1] and every survival
- * duration is above 0; the mitigation cap and the level damage limit lie in (0, 1), the lowest attack speed lies above
+ * duration and distance is above 0; the mitigation cap and the level damage limit lie in (0, 1), the lowest attack speed lies above
  * 0 and below the highest, and the diminishing steps are not empty, each in [0, 1], none larger than the one before
- * it; fey-data cannot parse a Balance entity without any of the six blocks.
+ * it, and the share of a control a boss keeps lies in (0, 1]; fey-data cannot parse a Balance entity without any of the six blocks.
  */
 
 /** What the rule reads of a Balance entity. */
@@ -110,6 +110,12 @@ const combatProblems = (where: string, c: BalanceCombat): string[] => {
       },
       positive,
       "above 0",
+    ),
+    ...failing(
+      where,
+      { "diminishing.boss_scale": c.diminishing.boss_scale },
+      share,
+      "above 0 and at most 1",
     ),
     ...(positive(speed.min) &&
     Number.isFinite(speed.max) &&
@@ -249,7 +255,9 @@ export const balanceTuningProblems = (
             "flask.heal_secs": s.flask.heal_secs,
             "flask.cooldown_secs": s.flask.cooldown_secs,
             "revive.channel_secs": s.revive.channel_secs,
+            "revive.range": s.revive.range,
             "globe.lifetime_secs": s.globe.lifetime_secs,
+            "globe.touch_radius": s.globe.touch_radius,
           },
           positive,
           "above 0",

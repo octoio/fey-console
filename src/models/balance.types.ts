@@ -104,6 +104,8 @@ export interface CombatDiminishing {
    * an application past the list is resisted. Not empty, each in [0, 1], none larger than the one before it.
    */
   steps: number[];
+  /** The share of its duration a Stun, Root or Silence keeps on a boss, after the steps. */
+  boss_scale: number;
 }
 
 /** The player's rest and regeneration rules: the flask, the revive of a fallen ally and the health globe (#38). */
@@ -136,12 +138,16 @@ export interface SurvivalRevive {
   mana_fraction: number;
   /** The share of its maximum health a reviver must have to start a revive, and pays when it completes. */
   cost_fraction: number;
+  /** How close, in metres on the ground, a reviver must stand to the fallen player to start a revive. */
+  range: number;
 }
 
 /** The health globe (#38). */
 export interface SurvivalGlobe {
   /** How long a health globe lies before it fades, in seconds. */
   lifetime_secs: number;
+  /** How close, in metres, a player's centre must come to a globe to pick it up. */
+  touch_radius: number;
 }
 
 /** What a kill drops, how many cards a pick offers and how close one stands to loot a corpse (#38). */
@@ -243,6 +249,10 @@ export interface BalanceThreat {
   timeout_secs: number;
   /** The seconds a hit to or from a boss keeps it in that fight (the leash rule). */
   boss_fight_secs: number;
+  /** How far above the table's highest threat a Taunt puts its taunter, as a multiplier (1.1: 10% above). */
+  taunt_lead: number;
+  /** The seconds a monster whose last attacker vanished searches for it before its fight ends. */
+  search_secs: number;
 }
 
 /** A value for each rarity an armour piece can have. */
