@@ -1,7 +1,7 @@
 import { EntityReference, Metadata } from "./common.types";
 import { QualityType } from "./quality.types";
 import { Trigger } from "./trigger.types";
-import { VisualLayer } from "./visual.types";
+import { ItemVisual } from "./visual.types";
 
 export enum EquipmentCategory {
   Head = "Head",
@@ -49,7 +49,7 @@ export type Equipment = {
   /** Character level needed to equip it (absent: any; min 2). */
   min_level?: number;
   /** The look layer shown for it; it replaces the base layer of the category's slot. */
-  visual?: VisualLayer;
+  visual?: ItemVisual;
 };
 
 export type EquipmentEntityDefinition = {
