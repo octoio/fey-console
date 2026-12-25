@@ -34,6 +34,8 @@ export type EffectTargetMechanicCircle = {
   type: EffectTargetMechanicType.Circle;
   hit_count: number;
   radius: number;
+  /** The hurt ones only, the smallest share of Health first, and never the caster. */
+  most_hurt?: boolean;
 };
 
 export type EffectTargetMechanicRectangle = {

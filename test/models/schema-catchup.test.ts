@@ -18,6 +18,7 @@ import { EntityType, type EntityReference } from "@models/common.types";
 import {
   EffectTarget,
   EffectTargetMechanicType,
+  type EffectTargetMechanicCircle,
   type EffectTargetMechanicCone,
   type HitEffect,
 } from "@models/effect.types";
@@ -400,7 +401,13 @@ it("keeps what a sentry or a called creature says of itself (fey-rs#902)", () =>
     called: { arrives: "stone/arrives", leaves: "stone/leaves", breaks: "stone/breaks" },
   };
   const held: Pick<Status, "way_out"> = { way_out: "Walk out of the light." };
-  for (const written of [echo, softer, drain, keeper, spread, vfx, held])
+  const hurt: EffectTargetMechanicCircle = {
+    type: EffectTargetMechanicType.Circle,
+    hit_count: 1,
+    radius: 6,
+    most_hurt: true,
+  };
+  for (const written of [echo, softer, drain, keeper, spread, vfx, held, hurt])
     expect(JSON.parse(serializeDefinition(written))).toEqual(written);
   expect(ALL_TRIGGER_ONS).toContain("SummonerCastFinish");
   expect(ALL_STATUS_EFFECT_MECHANIC_TYPES).toContain("DamageDealt");
