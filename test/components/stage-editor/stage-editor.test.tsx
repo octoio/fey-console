@@ -483,7 +483,7 @@ describe("StageEditor", () => {
       },
       torches: [{ anchor: "Lamp", offsets: "invalid" }],
       brazier: { anchors: ["Zone", "Unknown"], offset: [1, 2, 3] },
-      dress: { rock_shell: 1, slab_floor: true, door_frames: false, channel_dress: false, growth: false },
+      dress: { rock_shell: 1, slab_floor: true, door_frames: false, channel_dress: false },
       water: {
         deep_a: [0, 1, 2], deep_b: [0, 1, 2], sheen: [0, 1, 2], sheen_strength: null,
         shallows: [0, "1", 2], flow: [1, 2, 3], stretch: 1, ripple_mix: 1, crest: 1, trough: 0, shore_strength: 1,
@@ -496,6 +496,48 @@ describe("StageEditor", () => {
       "torches[0].offsets", "brazier.anchors", "brazier.offset", "dress.rock_shell", "water.sheen_strength",
       "water.shallows", "water.flow",
     ]) expect(problems).toContain("look." + path);
+  });
+
+  const ring = { within: 0.5, cover: 0.7, sheet: 0.2, drip: 0.1, torch: 0, pool: 1, candles: 0.4, floors: [4, 3, 1, 0] };
+  const dressed = { rock_shell: true, slab_floor: true, door_frames: false, channel_dress: false };
+  const tint = { swatches: [[0.1, 0.2, 0.3]], fill: [1, 1, 1], fire: { edge: [1, 0, 1], heart: [1, 1, 1], light: [1, 0, 1] } };
+
+  it("accepts a poured stage with colours of its own and names what is wrong in one", () => {
+    const good = { ...look, dress: { ...dressed, pour: [ring, { ...ring, within: 1 }] }, tint };
+    expect(stageLookProblems(good as StageLook)).toEqual([]);
+    const bad = {
+      ...look,
+      dress: { ...dressed, pour: [{ ...ring, cover: 2 }, { ...ring, floors: [-1] }] },
+      tint: { swatches: [[1, 2]], lantern: "white", fire: { ...tint.fire, heart: null } },
+    };
+    const problems = stageLookProblems(bad as unknown as StageLook).join("\n");
+    for (const path of [
+      "dress.pour[0].cover", "dress.pour[1].within", "dress.pour[1].floors", "tint.swatches", "tint.lantern",
+      "tint.fire.heart",
+    ]) expect(problems).toContain("look." + path);
+    expect(stageLookProblems({ ...look, dress: { ...dressed, pour: 3 } } as unknown as StageLook).join())
+      .toContain("look.dress.pour");
+  });
+
+  it("edits the rings of a pour and the colours of a stage", async () => {
+    await openLook({ ...look, dress: { ...dressed, pour: [ring] }, tint: { swatches: [] } });
+    click("Dressing");
+    editNumber("Ring 1 cover", "0.25");
+    editNumber("Ring 1 floor 4", "2");
+    click("Add ring");
+    click("Add swatch");
+    editNumber("Swatch 1 G", "0.5");
+    click("Add fire");
+    editNumber("Fire edge R", "0.6");
+    const saved = (await savedEntity()).look as unknown as StageLook;
+    expect(saved.dress?.pour).toEqual([
+      { ...ring, cover: 0.25, floors: [4, 3, 1, 2] },
+      { within: 1, cover: 0, sheet: 0, drip: 0, torch: 0, pool: 0, candles: 0, floors: [1, 0, 0, 0] },
+    ]);
+    expect(saved.tint).toEqual({
+      swatches: [[0, 0.5, 0]],
+      fire: { edge: [0.6, 1, 1], heart: [1, 1, 1], light: [1, 1, 1] },
+    });
   });
 
   it("blocks malformed stage look values until explicitly repaired", async () => {

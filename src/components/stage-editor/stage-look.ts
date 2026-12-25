@@ -1,6 +1,6 @@
 import { audioProblem } from "@models/audio.types";
 import { EntityType, validReference } from "@models/common.types";
-import { ALL_STAGE_THEMES, backdrops, lightAnchors, paints, StageLook, steps } from "@models/stage.types";
+import { ALL_STAGE_THEMES, backdrops, lightAnchors, paints, pourShares, StageLook, steps } from "@models/stage.types";
 
 const tuple = (value: unknown, length: number) =>
   Array.isArray(value) && value.length === length && value.every(Number.isFinite);
@@ -83,6 +83,34 @@ function checkAnchors(problems: string[], { torches, brazier }: StageLook) {
   }
 }
 
+const share = (value: unknown) => Number.isFinite(value) && (value as number) >= 0 && (value as number) <= 1;
+
+function checkPour(problems: string[], pour: NonNullable<StageLook["dress"]>["pour"]) {
+  if (pour == null) return;
+  if (!Array.isArray(pour)) {
+    problems.push("Provide a list in look.dress.pour.");
+    return;
+  }
+  pour.forEach((ring, i) => {
+    const at = `look.dress.pour[${i}]`;
+    for (const key of pourShares)
+      if (!share(ring?.[key])) problems.push(`Set ${at}.${key} to a number from 0 to 1.`);
+    if (i && !(ring?.within > pour[i - 1]?.within))
+      problems.push(`Set ${at}.within above that of the ring inside it.`);
+    if (!Array.isArray(ring?.floors) || !ring.floors.every((weight) => Number.isFinite(weight) && weight >= 0))
+      problems.push(`Provide nonnegative weights in ${at}.floors.`);
+  });
+}
+
+function checkTint(problems: string[], tint: StageLook["tint"]) {
+  if (tint == null) return;
+  if (!Array.isArray(tint.swatches) || !tint.swatches.every((c) => tuple(c, 3)))
+    problems.push("Provide numeric RGB triples in look.tint.swatches.");
+  for (const key of ["fill", "lantern"] as const)
+    if (tint[key] != null) fields(problems, "look.tint", tint, [key], "colour");
+  if (tint.fire != null) fields(problems, "look.tint.fire", tint.fire, ["edge", "heart", "light"], "colour");
+}
+
 function checkGround(problems: string[], look: StageLook) {
   const { grass, water, dress, wade_depth } = look;
   if (!paints.includes(look.paint)) problems.push("Choose a valid look.paint.");
@@ -101,10 +129,12 @@ function checkGround(problems: string[], look: StageLook) {
       problems,
       "look.dress",
       dress,
-      ["rock_shell", "slab_floor", "door_frames", "channel_dress", "growth"],
+      ["rock_shell", "slab_floor", "door_frames", "channel_dress"],
       "boolean",
     );
+    checkPour(problems, dress.pour);
   }
+  checkTint(problems, look.tint);
   if (water != null) {
     fields(problems, "look.water", water, ["deep_a", "deep_b", "sheen", "shallows"], "colour");
     fields(
