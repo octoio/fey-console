@@ -1,5 +1,5 @@
 import { EntityReference } from "./common.types";
-import { DamageKind, HitEffect, StatusEffect } from "./effect.types";
+import { DamageKind, EffectScaling, HitEffect, StatusEffect } from "./effect.types";
 
 /** What raises a trigger. The owner is the subject of the event; "other" is its counterpart. */
 export enum TriggerOn {
@@ -85,7 +85,20 @@ export type TriggerEcho = {
   share: number;
 };
 
-/** Exactly one of hit, status, skill, summon, echo. Targets: the caster is the owner, the selected target is "other". */
+/** The blow carries wounds: "other" gets one stack of each status that ticks damage which another enemy struck by the
+ * same blow has more stacks of. */
+export type TriggerSpread = {
+  /** What each tick of the new stack deals, from the owner's stats. */
+  scalers: EffectScaling[];
+};
+
+/** The finished cast leaves its element on the owner: the mark whose kind it is goes on, any other of the list goes off. */
+export type TriggerImbue = {
+  /** Statuses with an element as their kind, no two the same, that do not end by themselves. */
+  marks: EntityReference[];
+};
+
+/** Exactly one of hit, status, skill, summon, echo, spread, imbue. Targets: the caster is the owner, the selected target is "other". */
 export type TriggerEffect = {
   hit?: HitEffect;
   status?: StatusEffect;
@@ -97,6 +110,12 @@ export type TriggerEffect = {
   summon?: TriggerSummon;
   /** Only on a terminal CastFinish trigger. */
   echo?: TriggerEcho;
+  /** Only on a Hit trigger. */
+  spread?: TriggerSpread;
+  /** Only on a CastFinish trigger. */
+  imbue?: TriggerImbue;
+  /** true, only with a hit that has no kind: it takes the kind of the mark an imbue of the same owner left. */
+  imbued?: boolean;
   /** Show this cast as a combo on the owning skill card. */
   card_combo?: boolean;
   /** Leave "other" out of the targets (a chain jump). */

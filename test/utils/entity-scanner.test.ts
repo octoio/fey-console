@@ -394,6 +394,7 @@ describe("Balance rule references", () => {
     reward_table: table,
     gear_table: table,
     reward_book_quality: "Rare",
+    raise_cap: "Rare",
   };
   const grant = { status: oath, durations: [{ type: "Room", value: 0 }] };
   const scan = async (changes: Record<string, unknown> = {}, reverse = false, more: ReturnType<typeof ref>[] = []) => {
@@ -577,6 +578,7 @@ describe("Balance rule references", () => {
           personal_book: table,
           reward_table: { ...table, version: 2 },
           reward_book_quality: "Bad",
+          raise_cap: "Bad",
         },
         personal: {
           oath_broken: {
@@ -597,6 +599,7 @@ describe("Balance rule references", () => {
       "reward_table",
       "gear_table",
       "reward_book_quality",
+      "raise_cap",
       "oath_broken.status",
       "durations[0]",
       "durations[1]",
