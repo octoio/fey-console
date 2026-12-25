@@ -89,6 +89,9 @@ export type TriggerEffect = {
   status?: StatusEffect;
   /** The instant Hit and Status nodes of this skill run as if cast for free by the owner. */
   skill?: EntityReference;
+  /** Only with `skill`; true: the skill goes off whole (its delays, loops, zones and projectiles too), aimed at the
+   * spot where the trigger's centre stands now. It raises no further triggers and ends with its owner's life. */
+  whole?: boolean;
   summon?: TriggerSummon;
   /** Only on a terminal CastFinish trigger. */
   echo?: TriggerEcho;
@@ -117,7 +120,7 @@ export type Trigger = {
   min_amount?: number;
   /** The event amount must be at least this share of the owner's maximum Health, in (0, 1]. */
   min_amount_share?: number;
-  /** Only for StatusApplied: the status that was applied. */
+  /** For StatusApplied: the status that was applied. For Hit: a status "other" already carried when the hit landed. */
   status?: EntityReference;
   min_stacks?: number;
   /** Only when "other" stands within this many metres of the owner, edge to edge (as a cast distance is measured). */
@@ -126,10 +129,14 @@ export type Trigger = {
   max_chain?: number;
   /** Fire only on every n-th event that passed the filters above (at least 2). */
   every?: number;
-  /** true: not for a boss as "other". Only on Kill and EnemyDeath. */
+  /** true: not for a boss as "other". Only on Hit, Kill and EnemyDeath. */
   skip_bosses?: boolean;
   /** true: not for a summon as "other". Only on Kill and EnemyDeath. */
   skip_summons?: boolean;
+  /** true: only when the owner hurt "other" before it died, by a hit or a tick. Only on EnemyDeath. */
+  hurt_by_owner?: boolean;
+  /** true: the one who put the status on does the effects, not the one who carries it. Only on a status' trigger. */
+  by_applier?: boolean;
   /** true: not raised by a tick of a status (damage or healing over time). Only on Hit, DamageTaken, Heal and Overheal. */
   skip_ticks?: boolean;
   /** How many more times this trigger may fire inside a chain it already fired in (absent or 0: never again). */

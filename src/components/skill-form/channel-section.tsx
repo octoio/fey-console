@@ -33,6 +33,17 @@ export const ChannelSection: React.FC = () => {
       }
     };
 
+  /** Sets a field the channel may leave out; an empty box or a switch turned off takes it away. */
+  const setOptional = <K extends "duration" | "walk_speed" | "held">(
+    field: K,
+    value: SkillChannel[K] | null,
+  ) => {
+    if (!channel) return;
+    const next = { ...channel };
+    delete next[field];
+    updateChannel(value === null ? next : { ...next, [field]: value });
+  };
+
   return (
     <StyledCard title="Channel">
       <Form.Item label="Channelled">
@@ -69,6 +80,36 @@ export const ChannelSection: React.FC = () => {
               value={channel.turn_rate}
               onChange={handleChange("turn_rate")}
               aria-label="Turn Rate"
+            />
+          </Form.Item>
+          <Form.Item label="Duration (seconds, empty: as long as the mana pays)">
+            <FullWidthInputNumber
+              min={0.1}
+              step={0.5}
+              value={channel.duration}
+              onChange={(v) =>
+                setOptional("duration", v == null ? null : asNumber(v))
+              }
+              aria-label="Duration"
+            />
+          </Form.Item>
+          <Form.Item label="Walk Speed (share, empty: a step ends the channel)">
+            <FullWidthInputNumber
+              min={0.01}
+              max={1}
+              step={0.1}
+              value={channel.walk_speed}
+              onChange={(v) =>
+                setOptional("walk_speed", v == null ? null : asNumber(v))
+              }
+              aria-label="Walk Speed"
+            />
+          </Form.Item>
+          <Form.Item label="Lasts while the key is held">
+            <Switch
+              checked={channel.held === true}
+              onChange={(on) => setOptional("held", on || null)}
+              aria-label="Held"
             />
           </Form.Item>
         </>

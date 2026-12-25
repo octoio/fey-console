@@ -2,6 +2,7 @@ import { StatAffix } from "./affix.types";
 import { EntityReference, IntRange, Metadata } from "./common.types";
 import { ModelAnchorSet } from "./model.types";
 import { QualityType } from "./quality.types";
+import { Trigger } from "./trigger.types";
 import { VisualLayer } from "./visual.types";
 
 export enum WeaponCategory {
@@ -63,6 +64,11 @@ export type Weapon = {
   model_anchor_set: ModelAnchorSet;
   /** Character level needed to equip it (absent: any; min 2). */
   min_level?: number;
+  /** Effects that fire while it is held, one fixed set for every item made of it. */
+  triggers?: Trigger[];
+  /** Keys of the balance's `passives`: every item made of this weapon carries one of them, drawn evenly when it is
+   * made (one key: always that one). Not beside `triggers`. */
+  passives?: string[];
 };
 
 export type WeaponEntityDefinition = {
