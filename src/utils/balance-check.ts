@@ -1,6 +1,7 @@
 import {
   BalanceCombat,
   BalanceDelirium,
+  BalanceInteract,
   BalanceLoot,
   BalanceProgression,
   BalanceQuestRules,
@@ -28,6 +29,7 @@ export interface BalanceTuning {
   survival?: BalanceSurvival;
   combat?: BalanceCombat;
   quest_rules?: BalanceQuestRules;
+  interact?: BalanceInteract;
 }
 
 const positive = (v: number) => Number.isFinite(v) && v > 0;
@@ -279,6 +281,22 @@ export const balanceTuningProblems = (
         "above 0",
       )
     : [];
+  const interact = b.interact
+    ? failing(
+        `${where} interact`,
+        {
+          margin: b.interact.margin,
+          lamp_reach: b.interact.lamp_reach,
+          shrine_reach: b.interact.shrine_reach,
+          lever_reach: b.interact.lever_reach,
+          chest_reach: b.interact.chest_reach,
+          portal_range: b.interact.portal_range,
+          board_range: b.interact.board_range,
+        },
+        positive,
+        "above 0",
+      )
+    : [];
   const combat = b.combat ? combatProblems(`${where} combat`, b.combat) : [];
   return [
     ...missing,
@@ -289,5 +307,6 @@ export const balanceTuningProblems = (
     ...survival,
     ...combat,
     ...questRules,
+    ...interact,
   ];
 };
