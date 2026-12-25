@@ -42,11 +42,14 @@ import {
 } from "@models/skill.types";
 import { GateOpening, type Stage } from "@models/stage.types";
 import {
+  ALL_STATUS_EFFECT_MECHANIC_TYPES,
   StatusEffectMechanicType,
   StatusStackScalingStrategy,
   type Status,
+  type StatusEffectMechanicInternal,
 } from "@models/status.types";
-import { VfxElement } from "@models/vfx.types";
+import { ALL_TRIGGER_ONS, type TriggerEcho, type TriggerSpread } from "@models/trigger.types";
+import { VfxElement, type SkillVfx } from "@models/vfx.types";
 
 const ref = (type: EntityType, key: string): EntityReference => ({
   owner: "Octoio",
@@ -366,7 +369,7 @@ describe("stage, anchor and animation additions", () => {
   });
 
   it("tracks the generator version of the data", () => {
-    expect(GENERATOR_VERSION).toBe(37);
+    expect(GENERATOR_VERSION).toBe(38);
   });
 });
 
@@ -381,4 +384,24 @@ it("keeps the sounds of a held channel and of a landing (fey-rs#944)", () => {
   const shot: Pick<ProjectileArc, "land_sound"> = { land_sound: sound };
   expect(JSON.parse(serializeDefinition(channel))).toEqual(channel);
   expect(JSON.parse(serializeDefinition(shot))).toEqual(shot);
+});
+
+it("keeps what a sentry or a called creature says of itself (fey-rs#902)", () => {
+  const echo: TriggerEcho = { delay: 0.3, share: 0.25, amounts_only: true };
+  const softer: StatusEffectMechanicInternal = { type: "DamageDealt", factor: 0.8 };
+  const drain: Pick<HitEffect, "drain" | "drain_to_summoner"> = { drain: 1, drain_to_summoner: true };
+  const keeper: Pick<Character, "at_casters" | "leave_sound"> = {
+    at_casters: ref(EntityType.Skill, "RuneBlow"),
+    leave_sound: ref(EntityType.Sound, "BearerLeaves"),
+  };
+  const spread: TriggerSpread = { scalers: [], sound: ref(EntityType.Sound, "WoundCarried") };
+  const vfx: SkillVfx = {
+    held: "nature/bark",
+    called: { arrives: "stone/arrives", leaves: "stone/leaves", breaks: "stone/breaks" },
+  };
+  const held: Pick<Status, "way_out"> = { way_out: "Walk out of the light." };
+  for (const written of [echo, softer, drain, keeper, spread, vfx, held])
+    expect(JSON.parse(serializeDefinition(written))).toEqual(written);
+  expect(ALL_TRIGGER_ONS).toContain("SummonerCastFinish");
+  expect(ALL_STATUS_EFFECT_MECHANIC_TYPES).toContain("DamageDealt");
 });

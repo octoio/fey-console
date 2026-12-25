@@ -142,6 +142,8 @@ export type Character = {
   /** The skill it attacks with unarmed. Absent only for what never attacks: a structure or a skittish animal (fey-data refuses any other character without one, and those two with one). */
   auto_attack?: EntityReference;
   skills: EntityReference[];
+  /** One of its `skills` that a rooted, called character keeps for the nearest enemy that is casting (absent: nothing). */
+  at_casters?: EntityReference;
   stat_sheet: StatSheet;
   drop_table: EntityReference;
   /** Played where the character dies (absent: the generic death sound). */
@@ -150,6 +152,9 @@ export type Character = {
   aggro_sound?: EntityReference;
   /** The creature's attack voice, heard where a skill it casts says AttackVoice (absent: silent). */
   attack_sound?: EntityReference;
+  /** Heard where a called character stood when it goes without dying: its time is over, or its summoner called another
+   * (absent: silent). */
+  leave_sound?: EntityReference;
   /** The call an ambient animal lets out now and then where it can be heard (absent: silent). */
   call_sound?: EntityReference;
   enrage?: Enrage;

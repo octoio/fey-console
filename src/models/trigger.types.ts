@@ -1,5 +1,5 @@
 import { EntityReference } from "./common.types";
-import { DamageKind, HitEffect, StatusEffect } from "./effect.types";
+import { DamageKind, EffectScaling, HitEffect, StatusEffect } from "./effect.types";
 
 /** What raises a trigger. The owner is the subject of the event; "other" is its counterpart. */
 export enum TriggerOn {
@@ -27,10 +27,15 @@ export enum TriggerOn {
   CastStart = "CastStart",
   /** The owner finished a cast. */
   CastFinish = "CastFinish",
+  /** Whoever called the owner finished a cast that was no basic attack; other = that one. Only on a skill of a
+   * character something calls. */
+  SummonerCastFinish = "SummonerCastFinish",
   /** The owner healed past max health; the amount is the overheal. */
   Overheal = "Overheal",
   /** The owner blocked a hit; other = the attacker; the amount is the damage the block took off. */
   Block = "Block",
+  /** The owner's skill or status ended a cast or channel of another; other = the one interrupted. */
+  Interrupt = "Interrupt",
 }
 
 export const ALL_TRIGGER_ONS: TriggerOn[] = Object.values(TriggerOn).sort();
@@ -81,17 +86,40 @@ export type TriggerEcho = {
   delay: number;
   /** The share of its damage, healing, wards and effects over time. */
   share: number;
+  /** true: only what `share` weakens is repeated: damage, healing, wards and effects over time. Absent = false. */
+  amounts_only?: boolean;
 };
 
-/** Exactly one of hit, status, skill, summon, echo. Targets: the caster is the owner, the selected target is "other". */
+/** The blow carries wounds: "other" gets one stack of each status that ticks damage which another enemy struck by the
+ * same blow has more stacks of. */
+export type TriggerSpread = {
+  /** What each tick of the new stack deals, from the owner's stats. */
+  scalers: EffectScaling[];
+  /** Heard at the owner once for each blow that carries something; absent: silent. */
+  sound?: EntityReference;
+};
+
+/** The finished cast leaves its element on the owner: the mark whose kind it is goes on, any other of the list goes off. */
+export type TriggerImbue = {
+  /** Statuses with an element as their kind, no two the same, that do not end by themselves. */
+  marks: EntityReference[];
+};
+
+/** Exactly one of hit, status, skill, summon, echo, spread, imbue. Targets: the caster is the owner, the selected target is "other". */
 export type TriggerEffect = {
   hit?: HitEffect;
   status?: StatusEffect;
   /** The instant Hit and Status nodes of this skill run as if cast for free by the owner. */
   skill?: EntityReference;
   summon?: TriggerSummon;
-  /** Only on a terminal CastFinish trigger. */
+  /** Only on a terminal CastFinish or SummonerCastFinish trigger. */
   echo?: TriggerEcho;
+  /** Only on a Hit trigger. */
+  spread?: TriggerSpread;
+  /** Only on a CastFinish trigger. */
+  imbue?: TriggerImbue;
+  /** true, only with a hit that has no kind: it takes the kind of the mark an imbue of the same owner left. */
+  imbued?: boolean;
   /** Show this cast as a combo on the owning skill card. */
   card_combo?: boolean;
   /** Leave "other" out of the targets (a chain jump). */

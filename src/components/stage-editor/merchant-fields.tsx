@@ -133,5 +133,30 @@ export const MerchantFields: React.FC<MerchantFieldsProps> = ({ anchor, onChange
       value={anchor.showcase.rarity}
       onChange={(rarity) => onChange({ ...anchor, showcase: { rarity } })}
     />
+    <Space wrap>
+      <Text strong>after a won escort: extra stock</Text>
+      <InputNumber
+        size="small"
+        min={0}
+        precision={0}
+        value={anchor.grateful.extra_stock}
+        aria-label="merchant grateful extra stock"
+        onChange={(next) =>
+          onChange({ ...anchor, grateful: { ...anchor.grateful, extra_stock: next ?? 0 } })
+        }
+      />
+      <Text strong>discount</Text>
+      <InputNumber
+        size="small"
+        min={0}
+        max={1}
+        step={0.05}
+        value={anchor.grateful.discount}
+        aria-label="merchant grateful discount"
+        onChange={(next) =>
+          onChange({ ...anchor, grateful: { ...anchor.grateful, discount: next ?? 0 } })
+        }
+      />
+    </Space>
   </Space>
 );

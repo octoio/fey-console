@@ -9,7 +9,7 @@ import { StatusForm } from "@components/properties-editor/status-form";
 import { serializeDefinition } from "@components/stage-editor/stage-file-utils";
 import { Character, CharacterType } from "@models/character.types";
 import { EntityType, getDefaultEntityReferences } from "@models/common.types";
-import { Curse } from "@models/curse.types";
+import { Curse, DEFAULT_BOMB } from "@models/curse.types";
 import { Quest, QuestDifficulty } from "@models/quest.types";
 import { Stat, StatType } from "@models/stat.types";
 import { Status, StatusEffectMechanicType, StatusStackScalingStrategy } from "@models/status.types";
@@ -136,7 +136,7 @@ describe("CurseForm", { timeout: 30000 }, () => {
   it("edits the volatile factor of a rank (octoio/fey-rs#664)", () => {
     const onChange = renderForm(curse([{ rate: 1.25 }]));
     fireEvent.change(screen.getByLabelText("rank 1 volatile"), { target: { value: "1.5" } });
-    expect(saved(onChange).ranks).toEqual([{ rate: 1.25, volatile: 1.5 }]);
+    expect(saved(onChange).ranks).toEqual([{ rate: 1.25, volatile: 1.5, bomb: DEFAULT_BOMB }]);
   });
 
   it("edits the order", () => {

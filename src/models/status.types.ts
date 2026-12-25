@@ -27,6 +27,7 @@ export enum StatusEffectMechanicType {
   Shield = "Shield",
   Submerge = "Submerge",
   HitShield = "HitShield",
+  DamageDealt = "DamageDealt",
 }
 
 export const ALL_STATUS_EFFECT_MECHANIC_TYPES: StatusEffectMechanicType[] =
@@ -68,7 +69,8 @@ export type StatusEffectMechanicInternal =
   | StatusEffectMechanicCrowdControl
   | StatusEffectMechanicShield
   | StatusEffectMechanicSubmerge
-  | StatusEffectMechanicHitShield;
+  | StatusEffectMechanicHitShield
+  | StatusEffectMechanicDamageDealt;
 
 /** What a CrowdControl status takes away from the afflicted. A slow is a StatChange on MovementSpeedModifier. */
 export enum CrowdControlEffect {
@@ -103,6 +105,13 @@ export type StatusEffectMechanicSubmerge = {
 /** Each application takes one whole direct hit from a hostile body, then ends (Hard Shell, octoio/fey-rs#664). */
 export type StatusEffectMechanicHitShield = {
   type: "HitShield";
+};
+
+/** A factor on all the damage the afflicted deals: 0.8 is a fifth less, each stack multiplies once more. Above 0, not 1;
+ * an application of the status carries no scalers (octoio/fey-rs#902). */
+export type StatusEffectMechanicDamageDealt = {
+  type: "DamageDealt";
+  factor: number;
 };
 
 export enum StatusStackScalingStrategy {
@@ -226,8 +235,8 @@ const positive = (value: unknown) => typeof value === "number" && Number.isFinit
 const whole = (value: number) => Math.abs(value - Math.round(value)) < 1e-6;
 
 // No hit fired a patch, so a hit takes no trigger share
-function pulses({ hit, status, skill, summon, echo, card_combo, exclude_other }: TriggerEffect) {
-  if (skill || summon || echo || card_combo != null || exclude_other != null || (hit && status)) return false;
+function pulses({ hit, status, skill, summon, echo, spread, imbue, imbued, card_combo, exclude_other }: TriggerEffect) {
+  if (skill || summon || echo || spread || imbue || imbued != null || card_combo != null || exclude_other != null || (hit && status)) return false;
   if (hit && hit.trigger_share != null) return false;
   const effect = hit ?? status;
   return effect?.target_mechanic?.type === "Selected" && effect.target === "Enemy";
@@ -247,7 +256,7 @@ function patchProblem({ when, radius, delay, every, seconds, effects, vfx }: Pat
       return "seconds must be a whole multiple of every.";
   }
   if (!Array.isArray(effects) || !effects.length || !effects.every(pulses))
-    return "effects must be hits or statuses on the Selected Enemy, with no skill, summon, echo, card combo, excluded target or trigger share.";
+    return "effects must be hits or statuses on the Selected Enemy, with no skill, summon, echo, spread, imbue, card combo, excluded target or trigger share.";
   if (!validVfxKey(vfx)) return "vfx must be a lowercase effect key.";
 }
 

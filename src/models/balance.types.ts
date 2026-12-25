@@ -35,6 +35,8 @@ export interface Balance {
   monster_mana: number;
   /** Nonnegative increase in breeding speed per director level. */
   nest_speed_per_level: number;
+  /** The pace of the wave director (#565). */
+  director: BalanceDirector;
   monster_health_growth: number;
   monster_damage_growth: number;
   /** The share of a blocked hit's damage that lands, 0 to 1; the batch's balance check sets it. */
@@ -49,13 +51,57 @@ export interface Balance {
   threat: BalanceThreat;
   /** The skill book chance, the cards of a pick and the loot range (#38). */
   loot: BalanceLoot;
-  personal: { oath_broken: { status: EntityReference; durations: StatusDuration[] } };
+  personal: {
+    oath_broken: { status: EntityReference; durations: StatusDuration[] };
+  };
   /** The leaders of monster groups and what they share (#803). */
   elite: BalanceElite;
   /** The flask, revive and health globe numbers (#38). */
   survival: BalanceSurvival;
   /** The mitigation, level difference, attack speed and crowd-control numbers (#38). */
   combat: BalanceCombat;
+  /** The options of a hero's born look (#565). */
+  hero_look: BalanceHeroLook;
+}
+
+/**
+ * How fast the run clock adds levels to the monsters, what the wave director earns and spends, and where a wave
+ * settles. Distances are in metres.
+ */
+export interface BalanceDirector {
+  /** Minutes of fighting on the base tier that add each of the first `early_levels` levels. */
+  minutes_per_level: number;
+  early_levels: number;
+  /** How much longer each later level takes than the one before (above 1). */
+  level_slowdown: number;
+  /** How much more credit each later level gives than the one before, a share of `credits_per_level`. */
+  credit_step: number;
+  /** Credits per second for each level the clock added, for two players. */
+  credits_per_level: number;
+  /** What a monster costs when its character sets no `director_cost` (min 1). */
+  cost_unit: number;
+  wave_max: number;
+  wave_gap_min_seconds: number;
+  wave_gap_max_seconds: number;
+  /** Bought monsters alive: at most `cap_base` + `cap_per_member` per party member. */
+  cap_base: number;
+  cap_per_member: number;
+  /** The run clock spent on a stage before its first wave can come. */
+  wave_grace_seconds: number;
+  wave_area_radius: number;
+  pack_spread: number;
+}
+
+/**
+ * The options a hero or companion is rolled from: the layer keys of the hero pack. A skin names the hair colours
+ * allowed on it, a beard the bodies it fits.
+ */
+export interface BalanceHeroLook {
+  hairs: string[];
+  beards: { key: string; bodies: ("male" | "female")[] }[];
+  skins: { key: string; haircolors: string[] }[];
+  /** The look with nothing rolled: one key of each layer, on the male body. */
+  bare: { hair: string; beard: string; skin: string; haircolor: string };
 }
 
 /**

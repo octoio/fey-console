@@ -693,8 +693,9 @@ describe("Balance rule references", () => {
     [{ on: "AllyDeath", skip_summons: true }, "cannot skip bosses or summons on AllyDeath"],
     [{ on: "CastFinish", every: 1 }, "every must be a whole number of at least 2"],
     [{ on: "CastFinish", every: 2.5 }, "every must be a whole number of at least 2"],
-    [{ on: "CastFinish", ...echo }, "an echo needs a terminal CastFinish trigger"],
-    [{ on: "Hit", terminal: true, ...echo }, "an echo needs a terminal CastFinish trigger"],
+    [{ on: "CastFinish", ...echo }, "an echo needs a terminal CastFinish or SummonerCastFinish trigger"],
+    [{ on: "SummonerCastFinish", ...echo }, "an echo needs a terminal CastFinish or SummonerCastFinish trigger"],
+    [{ on: "Hit", terminal: true, ...echo }, "an echo needs a terminal CastFinish or SummonerCastFinish trigger"],
   ])("refuses the trigger %j (fey-rs#872)", async (trigger, reason) => {
     expect(await triggerProblems(trigger)).toEqual([expect.stringContaining(reason)]);
   });
