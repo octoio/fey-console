@@ -199,7 +199,7 @@ it("picks the renamed Dominate by identity and clears the shortcut", async () =>
 it.each([undefined, null, { ...ref, future: true }])("keeps %j across an unrelated skill edit", (target) => {
   const store = useSkillStore.getState();
   store.importFromJson(skill(target));
-  store.updateEffort(true);
+  store.updateBreaksOnHit(true);
   const entity = JSON.parse(store.exportToJson()).entity;
   expect(entity.future).toBe(42);
   expect(entity.releases_status).toEqual(target);
@@ -373,7 +373,7 @@ it("authors skill icons and clears overrides without changing other fields", asy
   const original = JSON.parse(skill(null));
   original.entity.icon_element = null;
   store.importFromJson(JSON.stringify(original));
-  store.updateEffort(true);
+  store.updateBreaksOnHit(true);
   const entity = () => useSkillStore.getState().skillData!.entity;
   expect(entity().icon_element).toBeNull();
   expect(entity()).not.toHaveProperty("icon_glyph");
@@ -462,7 +462,7 @@ it.each([undefined, null, "roar", {}])("round-trips and repairs fallback_clip %j
   const original = JSON.parse(skill(null));
   original.entity.fallback_clip = fallback_clip;
   store.importFromJson(JSON.stringify(original));
-  store.updateEffort(true);
+  store.updateBreaksOnHit(true);
   const entity = () => JSON.parse(store.exportToJson()).entity;
   expect(entity().fallback_clip).toEqual(fallback_clip);
   expect("fallback_clip" in entity()).toBe(fallback_clip !== undefined);
@@ -759,7 +759,7 @@ it("keeps unknown timing and malformed release values until explicit repair", ()
   store.importFromJson(JSON.stringify(original));
   const entity = () => useSkillStore.getState().skillData!.entity;
   const { unmount } = render(<SkillPropertiesSection />);
-  fireEvent.click(screen.getByLabelText("Effort"));
+  fireEvent.click(screen.getByLabelText("Breaks on hit"));
   expect(entity()).toMatchObject({ attack_timing, vfx });
   expect(entity()).not.toHaveProperty("clamp_cursor");
   fireEvent.click(screen.getByText("Clear invalid attack_timing"));

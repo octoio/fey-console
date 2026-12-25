@@ -146,10 +146,6 @@ export type Character = {
   drop_table: EntityReference;
   /** Played where the character dies (absent: the generic death sound). */
   death_sound?: EntityReference;
-  /** The grunt the character lets out when it starts a skill marked `effort` (absent: no grunt). */
-  effort_sound?: EntityReference;
-  /** The female body's grunt (absent: `effort_sound` for both bodies). */
-  female_effort_sound?: EntityReference;
   /** The cry the monster lets out the first time it turns on the party, once per monster and stage (absent: silent). */
   aggro_sound?: EntityReference;
   /** The creature's attack voice, heard where a skill it casts says AttackVoice (absent: silent). */

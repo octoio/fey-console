@@ -328,8 +328,6 @@ export type Skill = SkillIcon & {
   interruptible?: boolean;
   /** true: a hit that costs the caster Health during the cast cancels it. Absent = false. */
   breaks_on_hit?: boolean;
-  /** true: the caster grunts (its character's `effort_sound`) when this skill's swing starts; absent = false. */
-  effort?: boolean;
   /** Enables the idle shortcut to release all control groups on the driven body. */
   releases_status?: EntityReference | null;
   /** The caster must carry this status to cast the skill. */

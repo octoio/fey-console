@@ -509,26 +509,6 @@ describe("CharacterForm auto attack", { timeout: 30000 }, () => {
   });
 });
 
-describe("CharacterForm effort sounds (#121)", { timeout: 30000 }, () => {
-  const grunt = { owner: "Octoio", type: EntityType.Sound, key: "HeroMaleEffort", version: 1, id: "Octoio:Sound:HeroMaleEffort:1" };
-
-  it("shows the effort sound and picks the female one", () => {
-    const onChange = vi.fn();
-    render(<CharacterForm entity={character({ effort_sound: grunt })} onChange={onChange} />);
-    expect(screen.getByLabelText("effort sound key")).toHaveValue("HeroMaleEffort");
-    fireEvent.click(screen.getByLabelText("pick female effort sound"));
-    expect(saved(onChange).female_effort_sound.key).toBe("Picked");
-    expect(saved(onChange).effort_sound).toEqual(grunt);
-  });
-
-  it("clearing the effort sound removes the key", () => {
-    const onChange = vi.fn();
-    render(<CharacterForm entity={character({ effort_sound: grunt })} onChange={onChange} />);
-    fireEvent.click(screen.getByLabelText("clear effort sound"));
-    expect("effort_sound" in saved(onChange)).toBe(false);
-  });
-});
-
 describe("QuestForm required achievements", { timeout: 30000 }, () => {
   it("cannot save an empty list: removing the last tag is ignored", () => {
     const onChange = vi.fn();

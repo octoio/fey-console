@@ -14,7 +14,6 @@ const mockUseSkillStore = vi.mocked(useSkillStore);
 describe("SkillPropertiesSection", () => {
   const mockUpdateBasicInfo = vi.fn();
   const mockUpdateCost = vi.fn();
-  const mockUpdateEffort = vi.fn();
   const mockUpdateBreaksOnHit = vi.fn();
   const mockUpdateKind = vi.fn();
 
@@ -37,36 +36,9 @@ describe("SkillPropertiesSection", () => {
       skillData: mockSkillData,
       updateBasicInfo: mockUpdateBasicInfo,
       updateCost: mockUpdateCost,
-      updateEffort: mockUpdateEffort,
       updateBreaksOnHit: mockUpdateBreaksOnHit,
       updateKind: mockUpdateKind,
       manaFacts: emptyManaFacts(),
-    });
-  });
-
-  describe("Effort Field (#121)", () => {
-    it("is off for a skill without effort and marks it on click", () => {
-      render(<SkillPropertiesSection />);
-
-      const effort = screen.getByRole("switch", { name: "Effort" });
-      expect(effort).not.toBeChecked();
-      fireEvent.click(effort);
-      expect(mockUpdateEffort).toHaveBeenCalledWith(true, expect.anything());
-    });
-
-    it("is on for a skill marked effort", () => {
-      mockUseSkillStore.mockReturnValue({
-        skillData: { entity: { ...mockSkillData.entity, effort: true } },
-        updateBasicInfo: mockUpdateBasicInfo,
-        updateCost: mockUpdateCost,
-        updateEffort: mockUpdateEffort,
-        updateBreaksOnHit: mockUpdateBreaksOnHit,
-        updateKind: mockUpdateKind,
-        manaFacts: emptyManaFacts(),
-      });
-      render(<SkillPropertiesSection />);
-
-      expect(screen.getByRole("switch", { name: "Effort" })).toBeChecked();
     });
   });
 
@@ -85,7 +57,6 @@ describe("SkillPropertiesSection", () => {
         skillData: { entity: { ...mockSkillData.entity, breaks_on_hit: true } },
         updateBasicInfo: mockUpdateBasicInfo,
         updateCost: mockUpdateCost,
-        updateEffort: mockUpdateEffort,
         updateBreaksOnHit: mockUpdateBreaksOnHit,
         updateKind: mockUpdateKind,
         manaFacts: emptyManaFacts(),

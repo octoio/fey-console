@@ -32,7 +32,7 @@ it("marks the selected cast across reorder and round trip without changing sibli
   const store = useSkillStore.getState();
   const unrelated = { ...trigger, key: "other", effects: [{ skill: cast }] };
   store.importFromJson(text([unrelated, trigger]));
-  store.updateEffort(true);
+  store.updateBreaksOnHit(true);
   expect(JSON.parse(store.exportToJson()).entity.triggers).toEqual([unrelated, trigger]);
   const view = render(<SkillPropertiesSection />);
   const name = /chain.*Rhythm:2.*3.*Renamed:2/;

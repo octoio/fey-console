@@ -139,20 +139,6 @@ describe("useSkillStore", () => {
       expect(result.current.skillData?.entity).not.toHaveProperty("channel");
     });
 
-    it("should mark a skill effort and remove the key when unmarked", () => {
-      const { result } = renderHook(() => useSkillStore());
-
-      act(() => {
-        result.current.updateEffort(true);
-      });
-      expect(result.current.skillData?.entity.effort).toBe(true);
-
-      act(() => {
-        result.current.updateEffort(false);
-      });
-      expect(result.current.skillData?.entity).not.toHaveProperty("effort");
-    });
-
     it("should mark a skill breaks_on_hit and remove the key when unmarked (fey-rs#550)", () => {
       const { result } = renderHook(() => useSkillStore());
 

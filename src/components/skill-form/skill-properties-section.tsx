@@ -29,7 +29,6 @@ export const SkillPropertiesSection: React.FC = () => {
     updateSkillEntity,
     dominateStatuses = [],
     updateCost,
-    updateEffort,
     updateBreaksOnHit,
     updateKind,
     manaFacts,
@@ -211,14 +210,6 @@ export const SkillPropertiesSection: React.FC = () => {
           value={entity.cooldown}
           onChange={handleCooldownChange}
           aria-label="Cooldown"
-        />
-      </Form.Item>
-
-      <Form.Item label="Effort" tooltip="The caster grunts (its effort sound) when this skill's swing starts">
-        <Switch
-          checked={entity.effort === true}
-          onChange={updateEffort}
-          aria-label="Effort"
         />
       </Form.Item>
 

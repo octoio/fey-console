@@ -60,7 +60,6 @@ interface SkillEditorState {
   updateCost: (mana: number) => void;
   updateCastDistance: (max: number) => void;
   updateChannel: (channel: SkillChannel | undefined) => void;
-  updateEffort: (effort: boolean) => void;
   updateBreaksOnHit: (breaksOnHit: boolean) => void;
   updateKind: (kind: DamageKind) => void;
 
@@ -435,14 +434,6 @@ export const useSkillStore = create<SkillEditorState>()(
           // eslint-disable-next-line @typescript-eslint/no-unused-vars
           const { channel: _old, ...rest } = entity;
           return channel ? { ...rest, channel } : rest;
-        });
-      },
-
-      updateEffort: (effort) => {
-        get().updateSkillEntity((entity) => {
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
-          const { effort: _old, ...rest } = entity;
-          return effort ? { ...rest, effort } : rest;
         });
       },
 
