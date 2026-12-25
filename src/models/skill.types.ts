@@ -235,7 +235,7 @@ export type SkillActionCallDrainNode = SkillActionNode & {
 };
 
 /**
- * A channelled skill: the caster stands still and the skill works until the mana cannot pay the next
+ * A channelled skill: the caster stands still (or walks, `walk_speed`) and the skill works until the mana cannot pay the next
  * pulse, the caster moves, casts, is stunned or cancels. `cost.mana` is the start cost. Its tree is the
  * opening (one Beam projectile node); the target type is None.
  */
@@ -246,6 +246,12 @@ export type SkillChannel = {
   pulse_cost: number;
   /** Degrees per second the beam follows the aim; 0 keeps the starting direction. */
   turn_rate: number;
+  /** The longest it lasts, in seconds; absent: as long as the mana pays. */
+  duration?: number;
+  /** The share of its speed the caster walks at while it channels, in (0, 1]; absent: a step ends the channel. */
+  walk_speed?: number;
+  /** true: it lasts as long as the player holds the key; absent: pressed once, it runs on. */
+  held?: boolean;
 };
 
 export function fallbackClipProblem(clip: unknown) {

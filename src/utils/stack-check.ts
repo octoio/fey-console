@@ -4,8 +4,8 @@ import { effectsOf, ownedTriggers, type EntityJson } from "@utils/owned-triggers
 
 /**
  * What a trigger asks of the stacks and hits on "other" (fey-rs#948), the same as fey-data's `validate_trigger_effect`,
- * `validate_trigger` and `Status_check.collapse_error_messages`: a status filter needs StatusApplied, or min_stacks on a
- * Hit or Crit; first_attack needs a Hit; per_stack needs a hit, on one who lives; a collapse answers a blow and ends a status that ticks
+ * `validate_trigger` and `Status_check.collapse_error_messages`: a status filter needs a StatusApplied, Hit or
+ * Crit; first_attack needs a Hit; per_stack needs a hit, on one who lives; a collapse answers a blow and ends a status that ticks
  * damage for a time of its own; inflicts asks a StatusApplied; gold is a whole number of at least 1; most_hurt needs a
  * hit; and a stack that renews neither accumulates nor fades nor drops one for another (`validate_status_stack`).
  */
@@ -41,8 +41,7 @@ function triggerProblems(trigger: Trigger): string[] {
   if (min_stacks != null && !status) problems.push("min_stacks needs a status");
   if (min_stacks != null && !(Number.isSafeInteger(min_stacks) && min_stacks >= 1))
     problems.push("min_stacks is at least 1");
-  if (status && on !== TriggerOn.StatusApplied && (min_stacks == null || !BLOWS.includes(on)))
-    problems.push("a status needs StatusApplied, or min_stacks on a Hit or Crit");
+  if (status && !BLOWS.includes(on)) problems.push("a status needs a StatusApplied, Hit or Crit trigger");
   if (first_attack != null && on !== TriggerOn.Hit) problems.push("first_attack needs a Hit trigger");
   if (inflicts != null && on !== TriggerOn.StatusApplied) problems.push("inflicts needs a StatusApplied trigger");
   if (inflicts != null && !isListOfAfflictions(inflicts))

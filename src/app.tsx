@@ -17,6 +17,7 @@ import { armourProblems } from "@utils/armour-check";
 import { balanceTuningProblems } from "@utils/balance-check";
 import { scanFolderForEntities } from "@utils/entity-scanner";
 import { emptyManaFacts } from "@utils/free-skill-check";
+import { passiveProblems } from "@utils/passive-check";
 import { prefixProblems } from "@utils/prefix-check";
 
 // Lazy load the heavy SkillEditor component
@@ -110,6 +111,7 @@ const AppContent: React.FC = () => {
         ...result.balanceProblems,
         ...armourProblems(facts),
         ...prefixProblems(facts),
+        ...passiveProblems(facts),
         ...(facts.balance !== undefined && facts.tuning
           ? balanceTuningProblems(facts.balance, facts.tuning)
           : []),

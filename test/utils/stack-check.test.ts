@@ -20,6 +20,8 @@ describe("triggers that read or end stacks (fey-rs#948)", () => {
     { on: "Hit", effects: [{ hit: {}, per_stack: BLEED }] },
     { on: "Hit", status: BLEED, min_stacks: 6, effects: [collapse] },
     { on: "Crit", status: BLEED, min_stacks: 1, effects: [{ hit: {} }] },
+    { on: "Hit", status: BLEED, effects: [{ hit: {} }] },
+    { on: "Crit", status: BLEED, effects: [{ hit: {} }] },
     { on: "StatusApplied", status: BLEED, effects: [collapse] },
     {
       on: "StatusApplied",
@@ -33,9 +35,8 @@ describe("triggers that read or end stacks (fey-rs#948)", () => {
 
   it.each([
     [{ on: "Crit", first_attack: true, effects: [] }, "first_attack needs a Hit trigger"],
-    [{ on: "Hit", status: BLEED, effects: [] }, "a status needs StatusApplied, or min_stacks on a Hit or Crit"],
-    [{ on: "Kill", status: BLEED, min_stacks: 2, effects: [] },
-      "a status needs StatusApplied, or min_stacks on a Hit or Crit"],
+    [{ on: "Heal", status: BLEED, effects: [] }, "a status needs a StatusApplied, Hit or Crit trigger"],
+    [{ on: "Kill", status: BLEED, min_stacks: 2, effects: [] }, "a status needs a StatusApplied, Hit or Crit trigger"],
     [{ on: "Hit", min_stacks: 2, effects: [] }, "min_stacks needs a status"],
     [{ on: "Hit", status: BLEED, min_stacks: 0, effects: [] }, "min_stacks is at least 1"],
     [{ on: "Hit", effects: [{ status: {}, per_stack: BLEED }] }, "per_stack needs a hit"],

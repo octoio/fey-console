@@ -4,6 +4,8 @@ import {
   BalanceDelirium,
   BalanceDirector,
   BalanceElite,
+  BalanceInteract,
+  BalanceReferenceHit,
   BalanceLoot,
   BalanceProgression,
   BalanceQuestRules,
@@ -34,6 +36,8 @@ export interface BalanceTuning {
   hero_look?: BalanceHeroLook;
   director?: BalanceDirector;
   quest_rules?: BalanceQuestRules;
+  interact?: BalanceInteract;
+  reference_hit?: BalanceReferenceHit;
 }
 
 const positive = (v: number) => Number.isFinite(v) && v > 0;
@@ -399,6 +403,33 @@ export const balanceTuningProblems = (
         "above 0",
       )
     : [];
+  const interact = b.interact
+    ? failing(
+        `${where} interact`,
+        {
+          margin: b.interact.margin,
+          lamp_reach: b.interact.lamp_reach,
+          shrine_reach: b.interact.shrine_reach,
+          lever_reach: b.interact.lever_reach,
+          chest_reach: b.interact.chest_reach,
+          portal_range: b.interact.portal_range,
+          board_range: b.interact.board_range,
+        },
+        positive,
+        "above 0",
+      )
+    : [];
+  const referenceHit = b.reference_hit
+    ? failing(
+        `${where} reference_hit`,
+        {
+          mean_base: b.reference_hit.mean_base,
+          mean_ratio: b.reference_hit.mean_ratio,
+        },
+        positive,
+        "above 0",
+      )
+    : [];
   const combat = b.combat ? combatProblems(`${where} combat`, b.combat) : [];
   const director = b.director
     ? directorProblems(`${where} director`, b.director)
@@ -418,5 +449,7 @@ export const balanceTuningProblems = (
     ...director,
     ...heroLook,
     ...questRules,
+    ...interact,
+    ...referenceHit,
   ];
 };
