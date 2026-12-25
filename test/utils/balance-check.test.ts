@@ -5,6 +5,7 @@ import {
   BalanceCombat,
   BalanceDelirium,
   BalanceElite,
+  BalanceHeroLook,
   BalanceLoot,
   BalanceProgression,
   BalanceSurvival,
@@ -33,8 +34,25 @@ const progression = (
   ...over,
 });
 
+const heroLook = (over: Partial<BalanceHeroLook> = {}): BalanceHeroLook => ({
+  hairs: ["hair.bald"],
+  beards: [{ key: "beard.none", bodies: ["male", "female"] }],
+  skins: [{ key: "skin.fair", haircolors: ["haircolor.brown"] }],
+  bare: {
+    hair: "hair.bald",
+    beard: "beard.none",
+    skin: "skin.fair",
+    haircolor: "haircolor.brown",
+  },
+  ...over,
+});
+
 const ref = (type: EntityType, key: string) => ({
-  type, key, owner: "Test", version: 1, id: `Test:${type}:${key}:1`,
+  type,
+  key,
+  owner: "Test",
+  version: 1,
+  id: `Test:${type}:${key}:1`,
 });
 
 const delirium = (over: Partial<BalanceDelirium> = {}): BalanceDelirium => ({
@@ -144,6 +162,7 @@ const withCombat = (c: BalanceCombat) =>
     threat: threat(),
     loot: loot(),
     survival: survival(),
+    hero_look: heroLook(),
     combat: c,
     elite: elite(),
   });
@@ -157,6 +176,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat(),
         loot: loot(),
         survival: survival(),
+        hero_look: heroLook(),
         combat: combat(),
         elite: elite(),
       }),
@@ -164,7 +184,11 @@ describe("balance tuning check (#38), as fey-data's", () => {
   });
 
   it("refuses a Whispering Shrine whose chances sum above 1 (#541)", () => {
-    const shrine = { ...delirium().shrine, reward_chance: 0.75, delirium_points: 0 };
+    const shrine = {
+      ...delirium().shrine,
+      reward_chance: 0.75,
+      delirium_points: 0,
+    };
     expect(
       balanceTuningProblems("Global", {
         progression: progression(),
@@ -172,6 +196,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat(),
         loot: loot(),
         survival: survival(),
+        hero_look: heroLook(),
         combat: combat(),
         elite: elite(),
       }),
@@ -190,6 +215,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
           threat: threat(),
           loot: loot(),
           survival: survival(),
+          hero_look: heroLook(),
           combat: combat(),
           elite: elite(),
         }),
@@ -207,6 +233,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat({ heal: -1 }),
         loot: loot(),
         survival: survival(),
+        hero_look: heroLook(),
         combat: combat(),
         elite: elite(),
       }),
@@ -224,6 +251,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat(),
         loot: loot(),
         survival: survival(),
+        hero_look: heroLook(),
         combat: combat(),
         elite: elite(),
       }),
@@ -243,6 +271,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat(),
         loot: loot(),
         survival: survival(),
+        hero_look: heroLook(),
         combat: combat(),
         elite: elite(),
       }),
@@ -262,6 +291,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat(),
         loot: loot(),
         survival: survival(),
+        hero_look: heroLook(),
         combat: combat(),
         elite: elite(),
       }),
@@ -279,6 +309,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
       "Balance Global: it has no elite",
       "Balance Global: it has no survival",
       "Balance Global: it has no combat",
+      "Balance Global: it has no hero_look",
     ]);
   });
 
@@ -289,12 +320,15 @@ describe("balance tuning check (#38), as fey-data's", () => {
       threat: threat(),
       loot: loot(),
       survival: survival(),
+      hero_look: heroLook(),
       combat: combat(),
       elite: e,
     });
 
   it("refuses Elite numbers outside their bounds (#803)", () => {
-    expect(withElite(elite({ chance: 1.5, min_group: 1, health: 0.5, damage: 0 }))).toEqual([
+    expect(
+      withElite(elite({ chance: 1.5, min_group: 1, health: 0.5, damage: 0 })),
+    ).toEqual([
       "Balance Global elite: chance is 1.5, it must be between 0 and 1",
       "Balance Global elite: min_group is 1, it must be a whole number of at least 2",
       "Balance Global elite: health is 0.5, it must be at least 1",
@@ -303,7 +337,9 @@ describe("balance tuning check (#38), as fey-data's", () => {
   });
 
   it("accepts the lowest Elite numbers (#803)", () => {
-    expect(withElite(elite({ chance: 0, min_group: 2, health: 1, damage: 1 }))).toEqual([]);
+    expect(
+      withElite(elite({ chance: 0, min_group: 2, health: 1, damage: 1 })),
+    ).toEqual([]);
   });
 
   it("refuses a delirium chance outside [0, 1] (#541)", () => {
@@ -314,6 +350,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat(),
         loot: loot(),
         survival: survival(),
+        hero_look: heroLook(),
         combat: combat(),
         elite: elite(),
       }),
@@ -331,6 +368,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat(),
         loot: loot({ skill_book_chance: 1.5 }),
         survival: survival(),
+        hero_look: heroLook(),
         combat: combat(),
         elite: elite(),
       }),
@@ -347,6 +385,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat(),
         loot: loot({ pick_options: 0 }),
         survival: survival(),
+        hero_look: heroLook(),
         combat: combat(),
         elite: elite(),
       }),
@@ -363,6 +402,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat(),
         loot: loot({ loot_range: 0 }),
         survival: survival(),
+        hero_look: heroLook(),
         combat: combat(),
         elite: elite(),
       }),
@@ -377,6 +417,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
         threat: threat(),
         loot: loot(),
         survival: survival({ flask: { charges: 0 } }),
+        hero_look: heroLook(),
         combat: combat(),
         elite: elite(),
       }),
@@ -396,6 +437,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
           flask: { heal_fraction: 0 },
           revive: { cost_fraction: 1.5, mana_fraction: 1 },
         }),
+        hero_look: heroLook(),
         combat: combat(),
         elite: elite(),
       }),
@@ -417,6 +459,7 @@ describe("balance tuning check (#38), as fey-data's", () => {
           revive: { channel_secs: 0 },
           globe: { lifetime_secs: 0 },
         }),
+        hero_look: heroLook(),
         combat: combat(),
         elite: elite(),
       }),
@@ -483,6 +526,27 @@ describe("balance tuning check (#38), as fey-data's", () => {
     expect(
       withCombat(combat({ diminishing: { steps: [1, 0.5, 0.25, 0] } })),
     ).toEqual([]);
+  });
+
+  it("refuses look options that do not fit together", () => {
+    const say = (look: BalanceHeroLook) =>
+      balanceTuningProblems("Global", { hero_look: look }).filter((m) =>
+        m.includes("hero_look:"),
+      );
+    const bare = heroLook().bare;
+    expect(say(heroLook())).toEqual([]);
+    for (const bad of [
+      heroLook({ hairs: ["hair.bald", "hair.bald"] }),
+      heroLook({ hairs: ["hair.bald", "beard.full"] }),
+      heroLook({
+        beards: [...heroLook().beards, { key: "beard.full", bodies: [] }],
+      }),
+      heroLook({ beards: [{ key: "beard.none", bodies: ["female"] }] }),
+      heroLook({ bare: { ...bare, hair: "hair.bob" } }),
+      heroLook({ bare: { ...bare, haircolor: "haircolor.grey" } }),
+    ]) 
+      expect(say(bad)).toHaveLength(1);
+    
   });
 
   it.skipIf(!hasShippedData)("the shipped Global passes the rule", () => {

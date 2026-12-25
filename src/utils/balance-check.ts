@@ -1,5 +1,6 @@
 import {
   BalanceCombat,
+  BalanceHeroLook,
   BalanceDelirium,
   BalanceElite,
   BalanceLoot,
@@ -28,6 +29,7 @@ export interface BalanceTuning {
   elite?: BalanceElite;
   survival?: BalanceSurvival;
   combat?: BalanceCombat;
+  hero_look?: BalanceHeroLook;
 }
 
 const positive = (v: number) => Number.isFinite(v) && v > 0;
@@ -131,7 +133,12 @@ const combatProblems = (where: string, c: BalanceCombat): string[] => {
 /** What is wrong with the Elite numbers (#803), as fey-data's `elite_rules`; the buffs are `BalanceRules`'. */
 const eliteProblems = (where: string, e: BalanceElite): string[] => [
   ...failing(where, { chance: e.chance }, between01, "between 0 and 1"),
-  ...failing(where, { min_group: e.min_group }, wholeFrom(2), "a whole number of at least 2"),
+  ...failing(
+    where,
+    { min_group: e.min_group },
+    wholeFrom(2),
+    "a whole number of at least 2",
+  ),
   ...failing(
     where,
     { health: e.health, damage: e.damage },
@@ -140,7 +147,44 @@ const eliteProblems = (where: string, e: BalanceElite): string[] => [
   ),
 ];
 
-/** What is wrong with the progression, delirium, threat, loot, elite, survival and combat numbers of the Balance entity `key`, one message each. */
+/** Whether `keys` has at least one key, each of the layer `layer`, none twice. */
+const layerKeys = (layer: string, keys: string[]): boolean =>
+  keys.length > 0 &&
+  new Set(keys).size === keys.length &&
+  keys.every((k) => k.startsWith(`${layer}.`));
+
+/** What is wrong with the look options, the same rules as fey-data's `validate_hero_look`. */
+const heroLookProblems = (where: string, look: BalanceHeroLook): string[] => {
+  const { hairs, beards, skins, bare } = look;
+  const beard = beards.find((b) => b.key === bare.beard);
+  const skin = skins.find((s) => s.key === bare.skin);
+  const rules: [boolean, string][] = [
+    [layerKeys("hair", hairs), "hairs must be hair keys, none twice"],
+    [
+      layerKeys(
+        "beard",
+        beards.map((b) => b.key),
+      ) && beards.every((b) => b.bodies.length > 0),
+      "beards must be beard keys, none twice, each fitting a body",
+    ],
+    [
+      layerKeys(
+        "skin",
+        skins.map((s) => s.key),
+      ) && skins.every((s) => layerKeys("haircolor", s.haircolors)),
+      "skins must be skin keys, none twice, each with its hair colours",
+    ],
+    [
+      hairs.includes(bare.hair) &&
+        !!beard?.bodies.includes("male") &&
+        !!skin?.haircolors.includes(bare.haircolor),
+      "the bare look must be made of the options and fit the male body",
+    ],
+  ];
+  return rules.filter(([ok]) => !ok).map(([, say]) => `${where}: ${say}`);
+};
+
+/** What is wrong with the progression, delirium, threat, loot, elite, survival, combat and hero look values of the Balance entity `key`, one message each. */
 export const balanceTuningProblems = (
   key: string,
   b: BalanceTuning,
@@ -154,6 +198,7 @@ export const balanceTuningProblems = (
     ...(b.elite ? [] : [`${where}: it has no elite`]),
     ...(b.survival ? [] : [`${where}: it has no survival`]),
     ...(b.combat ? [] : [`${where}: it has no combat`]),
+    ...(b.hero_look ? [] : [`${where}: it has no hero_look`]),
   ];
   const p = b.progression;
   const progression = p
@@ -273,6 +318,9 @@ export const balanceTuningProblems = (
       ]
     : [];
   const combat = b.combat ? combatProblems(`${where} combat`, b.combat) : [];
+  const heroLook = b.hero_look
+    ? heroLookProblems(`${where} hero_look`, b.hero_look)
+    : [];
   return [
     ...missing,
     ...progression,
@@ -282,5 +330,6 @@ export const balanceTuningProblems = (
     ...elite,
     ...survival,
     ...combat,
+    ...heroLook,
   ];
 };

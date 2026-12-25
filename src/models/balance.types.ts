@@ -49,13 +49,29 @@ export interface Balance {
   threat: BalanceThreat;
   /** The skill book chance, the cards of a pick and the loot range (#38). */
   loot: BalanceLoot;
-  personal: { oath_broken: { status: EntityReference; durations: StatusDuration[] } };
+  personal: {
+    oath_broken: { status: EntityReference; durations: StatusDuration[] };
+  };
   /** The leaders of monster groups and what they share (#803). */
   elite: BalanceElite;
   /** The flask, revive and health globe numbers (#38). */
   survival: BalanceSurvival;
   /** The mitigation, level difference, attack speed and crowd-control numbers (#38). */
   combat: BalanceCombat;
+  /** The options of a hero's born look (#565). */
+  hero_look: BalanceHeroLook;
+}
+
+/**
+ * The options a hero or companion is rolled from: the layer keys of the hero pack. A skin names the hair colours
+ * allowed on it, a beard the bodies it fits.
+ */
+export interface BalanceHeroLook {
+  hairs: string[];
+  beards: { key: string; bodies: ("male" | "female")[] }[];
+  skins: { key: string; haircolors: string[] }[];
+  /** The look with nothing rolled: one key of each layer, on the male body. */
+  bare: { hair: string; beard: string; skin: string; haircolor: string };
 }
 
 /**
