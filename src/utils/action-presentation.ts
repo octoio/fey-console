@@ -154,12 +154,7 @@ function radial(m?: Mechanic) {
 }
 
 function line(m?: Mechanic) {
-  return (
-    m?.type === "Rectangle" &&
-    positive(m.width) &&
-    positive(m.height) &&
-    (m.from_target == null || m.from_target === false)
-  );
+  return m?.type === "Rectangle" && positive(m.width) && positive(m.height);
 }
 
 export type PreviewProjectile = {
