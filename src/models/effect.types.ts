@@ -34,6 +34,10 @@ export type EffectTargetMechanicCircle = {
   type: EffectTargetMechanicType.Circle;
   hit_count: number;
   radius: number;
+  /** A ring: only what stands at least this far from the centre (below `radius`). */
+  inner?: number;
+  /** true: the harm comes out of the floor: it keeps to the caster's room and spares who stands on a shelter. */
+  floor?: boolean;
 };
 
 export type EffectTargetMechanicRectangle = {
@@ -43,6 +47,10 @@ export type EffectTargetMechanicRectangle = {
   height: number;
   /** Start at the selected target and run on away from the caster (what lies beyond the target). */
   from_target?: boolean;
+  /** Lies along the stage's z axis, whatever the aim, its middle this many metres to the +x side of the caster. */
+  row?: number;
+  /** As a Circle's. */
+  floor?: boolean;
 };
 
 /** A wedge with its tip on the caster: `angle` is the full opening in degrees (1..360). `behind` turns the axis round. */
@@ -139,6 +147,8 @@ export type HitEffect = {
   from_behind?: number;
   /** Damage only: units a surviving target is pushed away from the caster (positive). */
   knockback?: number;
+  /** Damage with a Circle only: units a surviving target is dragged toward the middle of the circle (positive). */
+  gather?: number;
   /** Damage only, not with a knockback: units a surviving target is dragged towards water (positive). */
   pull?: number;
   /** Damage only: mana the caster gets for each target the hit lands on (positive). */
@@ -162,6 +172,8 @@ export type StatusEffect = {
   /** In (0, 5]: the share of the Health each damage tick of this application takes that heals who applied it (#803).
    * Only on a status that ticks damage, not with a dispel. */
   drain?: number;
+  /** true: a zone or a beam holds this application and renews it at every pulse. */
+  pulsed?: boolean;
 };
 
 export const ALL_CHARACTER_TEAMS: CharacterTeam[] =

@@ -23,6 +23,7 @@ type MazeNumberKey = Exclude<keyof MazeRules, "dead_ends" | "traps">;
 const FIELDS: { key: MazeNumberKey; label: string; min: number; max?: number; step: number }[] = [
   { key: "cells", label: "Maze cells", min: 11, step: 2 },
   { key: "chamber", label: "Maze chamber", min: 3, step: 2 },
+  { key: "centre", label: "Maze centre", min: 3, step: 2 },
   { key: "loops", label: "Maze loops", min: 0, max: 0.5, step: 0.05 },
   { key: "loop_span", label: "Maze loop span", min: 2, step: 1 },
   { key: "patrol_circuits", label: "Maze patrol circuits", min: 0, step: 1 },
