@@ -244,7 +244,7 @@ export interface AnchorBinding {
 }
 
 // The generator version the data is tuned for (fey_core::mapgen::GENERATOR_VERSION)
-export const GENERATOR_VERSION = 35;
+export const GENERATOR_VERSION = 36;
 
 export const createDefaultRequirement = (
   role: RoomRole = RoomRole.Combat,

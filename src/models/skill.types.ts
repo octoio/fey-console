@@ -63,7 +63,7 @@ export enum SkillActionNodeType {
 
 export const presentationRoles = {
   Hit: ["Preview", "ReleaseReach", "FlightLine"],
-  Status: ["ReleaseReach"],
+  Status: ["Preview", "ReleaseReach"],
   Interrupt: ["Preview"],
   Projectile: ["Preview"],
   Bubble: ["Preview"],
