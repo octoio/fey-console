@@ -226,8 +226,8 @@ const positive = (value: unknown) => typeof value === "number" && Number.isFinit
 const whole = (value: number) => Math.abs(value - Math.round(value)) < 1e-6;
 
 // No hit fired a patch, so a hit takes no trigger share
-function pulses({ hit, status, skill, summon, echo, card_combo, exclude_other }: TriggerEffect) {
-  if (skill || summon || echo || card_combo != null || exclude_other != null || (hit && status)) return false;
+function pulses({ hit, status, skill, summon, echo, spread, imbue, imbued, card_combo, exclude_other }: TriggerEffect) {
+  if (skill || summon || echo || spread || imbue || imbued != null || card_combo != null || exclude_other != null || (hit && status)) return false;
   if (hit && hit.trigger_share != null) return false;
   const effect = hit ?? status;
   return effect?.target_mechanic?.type === "Selected" && effect.target === "Enemy";
@@ -247,7 +247,7 @@ function patchProblem({ when, radius, delay, every, seconds, effects, vfx }: Pat
       return "seconds must be a whole multiple of every.";
   }
   if (!Array.isArray(effects) || !effects.length || !effects.every(pulses))
-    return "effects must be hits or statuses on the Selected Enemy, with no skill, summon, echo, card combo, excluded target or trigger share.";
+    return "effects must be hits or statuses on the Selected Enemy, with no skill, summon, echo, spread, imbue, card combo, excluded target or trigger share.";
   if (!validVfxKey(vfx)) return "vfx must be a lowercase effect key.";
 }
 

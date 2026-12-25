@@ -191,6 +191,7 @@ describe("AnchorCard merchant", { timeout: 30000 }, () => {
         showcase: {
           rarity: { common: 0, uncommon: 0, rare: 80, epic: 20, legendary: 0 },
         },
+        grateful: { extra_stock: 2, discount: 0.1 },
       }),
     ),
   );
@@ -209,6 +210,15 @@ describe("AnchorCard merchant", { timeout: 30000 }, () => {
     const entity = onChange.mock.calls.at(-1)?.[0].entity;
     expect(entity.prices).toEqual({ common: 15, uncommon: 30, rare: 80, epic: 150, legendary: 300 });
     expect(entity.stock.size).toBe(5);
+  });
+
+  it("edits what a won escort gives and leaves the other term alone", () => {
+    const onChange = vi.fn();
+    render(<AnchorCard definition={saved} isNew={false} onChange={onChange} onRemove={vi.fn()} />);
+    fireEvent.change(screen.getByRole("spinbutton", { name: "merchant grateful extra stock" }), {
+      target: { value: "4" },
+    });
+    expect(onChange.mock.calls.at(-1)?.[0].entity.grateful).toEqual({ extra_stock: 4, discount: 0.1 });
   });
 
   it("shows the keeper and sets a new one", () => {

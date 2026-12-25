@@ -135,8 +135,16 @@ export type SkillActionSummonNode = SkillActionNode & {
   position_offset: Vector3;
   /** Seconds the summon lives; absent = until it dies or its summoner does. */
   lifetime?: number;
-  /** How many summons of this entity one summoner may have alive. */
+  /** How many summons of this entity, or of its `group`, one summoner may have alive. */
   max_alive?: number;
+  /** `max_alive` (then required) counts every summon of this group, not this entity alone. */
+  group?: string;
+  /** At `max_alive` the oldest one goes and the new one stands; absent = no new one. */
+  renews?: boolean;
+  /** Its maximum Health, as a share of the summoner's. Both shares or neither; absent = its own. */
+  health_share?: number;
+  /** Its Attack Power, as a share of the damage one blow of the summoner's weapon deals. */
+  damage_share?: number;
   /** The summoner steers the summon for its lifetime while its body idles. */
   controlled?: boolean;
 };
@@ -197,8 +205,7 @@ export type SkillActionRequirementNode = SkillActionNode & {
 /**
  * Cancels the running cast of each character the mechanic and team pick (the mechanic must be
  * Selected, which stands for the interrupted character). `on_interrupt` is a status applied to
- * each character whose cast was really cancelled. `blocked_by`: a character that carries this
- * status is not interrupted and gets no `on_interrupt`.
+ * each character whose cast was really cancelled.
  */
 export type SkillActionInterruptNode = SkillActionNode & {
   type: SkillActionNodeType.Interrupt;
@@ -206,7 +213,6 @@ export type SkillActionInterruptNode = SkillActionNode & {
   target_mechanic: EffectTargetMechanicInternal;
   target: EffectTarget;
   on_interrupt?: StatusEffect;
-  blocked_by?: EntityReference;
 };
 
 /**

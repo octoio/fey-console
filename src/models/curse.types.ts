@@ -11,6 +11,23 @@ export interface PackTraits {
   traits: EntityReference[]; // PackTrait, not empty, none twice
 }
 
+/** The bomb of a Volatile rank: a warning circle that bursts, its name in the log and its effect recipes (octoio/fey-rs#565). */
+export interface VolatileBomb {
+  radius: number; // >= 0.5
+  fuse_seconds: number; // 0.1 to 10: from the monster's fall to the burst
+  title: string; // not empty
+  mark_fx: string; // the warning's recipe, not empty
+  burst_fx: string; // the burst's recipe, not empty
+}
+
+export const DEFAULT_BOMB: VolatileBomb = {
+  radius: 2.5,
+  fuse_seconds: 1.5,
+  title: "Volatile burst",
+  mark_fx: "world/volatile-mark",
+  burst_fx: "world/volatile-burst",
+};
+
 /** What one rank adds to a run: the knobs of a tier a curse may turn. Absent = unchanged; a rank changes at least one. */
 export interface CurseEffect {
   rate?: number; // >= 0.1
@@ -23,6 +40,7 @@ export interface CurseEffect {
   shells?: number; // integer >= 0: the shells every monster spawns with, each taking a direct hit (Hard Shell, octoio/fey-rs#664)
   shell_status?: EntityReference; // Status, present exactly when shells is positive
   volatile?: number; // >= 0: a dying monster leaves a bomb hurting the party for its basic attack times this (Volatile, octoio/fey-rs#664)
+  bomb?: VolatileBomb; // present exactly when volatile is positive
 }
 
 // The tier counts shells in a u32 (rule_status::rank_shells).
@@ -93,6 +111,18 @@ export const curseRankError = (rank: CurseEffect, statuses: ShellStatus[]) => {
     !rank.volatile
   )
     return "A rank must change at least one effect.";
+};
+
+/** A rank leaves bombs exactly when it says what its bomb is (validation.ml: curse_bomb_named). */
+export const volatilePatch = (rank: CurseEffect, volatile?: number): Partial<CurseEffect> => ({
+  volatile,
+  bomb: volatile ? (rank.bomb ?? DEFAULT_BOMB) : undefined,
+});
+
+export const bombError = ({ volatile, bomb }: CurseEffect) => {
+  if (!volatile) return bomb && "Clear the bomb or set volatile.";
+  if (!bomb) return "A volatile rank needs a bomb.";
+  if (!bomb.title || !bomb.mark_fx || !bomb.burst_fx) return "Name the bomb and its two effects.";
 };
 
 export interface Curse {

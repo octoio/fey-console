@@ -1,6 +1,8 @@
 import {
   BalanceCombat,
+  BalanceHeroLook,
   BalanceDelirium,
+  BalanceDirector,
   BalanceElite,
   BalanceLoot,
   BalanceProgression,
@@ -28,6 +30,8 @@ export interface BalanceTuning {
   elite?: BalanceElite;
   survival?: BalanceSurvival;
   combat?: BalanceCombat;
+  hero_look?: BalanceHeroLook;
+  director?: BalanceDirector;
 }
 
 const positive = (v: number) => Number.isFinite(v) && v > 0;
@@ -131,7 +135,12 @@ const combatProblems = (where: string, c: BalanceCombat): string[] => {
 /** What is wrong with the Elite numbers (#803), as fey-data's `elite_rules`; the buffs are `BalanceRules`'. */
 const eliteProblems = (where: string, e: BalanceElite): string[] => [
   ...failing(where, { chance: e.chance }, between01, "between 0 and 1"),
-  ...failing(where, { min_group: e.min_group }, wholeFrom(2), "a whole number of at least 2"),
+  ...failing(
+    where,
+    { min_group: e.min_group },
+    wholeFrom(2),
+    "a whole number of at least 2",
+  ),
   ...failing(
     where,
     { health: e.health, damage: e.damage },
@@ -140,7 +149,100 @@ const eliteProblems = (where: string, e: BalanceElite): string[] => [
   ),
 ];
 
-/** What is wrong with the progression, delirium, threat, loot, elite, survival and combat numbers of the Balance entity `key`, one message each. */
+/** Whether `keys` has at least one key, each of the layer `layer`, none twice. */
+const layerKeys = (layer: string, keys: string[]): boolean =>
+  keys.length > 0 &&
+  new Set(keys).size === keys.length &&
+  keys.every((k) => k.startsWith(`${layer}.`));
+
+/** What is wrong with the pace of the wave director, the same rules as fey-data's `director_pacing`. */
+const directorProblems = (where: string, d: BalanceDirector): string[] => [
+  ...failing(
+    where,
+    {
+      minutes_per_level: d.minutes_per_level,
+      wave_area_radius: d.wave_area_radius,
+    },
+    positive,
+    "above 0",
+  ),
+  ...failing(
+    where,
+    { level_slowdown: d.level_slowdown },
+    (v) => v > 1,
+    "above 1",
+  ),
+  ...failing(where, { cost_unit: d.cost_unit }, (v) => v >= 1, "at least 1"),
+  ...failing(
+    where,
+    {
+      credit_step: d.credit_step,
+      credits_per_level: d.credits_per_level,
+      pack_spread: d.pack_spread,
+    },
+    (v) => v >= 0,
+    "at least 0",
+  ),
+  ...failing(
+    where,
+    {
+      early_levels: d.early_levels,
+      cap_base: d.cap_base,
+      cap_per_member: d.cap_per_member,
+      wave_grace_seconds: d.wave_grace_seconds,
+    },
+    wholeFrom(0),
+    "a whole number of at least 0",
+  ),
+  ...failing(
+    where,
+    {
+      wave_max: d.wave_max,
+      wave_gap_min_seconds: d.wave_gap_min_seconds,
+      wave_gap_max_seconds: d.wave_gap_max_seconds,
+    },
+    wholeFrom(1),
+    "a whole number of at least 1",
+  ),
+  ...(d.wave_gap_min_seconds > d.wave_gap_max_seconds
+    ? [
+        `${where}: wave_gap_min_seconds is ${d.wave_gap_min_seconds}, above wave_gap_max_seconds ${d.wave_gap_max_seconds}`,
+      ]
+    : []),
+];
+
+/** What is wrong with the look options, the same rules as fey-data's `validate_hero_look`. */
+const heroLookProblems = (where: string, look: BalanceHeroLook): string[] => {
+  const { hairs, beards, skins, bare } = look;
+  const beard = beards.find((b) => b.key === bare.beard);
+  const skin = skins.find((s) => s.key === bare.skin);
+  const rules: [boolean, string][] = [
+    [layerKeys("hair", hairs), "hairs must be hair keys, none twice"],
+    [
+      layerKeys(
+        "beard",
+        beards.map((b) => b.key),
+      ) && beards.every((b) => b.bodies.length > 0),
+      "beards must be beard keys, none twice, each fitting a body",
+    ],
+    [
+      layerKeys(
+        "skin",
+        skins.map((s) => s.key),
+      ) && skins.every((s) => layerKeys("haircolor", s.haircolors)),
+      "skins must be skin keys, none twice, each with its hair colours",
+    ],
+    [
+      hairs.includes(bare.hair) &&
+        !!beard?.bodies.includes("male") &&
+        !!skin?.haircolors.includes(bare.haircolor),
+      "the bare look must be made of the options and fit the male body",
+    ],
+  ];
+  return rules.filter(([ok]) => !ok).map(([, say]) => `${where}: ${say}`);
+};
+
+/** What is wrong with the progression, delirium, threat, loot, elite, survival, combat, director and hero look values of the Balance entity `key`, one message each. */
 export const balanceTuningProblems = (
   key: string,
   b: BalanceTuning,
@@ -154,6 +256,8 @@ export const balanceTuningProblems = (
     ...(b.elite ? [] : [`${where}: it has no elite`]),
     ...(b.survival ? [] : [`${where}: it has no survival`]),
     ...(b.combat ? [] : [`${where}: it has no combat`]),
+    ...(b.director ? [] : [`${where}: it has no director`]),
+    ...(b.hero_look ? [] : [`${where}: it has no hero_look`]),
   ];
   const p = b.progression;
   const progression = p
@@ -273,6 +377,12 @@ export const balanceTuningProblems = (
       ]
     : [];
   const combat = b.combat ? combatProblems(`${where} combat`, b.combat) : [];
+  const director = b.director
+    ? directorProblems(`${where} director`, b.director)
+    : [];
+  const heroLook = b.hero_look
+    ? heroLookProblems(`${where} hero_look`, b.hero_look)
+    : [];
   return [
     ...missing,
     ...progression,
@@ -282,5 +392,7 @@ export const balanceTuningProblems = (
     ...elite,
     ...survival,
     ...combat,
+    ...director,
+    ...heroLook,
   ];
 };
