@@ -106,6 +106,8 @@ const threat = (over: Partial<BalanceThreat> = {}): BalanceThreat => ({
   mana: 0.1,
   timeout_secs: 10,
   boss_fight_secs: 30,
+  taunt_lead: 1.1,
+  search_secs: 5,
   ...over,
 });
 
@@ -117,6 +119,7 @@ const loot = (over: Partial<BalanceLoot> = {}): BalanceLoot => ({
   reward_table: ref(EntityType.DropTable, "Reward"),
   gear_table: ref(EntityType.DropTable, "Gear"),
   reward_book_quality: QualityType.Rare,
+  raise_cap: QualityType.Rare,
   ...over,
 });
 
@@ -138,9 +141,10 @@ const survival = (
     channel_secs: 6,
     mana_fraction: 0.4,
     cost_fraction: 0.5,
+    range: 3,
     ...over.revive,
   },
-  globe: { lifetime_secs: 20, ...over.globe },
+  globe: { lifetime_secs: 20, touch_radius: 1.2, ...over.globe },
 });
 
 const elite = (over: Partial<BalanceElite> = {}): BalanceElite => ({
@@ -170,6 +174,7 @@ const combat = (
   diminishing: {
     window_secs: 15,
     steps: [1, 0.5, 0.25],
+    boss_scale: 0.5,
     ...over.diminishing,
   },
 });
@@ -504,6 +509,111 @@ describe("balance tuning check (#38), as fey-data's", () => {
       "Balance Global survival: revive.channel_secs is 0, it must be above 0",
       "Balance Global survival: globe.lifetime_secs is 0, it must be above 0",
     ]);
+  });
+
+  it("refuses a revive range and a globe reach not above 0", () => {
+    expect(
+      balanceTuningProblems("Global", {
+        progression: progression(),
+        delirium: delirium(),
+        threat: threat({ taunt_lead: 0, search_secs: -1 }),
+        loot: loot(),
+        survival: survival({
+          revive: { range: 0 },
+          globe: { touch_radius: 0 },
+        }),
+        combat: combat(),
+        director: director(),
+        hero_look: heroLook(),
+        elite: elite(),
+      }),
+    ).toEqual([
+      "Balance Global threat: taunt_lead is 0, it must be above 0",
+      "Balance Global threat: search_secs is -1, it must be above 0",
+      "Balance Global survival: revive.range is 0, it must be above 0",
+      "Balance Global survival: globe.touch_radius is 0, it must be above 0",
+    ]);
+  });
+
+  it("refuses a lamp post or escort rule not above 0", () => {
+    expect(
+      balanceTuningProblems("Global", {
+        progression: progression(),
+        delirium: delirium(),
+        threat: threat(),
+        loot: loot(),
+        survival: survival(),
+        combat: combat(),
+        director: director(),
+        hero_look: heroLook(),
+        elite: elite(),
+        quest_rules: {
+          light_secs: 0,
+          smother_radius: 2.5,
+          post_range: -1,
+          lead_clearance: 3,
+        },
+      }),
+    ).toEqual([
+      "Balance Global quest_rules: light_secs is 0, it must be above 0",
+      "Balance Global quest_rules: post_range is -1, it must be above 0",
+    ]);
+  });
+
+  it("refuses an interact reach not above 0", () => {
+    expect(
+      balanceTuningProblems("Global", {
+        progression: progression(),
+        delirium: delirium(),
+        threat: threat(),
+        loot: loot(),
+        survival: survival(),
+        combat: combat(),
+        elite: elite(),
+        director: director(),
+        hero_look: heroLook(),
+        interact: {
+          margin: 0,
+          lamp_reach: 2,
+          shrine_reach: 2,
+          lever_reach: 2,
+          chest_reach: 2,
+          portal_range: 5,
+          board_range: -1,
+        },
+      }),
+    ).toEqual([
+      "Balance Global interact: margin is 0, it must be above 0",
+      "Balance Global interact: board_range is -1, it must be above 0",
+    ]);
+  });
+
+  it("refuses a reference hit not above 0", () => {
+    const hit = (mean_ratio: number) =>
+      balanceTuningProblems("Global", {
+        progression: progression(),
+        delirium: delirium(),
+        threat: threat(),
+        loot: loot(),
+        survival: survival(),
+        combat: combat(),
+        elite: elite(),
+        director: director(),
+        hero_look: heroLook(),
+        reference_hit: { mean_base: 2.9, mean_ratio },
+      });
+    expect(hit(0.087)).toEqual([]);
+    expect(hit(0)).toEqual([
+      "Balance Global reference_hit: mean_ratio is 0, it must be above 0",
+    ]);
+  });
+
+  it("refuses a boss share of a control outside (0, 1]", () => {
+    for (const boss_scale of [0, 1.5]) {
+      expect(withCombat(combat({ diminishing: { boss_scale } }))).toEqual([
+        `Balance Global combat: diminishing.boss_scale is ${boss_scale}, it must be above 0 and at most 1`,
+      ]);
+    }
   });
 
   it("refuses a combat cap outside (0, 1)", () => {

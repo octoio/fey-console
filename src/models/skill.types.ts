@@ -244,7 +244,7 @@ export type SkillActionAttackVoiceNode = SkillActionNode & {
 };
 
 /**
- * A channelled skill: the caster stands still and the skill works until the mana cannot pay the next
+ * A channelled skill: the caster stands still (or walks, `walk_speed`) and the skill works until the mana cannot pay the next
  * pulse, the caster moves, casts, is stunned or cancels. `cost.mana` is the start cost. Its tree is the
  * opening (one Beam projectile node); the target type is None.
  */
@@ -257,6 +257,12 @@ export type SkillChannel = {
   turn_rate: number;
   /** Loops at the caster for as long as the channel is held. */
   hold_sound?: EntityReference;
+  /** The longest it lasts, in seconds; absent: as long as the mana pays. */
+  duration?: number;
+  /** The share of its speed the caster walks at while it channels, in (0, 1]; absent: a step ends the channel. */
+  walk_speed?: number;
+  /** true: it lasts as long as the player holds the key; absent: pressed once, it runs on. */
+  held?: boolean;
 };
 
 export function fallbackClipProblem(clip: unknown) {

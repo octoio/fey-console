@@ -1,6 +1,7 @@
-import { ArmourRules, PrefixRules } from "@models/balance.types";
+import { ArmourRules, PrefixRules, WeaponPassive } from "@models/balance.types";
 import { ALL_PURPOSES, Equipment } from "@models/equipment.types";
 import type { Trigger } from "@models/trigger.types";
+import type { Weapon } from "@models/weapon.types";
 import { BalanceTuning } from "@utils/balance-check";
 
 /**
@@ -34,13 +35,28 @@ export interface ArmourFacts {
   filteredTriggers?: { owner: string; trigger: Trigger }[];
   /** The progression, threat, loot, survival and combat blocks of the Balance entity (#38), for `balanceTuningProblems`. */
   tuning?: BalanceTuning;
+  /** The passives of the Balance entity (`passiveProblems`). */
+  passives?: WeaponPassive[];
+  /** Every weapon that lists passives, by key. */
+  passiveWeapons?: Record<string, Weapon>;
   /** Every armour piece, by key. */
   pieces: Record<string, Equipment>;
 }
 
-const hasRestrictedField = ({ kind, skip_ticks, skip_bosses, skip_summons, every, effects }: Trigger): boolean =>
-  kind !== undefined || [skip_ticks, skip_bosses, skip_summons, every].some((field) => field != null) ||
-  (Array.isArray(effects) && effects.some((effect) => effect?.echo != null));
+const hasRestrictedField = (trigger: Trigger): boolean =>
+  trigger.kind !== undefined ||
+  [
+    trigger.skip_ticks,
+    trigger.skip_bosses,
+    trigger.skip_summons,
+    trigger.every,
+    trigger.status,
+    trigger.min_stacks,
+    trigger.hurt_by_owner,
+    trigger.by_applier,
+  ].some((field) => field != null) ||
+  (Array.isArray(trigger.effects) &&
+    trigger.effects.some((effect) => effect?.echo != null || effect?.whole != null));
 
 export const emptyArmourFacts = (): ArmourFacts => ({ pieces: {} });
 
@@ -50,17 +66,25 @@ export const collectArmourFacts = (
   json: { type?: string; key?: string; entity?: Record<string, unknown> },
 ): void => {
   if (!json.entity) return;
-  if (Array.isArray(json.entity.triggers)) {
-    for (const trigger of json.entity.triggers as Trigger[]) {
+  const collectTriggers = (owner: string, triggers: unknown) => {
+    if (!Array.isArray(triggers)) return;
+    for (const trigger of triggers as Trigger[])
       if (hasRestrictedField(trigger))
-        (facts.filteredTriggers ??= []).push({ owner: `${json.type} ${json.key}`, trigger });
-    }
-  }
+        (facts.filteredTriggers ??= []).push({ owner, trigger });
+  };
+  collectTriggers(`${json.type} ${json.key}`, json.entity.triggers);
   if (json.type === "Balance") {
     facts.balance = json.key ?? "Global";
     facts.prefix = json.entity.prefix as PrefixRules | undefined;
     facts.rules = json.entity.armour as ArmourRules | undefined;
     facts.tuning = json.entity as BalanceTuning;
+    if (Array.isArray(json.entity.passives)) {
+      facts.passives = json.entity.passives as WeaponPassive[];
+      for (const { key, triggers } of facts.passives)
+        collectTriggers(`Balance ${facts.balance} passive ${key}`, triggers);
+    }
+  } else if (json.type === "Weapon" && json.key && json.entity.passives != null) {
+    (facts.passiveWeapons ??= {})[json.key] = json.entity as unknown as Weapon;
   } else if (json.type === "Equipment" && json.key)
     facts.pieces[json.key] = json.entity as unknown as Equipment;
 };
