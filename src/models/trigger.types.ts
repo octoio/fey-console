@@ -95,6 +95,8 @@ export type TriggerEcho = {
 export type TriggerSpread = {
   /** What each tick of the new stack deals, from the owner's stats. */
   scalers: EffectScaling[];
+  /** Heard at the owner once for each blow that carries something; absent: silent. */
+  sound?: EntityReference;
 };
 
 /** The finished cast leaves its element on the owner: the mark whose kind it is goes on, any other of the list goes off. */

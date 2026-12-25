@@ -152,6 +152,9 @@ export type Character = {
   aggro_sound?: EntityReference;
   /** The creature's attack voice, heard where a skill it casts says AttackVoice (absent: silent). */
   attack_sound?: EntityReference;
+  /** Heard where a called character stood when it goes without dying: its time is over, or its summoner called another
+   * (absent: silent). */
+  leave_sound?: EntityReference;
   /** The call an ambient animal lets out now and then where it can be heard (absent: silent). */
   call_sound?: EntityReference;
   enrage?: Enrage;
