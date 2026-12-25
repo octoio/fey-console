@@ -113,6 +113,12 @@ export type MerchantShowcase = {
   rarity: RarityWeights; // the one piece kept until it is bought
 };
 
+/** What he gives a run that won the escort of his keeper (fey-rs#675). */
+export type MerchantGrateful = {
+  extra_stock: number; // more pieces at each stocking of the shelf (min 0)
+  discount: number; // 0..1: the share taken off every price he asks
+};
+
 /** The village merchant: sells and buys equipment and weapons, takes commissions (fey-rs docs/systems/loot.md). */
 export interface AnchorMerchant extends AnchorBase {
   type: AnchorType.Merchant;
@@ -123,6 +129,7 @@ export interface AnchorMerchant extends AnchorBase {
   commission_price: number; // gold for one random piece of a slot (min 1)
   stock: MerchantStock;
   showcase: MerchantShowcase;
+  grateful: MerchantGrateful;
 }
 
 export type Anchor =
@@ -211,6 +218,7 @@ export const createDefaultAnchor = (type: AnchorType): Anchor => {
         showcase: {
           rarity: { common: 1, uncommon: 0, rare: 0, epic: 0, legendary: 0 },
         },
+        grateful: { extra_stock: 0, discount: 0 },
       };
   }
 };
