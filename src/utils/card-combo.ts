@@ -79,7 +79,7 @@ export async function cardComboProblem(
     if (!await resolve(marker)) return `${prefix} cannot resolve marker ${marker.id}.`;
     const errors = await Promise.all(marked.map(async (effect) => {
       if (!validReference(effect.skill, EntityType.Skill) || effect.hit != null || effect.status != null ||
-          effect.summon != null || effect.echo != null)
+          effect.summon != null || effect.echo != null || effect.spread != null || effect.imbue != null)
         return `${prefix} requires a skill-only effect.`;
       const target = await resolve(effect.skill);
       if (!target) return `${prefix} cannot resolve ${effect.skill.id}.`;
