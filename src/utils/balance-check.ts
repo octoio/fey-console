@@ -2,6 +2,7 @@ import {
   BalanceCombat,
   BalanceHeroLook,
   BalanceDelirium,
+  BalanceDirector,
   BalanceElite,
   BalanceLoot,
   BalanceProgression,
@@ -30,6 +31,7 @@ export interface BalanceTuning {
   survival?: BalanceSurvival;
   combat?: BalanceCombat;
   hero_look?: BalanceHeroLook;
+  director?: BalanceDirector;
 }
 
 const positive = (v: number) => Number.isFinite(v) && v > 0;
@@ -153,6 +155,62 @@ const layerKeys = (layer: string, keys: string[]): boolean =>
   new Set(keys).size === keys.length &&
   keys.every((k) => k.startsWith(`${layer}.`));
 
+/** What is wrong with the pace of the wave director, the same rules as fey-data's `director_pacing`. */
+const directorProblems = (where: string, d: BalanceDirector): string[] => [
+  ...failing(
+    where,
+    {
+      minutes_per_level: d.minutes_per_level,
+      wave_area_radius: d.wave_area_radius,
+    },
+    positive,
+    "above 0",
+  ),
+  ...failing(
+    where,
+    { level_slowdown: d.level_slowdown },
+    (v) => v > 1,
+    "above 1",
+  ),
+  ...failing(where, { cost_unit: d.cost_unit }, (v) => v >= 1, "at least 1"),
+  ...failing(
+    where,
+    {
+      credit_step: d.credit_step,
+      credits_per_level: d.credits_per_level,
+      pack_spread: d.pack_spread,
+    },
+    (v) => v >= 0,
+    "at least 0",
+  ),
+  ...failing(
+    where,
+    {
+      early_levels: d.early_levels,
+      cap_base: d.cap_base,
+      cap_per_member: d.cap_per_member,
+      wave_grace_seconds: d.wave_grace_seconds,
+    },
+    wholeFrom(0),
+    "a whole number of at least 0",
+  ),
+  ...failing(
+    where,
+    {
+      wave_max: d.wave_max,
+      wave_gap_min_seconds: d.wave_gap_min_seconds,
+      wave_gap_max_seconds: d.wave_gap_max_seconds,
+    },
+    wholeFrom(1),
+    "a whole number of at least 1",
+  ),
+  ...(d.wave_gap_min_seconds > d.wave_gap_max_seconds
+    ? [
+        `${where}: wave_gap_min_seconds is ${d.wave_gap_min_seconds}, above wave_gap_max_seconds ${d.wave_gap_max_seconds}`,
+      ]
+    : []),
+];
+
 /** What is wrong with the look options, the same rules as fey-data's `validate_hero_look`. */
 const heroLookProblems = (where: string, look: BalanceHeroLook): string[] => {
   const { hairs, beards, skins, bare } = look;
@@ -184,7 +242,7 @@ const heroLookProblems = (where: string, look: BalanceHeroLook): string[] => {
   return rules.filter(([ok]) => !ok).map(([, say]) => `${where}: ${say}`);
 };
 
-/** What is wrong with the progression, delirium, threat, loot, elite, survival, combat and hero look values of the Balance entity `key`, one message each. */
+/** What is wrong with the progression, delirium, threat, loot, elite, survival, combat, director and hero look values of the Balance entity `key`, one message each. */
 export const balanceTuningProblems = (
   key: string,
   b: BalanceTuning,
@@ -198,6 +256,7 @@ export const balanceTuningProblems = (
     ...(b.elite ? [] : [`${where}: it has no elite`]),
     ...(b.survival ? [] : [`${where}: it has no survival`]),
     ...(b.combat ? [] : [`${where}: it has no combat`]),
+    ...(b.director ? [] : [`${where}: it has no director`]),
     ...(b.hero_look ? [] : [`${where}: it has no hero_look`]),
   ];
   const p = b.progression;
@@ -318,6 +377,9 @@ export const balanceTuningProblems = (
       ]
     : [];
   const combat = b.combat ? combatProblems(`${where} combat`, b.combat) : [];
+  const director = b.director
+    ? directorProblems(`${where} director`, b.director)
+    : [];
   const heroLook = b.hero_look
     ? heroLookProblems(`${where} hero_look`, b.hero_look)
     : [];
@@ -330,6 +392,7 @@ export const balanceTuningProblems = (
     ...elite,
     ...survival,
     ...combat,
+    ...director,
     ...heroLook,
   ];
 };
