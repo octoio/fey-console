@@ -71,6 +71,12 @@ function giftProblems(trigger: Trigger): string[] {
   if (trigger.in_turn != null && (typeof trigger.in_turn !== "boolean" ||
       (trigger.in_turn && effectsOf(trigger).length < 2)))
     problems.push("in_turn must be a boolean and needs at least two effects when enabled");
+  const options = effectsOf(trigger);
+  if (trigger.random_summon != null && (typeof trigger.random_summon !== "boolean" ||
+      (trigger.random_summon && (trigger.in_turn || options.length < 2 ||
+        !Number.isSafeInteger(options[0]?.summon?.max_alive) || (options[0]?.summon?.max_alive ?? 0) < 1 ||
+        options.some((effect) => !effect.summon || effect.summon.max_alive !== options[0]?.summon?.max_alive)))))
+    problems.push("random_summon needs at least two summons with the same limit and cannot cycle");
   return problems;
 }
 
@@ -160,6 +166,8 @@ function renewalProblem({ stack }: Status): string | undefined {
 }
 
 function strengthProblem({ passive_strength, mechanic, duration, target_health_share, stack, triggers }: Status): string | undefined {
+  if (mechanic?.type === "ElementPower" && (stack?.full_stack !== StatusFullStackRule.ReplaceOldest || stack?.accumulate))
+    return "ElementPower needs a fixed stack cap and replaces the oldest element";
   if (mechanic?.type === "Charge" && mechanic.spend_on === "Full" && (!triggers?.length || stack?.accumulate))
     return "a full charge needs a trigger and a stack limit";
   if (mechanic?.type === "Charge" && mechanic.spend_on !== "Full" && triggers?.length)

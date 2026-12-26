@@ -176,6 +176,7 @@ export type Trigger = {
   below_share?: number;
   /** Give one effect per firing, in list order, then start again. */
   in_turn?: boolean;
+  random_summon?: boolean;
   /** StatusApplied: the status that was applied. Hit and Crit: a status "other" already carried when the blow landed. */
   status?: EntityReference;
   /** Only with status: "other" has at least this many stacks (at least 1). Absent, a Hit and a Crit ask for one. */

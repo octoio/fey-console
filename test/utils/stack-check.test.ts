@@ -218,7 +218,23 @@ describe("copying healing and shortening cooldowns", () => {
 it("requires positive whole gold steps, a damage share and card text", () => {
   const rule = { gold: 10, damage: 0.04, steps: 5, text: "Per ten gold" };
   expect(purseProblem(rule)).toBeUndefined();
-  for (const bad of [{ gold: 0 }, { gold: 2.2 }, { damage: 0 }, { steps: 0 }, { text: " " }]) {
+  for (const bad of [{ gold: 0 }, { gold: 2.2 }, { damage: 0 }, { steps: 0 }, { text: " " }])
     expect(purseProblem({ ...rule, ...bad })).toBeDefined();
-  }
+});
+
+it("random summons share a single living limit and cannot also cycle", () => {
+  const option = { summon: { max_alive: 1 } };
+  const rule = { on: "Crit", random_summon: true, effects: [option, option] };
+  expect(problems(rule)).toEqual([]);
+  expect(problems({ ...rule, in_turn: true })).not.toEqual([]);
+  expect(problems({ ...rule, effects: [option] })).not.toEqual([]);
+  expect(problems({ ...rule, effects: [option, { summon: { max_alive: 2 } }] })).not.toEqual([]);
+});
+
+it("times each element independently at a fixed cap", () => {
+  const mechanic = { type: "ElementPower" };
+  const stack = { size: 5, full_stack: "ReplaceOldest" };
+  expect(problems({}, { mechanic, stack })).toEqual([]);
+  for (const bad of [{ full_stack: "RefreshAll" }, { accumulate: true }, { renews: true }])
+    expect(problems({}, { mechanic, stack: { ...stack, ...bad } })).toHaveLength(1);
 });

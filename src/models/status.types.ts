@@ -28,6 +28,7 @@ export enum StatusEffectMechanicType {
   Submerge = "Submerge",
   HitShield = "HitShield",
   ReadyCrit = "ReadyCrit",
+  ElementPower = "ElementPower",
   Charge = "Charge",
   DoubleHit = "DoubleHit",
   Invulnerable = "Invulnerable",
@@ -77,6 +78,7 @@ export type StatusEffectMechanicInternal =
   | StatusEffectMechanicShield
   | StatusEffectMechanicSubmerge
   | { type: "ReadyCrit" }
+  | { type: "ElementPower" }
   | { type: "Charge"; spend_on: (typeof CHARGE_USES)[number] }
   | { type: "DoubleHit" }
   | { type: "Invulnerable" }

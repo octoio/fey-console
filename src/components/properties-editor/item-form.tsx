@@ -68,6 +68,9 @@ export function ItemForm({ entity, onChange }: { entity: Weapon | Equipment; onC
         onChange({ ...entity, triggers: triggers.map((t, index) => index === i ? value : t) });
       return <Space key={trigger.key} direction="vertical">
         <Typography.Text strong>{trigger.key} ({trigger.on})</Typography.Text>
+        {trigger.effects.some((e) => e.summon) &&
+          <FlagField label="call one random summon" value={trigger.random_summon}
+            onChange={(random_summon) => set(withField(trigger, { random_summon }))} />}
         <TextField label="trigger text" value={trigger.text} onChange={(text) => set(withField(trigger, { text }))} />
         {[TriggerOn.Hit, TriggerOn.Crit, TriggerOn.StatusApplied].includes(trigger.on) &&
           <FlagField label="once per blow" value={trigger.once_per_blow}
