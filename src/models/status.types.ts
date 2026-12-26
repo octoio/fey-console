@@ -28,6 +28,7 @@ export enum StatusEffectMechanicType {
   Submerge = "Submerge",
   HitShield = "HitShield",
   ReadyCrit = "ReadyCrit",
+  Charge = "Charge",
   DoubleHit = "DoubleHit",
   Invulnerable = "Invulnerable",
 }
@@ -66,6 +67,8 @@ export type StatusEffectMechanicControl = {
   windup_secs?: number;
 };
 
+export const CHARGE_USES = ["BasicAttack", "Skill", "Jumps", "Full"] as const;
+
 export type StatusEffectMechanicInternal =
   | StatusEffectMechanicStatChange
   | StatusEffectMechanicHitOverTime
@@ -74,6 +77,7 @@ export type StatusEffectMechanicInternal =
   | StatusEffectMechanicShield
   | StatusEffectMechanicSubmerge
   | { type: "ReadyCrit" }
+  | { type: "Charge"; spend_on: (typeof CHARGE_USES)[number] }
   | { type: "DoubleHit" }
   | { type: "Invulnerable" }
   | StatusEffectMechanicHitShield;

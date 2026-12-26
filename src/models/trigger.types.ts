@@ -188,6 +188,8 @@ export type Trigger = {
   own_basic_attack?: boolean;
   /** One roll per hit, crit or status blow. A spring and its statuses share a blow. */
   once_per_blow?: boolean;
+  min_enemies?: number;
+  per_charge?: boolean;
   /** Only when "other" stands within this many metres of the owner, edge to edge (as a cast distance is measured). */
   max_range?: number;
   /** Only events raised by effects of chain depth up to this one. */

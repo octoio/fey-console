@@ -2,7 +2,7 @@ import { Button, Space, Typography } from "antd";
 import { EntityReferenceSelect } from "@components/common/entity-reference-select";
 import { EntityType } from "@models/common.types";
 import type { Equipment } from "@models/equipment.types";
-import { Affliction, TriggerEffect, TriggerOn } from "@models/trigger.types";
+import { Affliction, TriggerCentre, TriggerEffect, TriggerOn } from "@models/trigger.types";
 import { CriticalAgainst, Weapon } from "@models/weapon.types";
 import { FlagField, NumberField, SelectField, TextField, withField } from "./fields";
 
@@ -54,6 +54,15 @@ export function ItemForm({ entity, onChange }: { entity: Weapon | Equipment; onC
         {[TriggerOn.Hit, TriggerOn.Crit, TriggerOn.StatusApplied].includes(trigger.on) &&
           <FlagField label="once per blow" value={trigger.once_per_blow}
             onChange={(once_per_blow) => set(withField(trigger, { once_per_blow }))} />}
+        {[TriggerOn.Hit, TriggerOn.Crit].includes(trigger.on) && <>
+          <NumberField label="minimum enemies hit" value={trigger.min_enemies} min={1} step={1}
+            onChange={(min_enemies) => set(withField(trigger, { min_enemies }))} />
+          <SelectField label="centre" options={Object.values(TriggerCentre)} value={trigger.centre} allowClear
+            onChange={(centre) => set(withField(trigger, { centre }))} />
+        </>}
+        {trigger.on === TriggerOn.Hit && trigger.own_basic_attack &&
+          <FlagField label="one target per charge" value={trigger.per_charge}
+            onChange={(per_charge) => set(withField(trigger, { per_charge }))} />}
         <NumberField label="every" value={trigger.every} min={2} step={1}
           onChange={(every) => set(withField(trigger, { every }))} />
         {trigger.effects.map((effect, j) => <EffectFields key={j} effect={effect}

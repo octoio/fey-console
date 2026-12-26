@@ -1,4 +1,4 @@
-import { StatusFullStackRule, type Status } from "@models/status.types";
+import { CHARGE_USES, StatusFullStackRule, type Status } from "@models/status.types";
 import { Affliction, Trigger, TriggerCentre, TriggerOn, type TriggerEffect } from "@models/trigger.types";
 import type { CriticalAgainst } from "@models/weapon.types";
 import { effectsOf, ownedTriggers, type EntityJson } from "@utils/owned-triggers";
@@ -92,6 +92,30 @@ function validHealingStatus({ mechanic, duration, target_health_share, stack }: 
     stack?.scaling_strategy === "Additive" && !stack.decay;
 }
 
+function caughtTarget(trigger: Trigger, { hit, status, exclude_other }: TriggerEffect) {
+  if (exclude_other != null) return false;
+  if (trigger.on === TriggerOn.TrapSprung)
+    return hit?.target === "Enemy" && hit?.target_mechanic?.type === "Selected" && hit?.hit_type === "Damage";
+  return [TriggerOn.Hit, TriggerOn.Crit].includes(trigger.on) && trigger.once_per_blow === true &&
+    status?.target === "Enemy" && status?.target_mechanic?.type === "Selected";
+}
+
+function blowProblems(trigger: Trigger) {
+  const { on, min_enemies, per_charge } = trigger;
+  const problems: string[] = [];
+  if (min_enemies != null && (!Number.isSafeInteger(min_enemies) || min_enemies < 1 ||
+      ![TriggerOn.Hit, TriggerOn.Crit].includes(on)))
+    problems.push("min_enemies needs Hit or Crit and a positive whole number");
+  if (trigger.centre === TriggerCentre.Caught && !effectsOf(trigger).every((e) => caughtTarget(trigger, e)))
+    problems.push("Caught needs selected enemy damage on a trap or a selected enemy status once per blow");
+  if (per_charge != null && (typeof per_charge !== "boolean" || (per_charge &&
+      (on !== TriggerOn.Hit || !trigger.once_per_blow || !trigger.own_basic_attack ||
+       !effectsOf(trigger).every(({ hit, exclude_other }) => exclude_other === true && hit?.target === "Enemy" &&
+          hit?.hit_type === "Damage" && hit?.target_mechanic?.type === "Circle")))))
+    problems.push("per_charge needs a basic Hit once per blow with circle damage to other enemies");
+  return problems;
+}
+
 export function triggerProblems(trigger: Trigger): string[] {
   const { on, status, min_stacks, first_attack, inflicts } = trigger;
   const problems = giftProblems(trigger);
@@ -103,10 +127,7 @@ export function triggerProblems(trigger: Trigger): string[] {
     problems.push("every needs a whole number of at least 2");
   if (trigger.once_per_blow != null && (!BLOWS.includes(on) || typeof trigger.once_per_blow !== "boolean"))
     problems.push("once_per_blow needs a Hit, Crit or StatusApplied trigger and a boolean");
-  if (trigger.centre === TriggerCentre.Caught && (on !== TriggerOn.TrapSprung ||
-      effectsOf(trigger).some(({ hit, exclude_other }) => exclude_other != null || hit?.target !== "Enemy" ||
-        hit?.target_mechanic?.type !== "Selected" || hit?.hit_type !== "Damage")))
-    problems.push("Caught needs TrapSprung and damage to the selected enemy");
+  problems.push(...blowProblems(trigger));
   if (trigger.own_basic_attack != null && ![TriggerOn.Hit, TriggerOn.Crit, TriggerOn.Kill].includes(on))
     problems.push("own_basic_attack needs a Hit, Crit or Kill trigger");
   if (first_attack != null && on !== TriggerOn.Hit) problems.push("first_attack needs a Hit trigger");
@@ -130,7 +151,13 @@ function renewalProblem({ stack }: Status): string | undefined {
     return "a stack that renews renews a full one too";
 }
 
-function strengthProblem({ passive_strength, mechanic, duration, target_health_share }: Status): string | undefined {
+function strengthProblem({ passive_strength, mechanic, duration, target_health_share, stack, triggers }: Status): string | undefined {
+  if (mechanic?.type === "Charge" && mechanic.spend_on === "Full" && (!triggers?.length || stack?.accumulate))
+    return "a full charge needs a trigger and a stack limit";
+  if (mechanic?.type === "Charge" && mechanic.spend_on !== "Full" && triggers?.length)
+    return "only full charges can have their own triggers";
+  if (mechanic?.type === "Charge" && !CHARGE_USES.includes(mechanic.spend_on))
+    return "a charge needs BasicAttack, Skill, Jumps or Full";
   if (target_health_share != null && (!validShare(target_health_share) ||
       !(mechanic?.type === "Shield" || (mechanic?.type === "HitOverTime" && mechanic.hit === "Heal"))))
     return "target_health_share needs a shield or healing tick and a share in (0, 1]";

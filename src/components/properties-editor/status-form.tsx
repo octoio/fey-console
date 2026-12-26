@@ -5,6 +5,7 @@ import { IconFields } from "@components/common/icon-fields";
 import { EntityType } from "@models/common.types";
 import { ALL_DAMAGE_KINDS } from "@models/effect.types";
 import {
+  CHARGE_USES,
   Status,
   invalidEnrageBadge,
   invalidRingFlag,
@@ -83,6 +84,10 @@ export const StatusForm: React.FC<StatusFormProps> = ({ entity, saved, onChange 
       step={0.5}
       onChange={(duration) => onChange(withField(entity, { duration }))}
     />
+    {entity.mechanic?.type === "Charge" && (
+      <SelectField label="spend charges on" options={[...CHARGE_USES]} value={entity.mechanic.spend_on}
+        onChange={(spend_on) => spend_on && onChange({ ...entity, mechanic: { type: "Charge", spend_on } })} />
+    )}
     {(entity.mechanic?.type === "Shield" ||
       (entity.mechanic?.type === "HitOverTime" && entity.mechanic.hit === "Heal")) && (
       <NumberField
