@@ -2,7 +2,7 @@ import { StatAffix } from "./affix.types";
 import { EntityReference, IntRange, Metadata } from "./common.types";
 import { ModelAnchorSet } from "./model.types";
 import { QualityType } from "./quality.types";
-import { Trigger } from "./trigger.types";
+import { Affliction, Trigger } from "./trigger.types";
 import { VisualLayer } from "./visual.types";
 
 export enum WeaponCategory {
@@ -43,7 +43,15 @@ export enum WeaponSheatheLocation {
 export const ALL_WEAPON_SHEATHE_LOCATIONS: WeaponSheatheLocation[] =
   Object.values(WeaponSheatheLocation).sort();
 
+export type CriticalAgainst = {
+  text: string;
+  chance: number;
+  status?: EntityReference;
+  affliction?: Affliction;
+};
+
 export type Weapon = {
+  critical_against?: CriticalAgainst;
   metadata: Metadata;
   /** Look layer shown for the weapon (a model hung on the weapon class's hand socket). */
   visual?: VisualLayer;

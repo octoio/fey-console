@@ -106,6 +106,7 @@ export type TriggerImbue = {
 
 /** Every stack of the status on "other", whoever put it there, ends at once; what their ticks had left is one hit. */
 export type TriggerCollapse = {
+  factor?: number;
   /** Ticks damage, owns its duration and does not fade. */
   status: EntityReference;
 };

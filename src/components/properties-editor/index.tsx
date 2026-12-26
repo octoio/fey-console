@@ -8,12 +8,15 @@ import { Curse, ShellStatus, curseRankError } from "@models/curse.types";
 import { drainProblem, Quest, QuestDifficulty } from "@models/quest.types";
 import { Stat } from "@models/stat.types";
 import { Status, StatusEntityDefinition } from "@models/status.types";
+import { Weapon } from "@models/weapon.types";
 import { useSkillStore } from "@store/skill.store";
 import { FileInfo } from "@utils/entity-scanner";
 import { fileUtils } from "@utils/file-utils";
+import { criticalProblem, triggerProblems } from "@utils/stack-check";
 import { CharacterForm } from "./character-form";
 import { CurseForm } from "./curse-form";
 import { DifficultyForm } from "./difficulty-form";
+import { ItemForm } from "./item-form";
 import { PROPERTIES_TYPES, PropertiesDefinition, checkStatusSave, parsePropertiesFile } from "./properties-file";
 import { QuestForm } from "./quest-form";
 import { SoundForm } from "./sound-form";
@@ -22,9 +25,16 @@ import { StatusForm } from "./status-form";
 
 const { Text } = Typography;
 
+function checkItem(definition: PropertiesDefinition) {
+  if (definition.type !== EntityType.Weapon) return;
+  const weapon = definition.entity as Weapon;
+  const problem = criticalProblem(weapon.critical_against) ?? weapon.triggers?.flatMap(triggerProblems)[0];
+  if (problem) throw new Error(problem);
+}
+
 function checkDestination(path: string, text: string, definition: PropertiesDefinition, original?: string) {
   const current = JSON.parse(text);
-  const checkContents = definition.type === EntityType.Status || definition.type === EntityType.Character;
+  const checkContents = [EntityType.Weapon, EntityType.Status, EntityType.Character].includes(definition.type as EntityType);
   if (current?.type !== definition.type || current.id !== definition.id || (checkContents && text !== original))
     throw new Error(`${path} changed. Reopen the file before saving.`);
 }
@@ -96,6 +106,7 @@ export const PropertiesEditor: React.FC<PropertiesEditorProps> = ({
     const id = request.current;
     setSaving(true);
     try {
+      checkItem(definition);
       if (definition.type === EntityType.Quest) {
         const problem = drainProblem((definition.entity as Quest).root);
         if (problem) throw new Error(problem);
@@ -143,6 +154,8 @@ export const PropertiesEditor: React.FC<PropertiesEditorProps> = ({
     const setEntity = (entity: PropertiesDefinition["entity"]) =>
       setDefinition({ ...definition, entity } as PropertiesDefinition);
     switch (definition.type) {
+      case EntityType.Weapon:
+        return <ItemForm entity={definition.entity as Weapon} onChange={setEntity} />;
       case EntityType.QuestDifficulty:
         return <DifficultyForm entity={definition.entity as QuestDifficulty} onChange={setEntity} />;
       case EntityType.Quest:

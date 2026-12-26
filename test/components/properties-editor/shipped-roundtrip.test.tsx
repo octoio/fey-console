@@ -6,6 +6,7 @@ import { CharacterForm } from "@components/properties-editor/character-form";
 import { CurseForm } from "@components/properties-editor/curse-form";
 import { DifficultyForm } from "@components/properties-editor/difficulty-form";
 import { withField } from "@components/properties-editor/fields";
+import { ItemForm } from "@components/properties-editor/item-form";
 import {
   PropertiesDefinition,
   PROPERTIES_TYPES,
@@ -42,6 +43,8 @@ const mount = (definition: PropertiesDefinition) => {
       setEntity(next);
     };
     switch (definition.type) {
+      case EntityType.Weapon:
+        return <ItemForm entity={entity as never} onChange={onChange} />;
       case EntityType.QuestDifficulty:
         return <DifficultyForm entity={entity as never} onChange={onChange} />;
       case EntityType.Quest:
@@ -69,7 +72,15 @@ const number = (name: string, value: string) =>
 // One real edit through a control, then its undo, per type
 const editAndUndo = (definition: PropertiesDefinition) => {
   const entity = definition.entity as unknown as Record<string, unknown>;
-  if (definition.type === EntityType.Quest) {
+  if (definition.type === EntityType.Weapon) {
+    if (entity.critical_against) {
+      number("extra chance", "0.5");
+      number("extra chance", String((entity.critical_against as { chance: number }).chance));
+    } else {
+      flag("conditional critical chance");
+      flag("conditional critical chance");
+    }
+  } else if (definition.type === EntityType.Quest) {
     if (!("ends_run" in entity)) {
       flag("ends run");
       flag("ends run");
@@ -115,7 +126,7 @@ const editAndUndo = (definition: PropertiesDefinition) => {
   }
 };
 
-// Every shipped Quest, QuestDifficulty, Character, Stat, Status, Sound and Curse file: (a) the patch every form edit goes through,
+// Every shipped Weapon, Quest, QuestDifficulty, Character, Stat, Status, Sound and Curse file: (a) the patch every form edit goes through,
 // with nothing to patch, and (b) the form rendered, one real edit made through a control and undone,
 // each must save equal to what was read. Fields no form shows are covered by being spread untouched.
 describe.skipIf(!hasShippedData)(shippedTitle("Properties editor on shipped data"), () => {

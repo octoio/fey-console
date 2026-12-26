@@ -165,3 +165,22 @@ describe("reusable gifts", () => {
     expect(problems({}, { ...wound, target_health_share: 0.1 })).toHaveLength(1);
   });
 });
+
+describe("target critical chance", () => {
+  function check(rule: object) {
+    const scanner = new StackRules();
+    scanner.collect({ type: "Weapon", entity: { critical_against: { chance: 0.3, text: "Crit", ...rule } } });
+    return scanner.problems();
+  }
+  it("asks for just one status or affliction", () => {
+    expect(check({ status: BLEED })).toEqual([]);
+    expect(check({ affliction: "Slow" })).toEqual([]);
+    for (const rule of [{}, { status: BLEED, affliction: "Slow" }, { affliction: "Ice" }, { status: BLEED, chance: 2 }])
+      expect(check(rule)).toHaveLength(1);
+  });
+  it("accepts positive collapse factors only", () => {
+    const scaled = (factor: number) => problems({ on: "Hit", effects: [{ collapse: { status: BLEED, factor } }] });
+    expect(scaled(1.5)).toEqual([]);
+    expect(scaled(0)).toHaveLength(1);
+  });
+});

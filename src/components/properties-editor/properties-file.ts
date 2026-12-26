@@ -6,11 +6,14 @@ import { iconProblem, statusIconFields } from "@models/icon.types";
 import { QuestDifficultyEntityDefinition, QuestEntityDefinition } from "@models/quest.types";
 import { StatEntityDefinition } from "@models/stat.types";
 import { StatusEntityDefinition, invalidEnrageBadge, statusPatchProblem, statusVfxProblem } from "@models/status.types";
+import type { WeaponEntityDefinition } from "@models/weapon.types";
 import { FileInfo } from "@utils/entity-scanner";
 import { fileUtils } from "@utils/file-utils";
 import { dominateStatus, releaseError, releaseTarget } from "@utils/release-status";
 
+
 export type PropertiesDefinition =
+  | WeaponEntityDefinition
   | SoundEntityDefinition
   | QuestDifficultyEntityDefinition
   | QuestEntityDefinition
@@ -21,6 +24,7 @@ export type PropertiesDefinition =
 
 /** The entity types the Properties editor opens: their fields are plain values. */
 export const PROPERTIES_TYPES: string[] = [
+  EntityType.Weapon,
   EntityType.Sound,
   EntityType.QuestDifficulty,
   EntityType.Quest,

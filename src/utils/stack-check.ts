@@ -1,5 +1,6 @@
 import { StatusFullStackRule, type Status } from "@models/status.types";
 import { Affliction, Trigger, TriggerCentre, TriggerOn, type TriggerEffect } from "@models/trigger.types";
+import type { CriticalAgainst } from "@models/weapon.types";
 import { effectsOf, ownedTriggers, type EntityJson } from "@utils/owned-triggers";
 
 /**
@@ -25,26 +26,33 @@ function effectProblems(on: TriggerOn, effect: TriggerEffect): string[] {
   if (effect.repeat_trap != null) {
     if (on !== TriggerOn.TrapSprung || !Number.isFinite(effect.repeat_trap) || effect.repeat_trap <= 0)
       problems.push("repeat_trap needs TrapSprung and a positive delay");
-    if ([hit, applied, skill, summon, echo, spread, imbue, collapse, gold].some((other) => other != null))
-      problems.push("an effect does exactly one thing");
   }
   if (effect.stacks != null && (!applied || applied.dispel || !Number.isSafeInteger(effect.stacks) || effect.stacks < 1))
     problems.push("stacks needs a status application and a positive whole number");
   if (most_hurt != null && !hit) problems.push("most_hurt needs a hit");
   if (gold != null && !(Number.isSafeInteger(gold) && gold >= 1)) problems.push("gold is at least 1");
-  if (gold != null && [hit, applied, skill, summon, echo, spread, imbue, collapse].some((other) => other != null))
+  if ([hit, applied, skill, summon, echo, spread, imbue, collapse, gold, effect.repeat_trap].filter((v) => v != null).length > 1)
     problems.push("an effect does exactly one thing");
   if (per_stack && !hit) problems.push("per_stack needs a hit");
   if (per_stack && DEATHS_OF_OTHER.includes(on)) problems.push("per_stack counts nothing on the dead");
   if (!collapse) return problems;
+  if (collapse.factor != null && !(Number.isFinite(collapse.factor) && collapse.factor > 0))
+    problems.push("collapse factor must be positive");
   if (!BLOWS.includes(on)) problems.push("a collapse needs a Hit, Crit or StatusApplied trigger");
-  if ([hit, applied, skill, summon, echo, spread, imbue].some((other) => other != null))
-    problems.push("an effect does exactly one thing");
   return problems;
 }
 
 function validShare(n: unknown): n is number {
   return typeof n === "number" && n > 0 && n <= 1;
+}
+
+export function criticalProblem(rule?: CriticalAgainst): string | undefined {
+  if (rule == null) return;
+  if (!validShare(rule.chance)) return "critical_against needs a chance in (0, 1]";
+  if (typeof rule.text !== "string" || !rule.text.trim()) return "critical_against needs card text";
+  if ((rule.status != null) === (rule.affliction != null)) return "choose either a status or an affliction";
+  if (rule.status && (rule.status.type !== "Status" || !rule.status.id)) return "choose a status";
+  if (rule.affliction != null && !Object.values(Affliction).includes(rule.affliction)) return "unknown affliction";
 }
 
 function giftProblems(trigger: Trigger): string[] {
@@ -58,13 +66,15 @@ function giftProblems(trigger: Trigger): string[] {
   return problems;
 }
 
-function triggerProblems(trigger: Trigger): string[] {
+export function triggerProblems(trigger: Trigger): string[] {
   const { on, status, min_stacks, first_attack, inflicts } = trigger;
   const problems = giftProblems(trigger);
   if (min_stacks != null && !status) problems.push("min_stacks needs a status");
   if (min_stacks != null && !(Number.isSafeInteger(min_stacks) && min_stacks >= 1))
     problems.push("min_stacks is at least 1");
   if (status && !BLOWS.includes(on)) problems.push("a status needs a StatusApplied, Hit or Crit trigger");
+  if (trigger.every != null && (!Number.isSafeInteger(trigger.every) || trigger.every < 2))
+    problems.push("every needs a whole number of at least 2");
   if (trigger.once_per_blow != null && (!BLOWS.includes(on) || typeof trigger.once_per_blow !== "boolean"))
     problems.push("once_per_blow needs a Hit, Crit or StatusApplied trigger and a boolean");
   if (trigger.centre === TriggerCentre.Caught && (on !== TriggerOn.TrapSprung ||
@@ -114,6 +124,10 @@ export class StackRules {
 
   collect(json: EntityJson) {
     const { type, id, entity } = json;
+    if (type === "Weapon") {
+      const problem = criticalProblem(entity?.critical_against as CriticalAgainst | undefined);
+      if (problem) this.found.push(`Weapon ${json.key}: ${problem}`);
+    }
     if (type === "Status" && id && entity) {
       this.statuses[id] = entity as unknown as Status;
       const problem = renewalProblem(this.statuses[id]) ?? strengthProblem(this.statuses[id]);
