@@ -38,6 +38,8 @@ export type EffectTargetMechanicCircle = {
   inner?: number;
   /** true: the harm comes out of the floor: it keeps to the caster's room and spares who stands on a shelter. */
   floor?: boolean;
+  /** The hurt ones only, the smallest share of Health first, and never the caster. */
+  most_hurt?: boolean;
 };
 
 export type EffectTargetMechanicRectangle = {
