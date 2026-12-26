@@ -43,9 +43,24 @@ function effectProblems(on: TriggerOn, effect: TriggerEffect): string[] {
   return problems;
 }
 
+function validShare(n: unknown): n is number {
+  return typeof n === "number" && n > 0 && n <= 1;
+}
+
+function giftProblems(trigger: Trigger): string[] {
+  const { on } = trigger;
+  const problems: string[] = [];
+  if (on === TriggerOn.AllyBelow ? !validShare(trigger.below_share) : trigger.below_share != null)
+    problems.push("below_share is required only on AllyBelow and must be in (0, 1]");
+  if (trigger.in_turn != null && (typeof trigger.in_turn !== "boolean" ||
+      (trigger.in_turn && effectsOf(trigger).length < 2)))
+    problems.push("in_turn must be a boolean and needs at least two effects when enabled");
+  return problems;
+}
+
 function triggerProblems(trigger: Trigger): string[] {
   const { on, status, min_stacks, first_attack, inflicts } = trigger;
-  const problems: string[] = [];
+  const problems = giftProblems(trigger);
   if (min_stacks != null && !status) problems.push("min_stacks needs a status");
   if (min_stacks != null && !(Number.isSafeInteger(min_stacks) && min_stacks >= 1))
     problems.push("min_stacks is at least 1");
@@ -79,7 +94,10 @@ function renewalProblem({ stack }: Status): string | undefined {
     return "a stack that renews renews a full one too";
 }
 
-function strengthProblem({ passive_strength, mechanic, duration }: Status): string | undefined {
+function strengthProblem({ passive_strength, mechanic, duration, target_health_share }: Status): string | undefined {
+  if (target_health_share != null && (!validShare(target_health_share) ||
+      !(mechanic?.type === "Shield" || (mechanic?.type === "HitOverTime" && mechanic.hit === "Heal"))))
+    return "target_health_share needs a shield or healing tick and a share in (0, 1]";
   if (passive_strength == null) return;
   const { base, power } = passive_strength;
   if (![base, power].every((n) => Number.isFinite(n) && n > 0)) return "passive_strength needs positive base and power";

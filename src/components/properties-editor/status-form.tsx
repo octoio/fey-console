@@ -83,6 +83,17 @@ export const StatusForm: React.FC<StatusFormProps> = ({ entity, saved, onChange 
       step={0.5}
       onChange={(duration) => onChange(withField(entity, { duration }))}
     />
+    {(entity.mechanic?.type === "Shield" ||
+      (entity.mechanic?.type === "HitOverTime" && entity.mechanic.hit === "Heal")) && (
+      <NumberField
+        label="recipient maximum Health share"
+        value={entity.target_health_share}
+        min={0}
+        max={1}
+        step={0.01}
+        onChange={(target_health_share) => onChange(withField(entity, { target_health_share }))}
+      />
+    )}
     <StatusVfxFields entity={entity} saved={saved} onChange={onChange} />
     <IconFields kind="status" entity={entity} onChange={(patch) => onChange(withField(entity, patch))} />
     {invalidEnrageBadge(entity) ? (

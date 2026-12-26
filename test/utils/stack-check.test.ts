@@ -142,3 +142,26 @@ describe("triggers that read or end stacks (fey-rs#948)", () => {
     ]);
   });
 });
+
+describe("reusable gifts", () => {
+  it("requires a health threshold only for AllyBelow", () => {
+    expect(problems({ on: "AllyBelow", below_share: 0.2 })).toEqual([]);
+    for (const below_share of [undefined, 0, -1, 1.2, "0.2"])
+      expect(problems({ on: "AllyBelow", below_share })).toHaveLength(1);
+    expect(problems({ on: "Heal", below_share: 0.2 })).toHaveLength(1);
+  });
+
+  it("cycles two or more effects on any event", () => {
+    const effect = { hit: {} };
+    expect(problems({ on: "Block", in_turn: true, effects: [effect, effect] })).toEqual([]);
+    expect(problems({ on: "Block", in_turn: true, effects: [effect] })).toHaveLength(1);
+  });
+
+  it("sizes shields and healing ticks from the recipient", () => {
+    const status = { target_health_share: 0.08, mechanic: { type: "Shield" } };
+    expect(problems({}, status)).toEqual([]);
+    expect(problems({}, { ...status, mechanic: { type: "HitOverTime", hit: "Heal" } })).toEqual([]);
+    expect(problems({}, { ...status, target_health_share: 2 })).toHaveLength(1);
+    expect(problems({}, { ...wound, target_health_share: 0.1 })).toHaveLength(1);
+  });
+});

@@ -21,6 +21,7 @@ export enum TriggerOn {
   Death = "Death",
   /** A living teammate of the owner died. */
   AllyDeath = "AllyDeath",
+  AllyBelow = "AllyBelow",
   /** An enemy of the living owner died, whoever killed it (a creature: no nest, no structure). */
   EnemyDeath = "EnemyDeath",
   /** The owner started a cast. */
@@ -166,6 +167,10 @@ export type Trigger = {
   min_amount?: number;
   /** The event amount must be at least this share of the owner's maximum Health, in (0, 1]. */
   min_amount_share?: number;
+  /** AllyBelow fires when a teammate crosses below this share of maximum Health. */
+  below_share?: number;
+  /** Give one effect per firing, in list order, then start again. */
+  in_turn?: boolean;
   /** StatusApplied: the status that was applied. Hit and Crit: a status "other" already carried when the blow landed. */
   status?: EntityReference;
   /** Only with status: "other" has at least this many stacks (at least 1). Absent, a Hit and a Crit ask for one. */
