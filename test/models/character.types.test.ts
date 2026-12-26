@@ -63,6 +63,7 @@ describe("character.types body_radius", () => {
     expect(stated).toEqual({
       BarnDoors: 2,
       Barricade: 3.2,
+      CandleBearer: 0.4,
       CandleHand: 0.4,
       ColdBearer: 0.45,
       ColdHand: 0.4,
