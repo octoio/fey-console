@@ -13,25 +13,17 @@ import { Weapon } from "@models/weapon.types";
 import { useSkillStore } from "@store/skill.store";
 import { FileInfo } from "@utils/entity-scanner";
 import { fileUtils } from "@utils/file-utils";
-import { criticalProblem, purseProblem, triggerProblems } from "@utils/stack-check";
 import { CharacterForm } from "./character-form";
 import { CurseForm } from "./curse-form";
 import { DifficultyForm } from "./difficulty-form";
 import { ItemForm } from "./item-form";
-import { PROPERTIES_TYPES, PropertiesDefinition, checkStatusSave, parsePropertiesFile } from "./properties-file";
+import { PROPERTIES_TYPES, PropertiesDefinition, checkItem, checkStatusSave, parsePropertiesFile } from "./properties-file";
 import { QuestForm } from "./quest-form";
 import { SoundForm } from "./sound-form";
 import { StatForm } from "./stat-form";
 import { StatusForm } from "./status-form";
 
 const { Text } = Typography;
-
-function checkItem(definition: PropertiesDefinition) {
-  if (![EntityType.Weapon, EntityType.Equipment].includes(definition.type as EntityType)) return;
-  const item = definition.entity as Weapon | Equipment;
-  const problem = ("hand" in item && (criticalProblem(item.critical_against) ?? purseProblem(item.purse))) || item.triggers?.flatMap(triggerProblems)[0];
-  if (problem) throw new Error(problem);
-}
 
 function checkDestination(path: string, text: string, definition: PropertiesDefinition, original?: string) {
   const current = JSON.parse(text);

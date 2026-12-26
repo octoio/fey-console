@@ -184,6 +184,52 @@ function strengthProblem({ passive_strength, mechanic, duration, target_health_s
     return "passive_strength needs damage every second for a duration of its own";
 }
 
+function statusStackProblem(status: Status) {
+  return renewalProblem(status) ?? strengthProblem(status);
+}
+
+/** Checks that depend on the whole owner, before the Properties editor writes it. */
+export function ownerProblem(owner: string, triggers: Trigger[] = []): string | undefined {
+  if (triggers == null) return;
+  const keys = new Set<string>();
+  const effects = triggers.flatMap(effectsOf);
+  if (effects.some((e) => e.imbued) && !effects.some((e) => e.imbue))
+    return "an imbued hit needs an imbue on the same owner";
+  if (effects.some((e) => e.card_combo)) return "card_combo belongs to a skill";
+  for (const t of triggers) {
+    if (typeof t.key !== "string" || !/^[a-zA-Z0-9_-]{3,64}$/.test(t.key)) return "invalid trigger key";
+    if (keys.has(t.key)) return "duplicate trigger key";
+    keys.add(t.key);
+    if (owner === "Status") {
+      if (t.text != null) return "status triggers have no card text";
+    } else {
+      if (t.by_applier != null) return "only a status can use by_applier";
+      if (typeof t.text !== "string" || !t.text.trim()) return "item triggers need card text";
+    }
+    if (owner === "Weapon" && [TriggerOn.Hit, TriggerOn.Crit, TriggerOn.Kill].includes(t.on)
+        && typeof t.own_basic_attack !== "boolean") return "set own_basic_attack to true or false";
+    const [problem] = triggerProblems(t);
+    if (problem) return problem;
+  }
+}
+
+export function statusSaveProblem(status: Status): string | undefined {
+  const { mechanic, keeps_through_death, fixed_strength, kind, vfx } = status;
+  const type: string = mechanic?.type;
+  if (keeps_through_death && type !== "StatChange") return "only a stat change can last through death";
+  if (fixed_strength && !["StatChange", "Shield", "HitOverTime"].includes(type))
+    return "fixed_strength needs a stat change, shield or tick";
+  if (!kind && (type === "HitOverTime" || type === "Swallow" || vfx)) return "choose a damage kind";
+  if (mechanic?.type === "Control") {
+    if ("swap_guard" in mechanic && mechanic.swap_guard != null && mechanic.mode !== "SwapWithSource")
+      return "swap_guard needs SwapWithSource";
+    const positiveWindup = Number.isFinite(mechanic.windup_secs) && (mechanic.windup_secs ?? 0) > 0;
+    if (mechanic.mode === "Shuffle" ? mechanic.windup_secs != null : !positiveWindup)
+      return "Dominate and SwapWithSource need a positive windup, Shuffle has none";
+  }
+  return statusStackProblem(status) ?? ownerProblem("Status", status.triggers);
+}
+
 /** Resolve references after every status has been read. */
 export class StackRules {
   private statuses: Record<string, Status> = {};
@@ -201,7 +247,7 @@ export class StackRules {
     }
     if (type === "Status" && id && entity) {
       this.statuses[id] = entity as unknown as Status;
-      const problem = renewalProblem(this.statuses[id]) ?? strengthProblem(this.statuses[id]);
+      const problem = statusStackProblem(this.statuses[id]);
       if (problem) this.found.push(`Status ${json.key}: ${problem}`);
     }
     for (const { where, triggers, item } of ownedTriggers(json)) {

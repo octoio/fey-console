@@ -12,7 +12,8 @@ import { scanFolderForEntities } from "@utils/entity-scanner";
 import { fileUtils } from "@utils/file-utils";
 
 const ref = { owner: "Octoio", type: EntityType.Status, key: "Renamed", version: 2, id: "Octoio:Status:Renamed:2" };
-const control = { ...ref, entity: { mechanic: { type: "Control", mode: "Dominate" } } };
+const shieldEntity = { mechanic: { type: "Shield" } };
+const control = { ...ref, entity: { mechanic: { type: "Control", mode: "Dominate", windup_secs: 1 } } };
 const decoy = { ...control, version: 1, id: "Octoio:Status:Renamed:1", entity: { mechanic: { type: "Control", mode: "Shuffle" } } };
 const skill = (target: unknown) => JSON.stringify({
   ...useSkillStore.getInitialState().skillData, key: "Shortcut", id: "Octoio:Skill:Shortcut:1",
@@ -415,8 +416,8 @@ it.each([
 );
 
 it("preserves null and false on unrelated status edits and clears icon overrides", async () => {
-  const base = { ...control.entity, future: 42, fixed_strength: true };
-  const write = await openStatus({ ...control.entity, future: 42, icon_glyph: null, icon_harmful: false });
+  const base = { ...shieldEntity, future: 42, fixed_strength: true };
+  const write = await openStatus({ ...shieldEntity, future: 42, icon_glyph: null, icon_harmful: false });
   const read = fileUtils.readFile;
   vi.spyOn(fileUtils, "readFile").mockImplementation((dir, path) =>
     path === "actual.status.json" && write.mock.calls.length
@@ -636,7 +637,7 @@ it.each([[], "bad", { effect: "fire/aura", replaces_borrowed_ring: "false" }].ma
   });
 
 it.each([null, false])("retains a %j ring flag during unrelated edits", async (replaces_borrowed_ring) => {
-  const entity = { ...control.entity, kind: "Void", vfx: { effect: "control/dominate", replaces_borrowed_ring } };
+  const entity = { ...shieldEntity, kind: "Void", vfx: { effect: "control/dominate", replaces_borrowed_ring } };
   const write = await openStatus(entity);
   expect(screen.getByLabelText("replaces borrowed ring")).not.toBeChecked();
   fireEvent.click(screen.getByLabelText("fixed strength"));
@@ -666,7 +667,7 @@ it("refreshes the character snapshot and refuses a later same-ID external edit",
 
 it.each([{}, { kind: "Fire" }, { kind: null, vfx: null }])(
   "restores the original kind when abandoning new VFX on %j", async (fields) => {
-    const entity = { ...control.entity, ...fields };
+    const entity = { ...shieldEntity, ...fields };
     const write = await openStatus(entity);
     fireEvent.click(screen.getByLabelText("replaces borrowed ring"));
     await selectProperty("status kind", "Arcane");

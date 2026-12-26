@@ -2,16 +2,16 @@ import { SoundEntityDefinition } from "@models/audio.types";
 import { CharacterEntityDefinition } from "@models/character.types";
 import { EntityType } from "@models/common.types";
 import { Curse, CurseEntityDefinition, curseRankError, shellStatus } from "@models/curse.types";
-import type { EquipmentEntityDefinition } from "@models/equipment.types";
+import type { Equipment, EquipmentEntityDefinition } from "@models/equipment.types";
 import { iconProblem, statusIconFields } from "@models/icon.types";
 import { QuestDifficultyEntityDefinition, QuestEntityDefinition } from "@models/quest.types";
 import { StatEntityDefinition } from "@models/stat.types";
 import { StatusEntityDefinition, invalidEnrageBadge, statusPatchProblem, statusVfxProblem } from "@models/status.types";
-import type { WeaponEntityDefinition } from "@models/weapon.types";
+import type { Weapon, WeaponEntityDefinition } from "@models/weapon.types";
 import { FileInfo } from "@utils/entity-scanner";
 import { fileUtils } from "@utils/file-utils";
 import { dominateStatus, releaseError, releaseTarget } from "@utils/release-status";
-
+import { criticalProblem, ownerProblem, purseProblem, statusSaveProblem } from "@utils/stack-check";
 
 export type PropertiesDefinition =
   | EquipmentEntityDefinition
@@ -60,6 +60,8 @@ export async function checkStatusSave(
   if (vfxError) throw new Error(vfxError);
   const patchError = statusPatchProblem(entity);
   if (patchError) throw new Error(patchError);
+  const passiveError = statusSaveProblem(entity);
+  if (passiveError) throw new Error(passiveError);
   const target = dominateStatus({ ...definition, type: EntityType.Status }, path);
   const shield = shellStatus({ id, owner, key, version, type: EntityType.Status }, entity);
   const sources = files.filter((file) => file.entityType === EntityType.Curse || file.entityType === EntityType.Skill);
@@ -81,4 +83,12 @@ export async function checkStatusSave(
     }
   }
   return shield;
+}
+
+export function checkItem(definition: PropertiesDefinition) {
+  if (![EntityType.Weapon, EntityType.Equipment].includes(definition.type as EntityType)) return;
+  const item = definition.entity as Weapon | Equipment;
+  const problem = ("hand" in item && (criticalProblem(item.critical_against) ?? purseProblem(item.purse)))
+    || ownerProblem(definition.type, item.triggers);
+  if (problem) throw new Error(problem);
 }
