@@ -29,6 +29,7 @@ export enum TriggerOn {
   CastFinish = "CastFinish",
   /** The owner blocked a hit; other = the attacker; the amount is the damage the block took off. */
   Block = "Block",
+  TrapSprung = "TrapSprung",
 }
 
 export const ALL_TRIGGER_ONS: TriggerOn[] = Object.values(TriggerOn).sort();
@@ -52,6 +53,7 @@ export enum TriggerCentre {
   Other = "Other",
   /** The one who holds the trigger: an area "around you". */
   Owner = "Owner",
+  Caught = "Caught",
 }
 
 export const ALL_TRIGGER_CENTRES: TriggerCentre[] =
@@ -107,7 +109,7 @@ export type TriggerCollapse = {
   status: EntityReference;
 };
 
-/** Exactly one of hit, status, skill, summon, echo, spread, imbue, collapse, gold. Targets: the caster is the owner, the selected target is "other". */
+/** Exactly one of hit, status, skill, summon, echo, repeat_trap, spread, imbue, collapse, gold. Targets: the caster is the owner, the selected target is "other". */
 export type TriggerEffect = {
   hit?: HitEffect;
   status?: StatusEffect;
@@ -122,6 +124,8 @@ export type TriggerEffect = {
   summon?: TriggerSummon;
   /** Only on a terminal CastFinish trigger. */
   echo?: TriggerEcho;
+  /** Repeat this trap at its original position after this many seconds. */
+  repeat_trap?: number;
   /** Only on a Hit trigger. */
   spread?: TriggerSpread;
   /** Only on a CastFinish trigger. */
@@ -172,6 +176,8 @@ export type Trigger = {
   first_attack?: boolean;
   /** On Hit, Crit or Kill, only a direct hit of the main hand's own basic attack. */
   own_basic_attack?: boolean;
+  /** One roll per hit, crit or status blow. A spring and its statuses share a blow. */
+  once_per_blow?: boolean;
   /** Only when "other" stands within this many metres of the owner, edge to edge (as a cast distance is measured). */
   max_range?: number;
   /** Only events raised by effects of chain depth up to this one. */

@@ -20,6 +20,11 @@ describe("triggers that read or end stacks (fey-rs#948)", () => {
     { on: "Crit", own_basic_attack: true, effects: [{ hit: {} }] },
     { on: "Kill", own_basic_attack: true, effects: [{ hit: {} }] },
     { on: "Hit", own_basic_attack: true, effects: [{ hit: {} }] },
+    { on: "Hit", once_per_blow: true, effects: [{ hit: {} }] },
+    { on: "Crit", once_per_blow: true, effects: [{ hit: {} }] },
+    { on: "StatusApplied", once_per_blow: true, effects: [{ hit: {} }] },
+    { on: "TrapSprung", effects: [{ repeat_trap: 1 }] },
+    { on: "TrapSprung", centre: "Caught", effects: [{ hit: { hit_type: "Damage", target: "Enemy", target_mechanic: { type: "Selected" } } }] },
     { on: "Hit", first_attack: true, effects: [{ hit: {} }] },
     { on: "Hit", effects: [{ hit: {}, per_stack: BLEED }] },
     { on: "Hit", status: BLEED, min_stacks: 6, effects: [collapse] },
@@ -78,6 +83,10 @@ describe("triggers that read or end stacks (fey-rs#948)", () => {
 
   it.each([
     [{ on: "Heal", own_basic_attack: true, effects: [] }, "own_basic_attack needs a Hit, Crit or Kill trigger"],
+    [{ on: "Kill", once_per_blow: true }, "once_per_blow needs a Hit, Crit or StatusApplied trigger and a boolean"],
+    [{ on: "TrapSprung", effects: [{ repeat_trap: 0 }] }, "repeat_trap needs TrapSprung and a positive delay"],
+    [{ on: "Hit", effects: [{ repeat_trap: 1 }] }, "repeat_trap needs TrapSprung and a positive delay"],
+    [{ on: "TrapSprung", centre: "Caught", effects: [{ hit: {} }] }, "Caught needs TrapSprung and damage to the selected enemy"],
     [{ on: "Crit", first_attack: true, effects: [] }, "first_attack needs a Hit trigger"],
     [{ on: "Heal", status: BLEED, effects: [] }, "a status needs a StatusApplied, Hit or Crit trigger"],
     [{ on: "Kill", status: BLEED, min_stacks: 2, effects: [] }, "a status needs a StatusApplied, Hit or Crit trigger"],

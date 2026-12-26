@@ -1,5 +1,5 @@
 import { StatusFullStackRule, type Status } from "@models/status.types";
-import { Affliction, Trigger, TriggerOn, type TriggerEffect } from "@models/trigger.types";
+import { Affliction, Trigger, TriggerCentre, TriggerOn, type TriggerEffect } from "@models/trigger.types";
 import { effectsOf, ownedTriggers, type EntityJson } from "@utils/owned-triggers";
 
 /**
@@ -22,6 +22,12 @@ const isListOfAfflictions = (asked: unknown) =>
 function effectProblems(on: TriggerOn, effect: TriggerEffect): string[] {
   const { hit, status: applied, skill, summon, echo, spread, imbue, collapse, per_stack, gold, most_hurt } = effect;
   const problems: string[] = [];
+  if (effect.repeat_trap != null) {
+    if (on !== TriggerOn.TrapSprung || !Number.isFinite(effect.repeat_trap) || effect.repeat_trap <= 0)
+      problems.push("repeat_trap needs TrapSprung and a positive delay");
+    if ([hit, applied, skill, summon, echo, spread, imbue, collapse, gold].some((other) => other != null))
+      problems.push("an effect does exactly one thing");
+  }
   if (effect.stacks != null && (!applied || applied.dispel || !Number.isSafeInteger(effect.stacks) || effect.stacks < 1))
     problems.push("stacks needs a status application and a positive whole number");
   if (most_hurt != null && !hit) problems.push("most_hurt needs a hit");
@@ -44,6 +50,12 @@ function triggerProblems(trigger: Trigger): string[] {
   if (min_stacks != null && !(Number.isSafeInteger(min_stacks) && min_stacks >= 1))
     problems.push("min_stacks is at least 1");
   if (status && !BLOWS.includes(on)) problems.push("a status needs a StatusApplied, Hit or Crit trigger");
+  if (trigger.once_per_blow != null && (!BLOWS.includes(on) || typeof trigger.once_per_blow !== "boolean"))
+    problems.push("once_per_blow needs a Hit, Crit or StatusApplied trigger and a boolean");
+  if (trigger.centre === TriggerCentre.Caught && (on !== TriggerOn.TrapSprung ||
+      effectsOf(trigger).some(({ hit, exclude_other }) => exclude_other != null || hit?.target !== "Enemy" ||
+        hit?.target_mechanic?.type !== "Selected" || hit?.hit_type !== "Damage")))
+    problems.push("Caught needs TrapSprung and damage to the selected enemy");
   if (trigger.own_basic_attack != null && ![TriggerOn.Hit, TriggerOn.Crit, TriggerOn.Kill].includes(on))
     problems.push("own_basic_attack needs a Hit, Crit or Kill trigger");
   if (first_attack != null && on !== TriggerOn.Hit) problems.push("first_attack needs a Hit trigger");
