@@ -5,6 +5,7 @@ import { Sound, audioProblem } from "@models/audio.types";
 import { Character, characterPresentationProblem, modelKeyProblem } from "@models/character.types";
 import { EntityReferences, EntityType } from "@models/common.types";
 import { Curse, ShellStatus, curseRankError } from "@models/curse.types";
+import type { Equipment } from "@models/equipment.types";
 import { drainProblem, Quest, QuestDifficulty } from "@models/quest.types";
 import { Stat } from "@models/stat.types";
 import { Status, StatusEntityDefinition } from "@models/status.types";
@@ -26,15 +27,15 @@ import { StatusForm } from "./status-form";
 const { Text } = Typography;
 
 function checkItem(definition: PropertiesDefinition) {
-  if (definition.type !== EntityType.Weapon) return;
-  const weapon = definition.entity as Weapon;
-  const problem = criticalProblem(weapon.critical_against) ?? weapon.triggers?.flatMap(triggerProblems)[0];
+  if (![EntityType.Weapon, EntityType.Equipment].includes(definition.type as EntityType)) return;
+  const item = definition.entity as Weapon | Equipment;
+  const problem = ("hand" in item && criticalProblem(item.critical_against)) || item.triggers?.flatMap(triggerProblems)[0];
   if (problem) throw new Error(problem);
 }
 
 function checkDestination(path: string, text: string, definition: PropertiesDefinition, original?: string) {
   const current = JSON.parse(text);
-  const checkContents = [EntityType.Weapon, EntityType.Status, EntityType.Character].includes(definition.type as EntityType);
+  const checkContents = [EntityType.Equipment, EntityType.Weapon, EntityType.Status, EntityType.Character].includes(definition.type as EntityType);
   if (current?.type !== definition.type || current.id !== definition.id || (checkContents && text !== original))
     throw new Error(`${path} changed. Reopen the file before saving.`);
 }
@@ -154,8 +155,9 @@ export const PropertiesEditor: React.FC<PropertiesEditorProps> = ({
     const setEntity = (entity: PropertiesDefinition["entity"]) =>
       setDefinition({ ...definition, entity } as PropertiesDefinition);
     switch (definition.type) {
+      case EntityType.Equipment:
       case EntityType.Weapon:
-        return <ItemForm entity={definition.entity as Weapon} onChange={setEntity} />;
+        return <ItemForm entity={definition.entity as Weapon | Equipment} onChange={setEntity} />;
       case EntityType.QuestDifficulty:
         return <DifficultyForm entity={definition.entity as QuestDifficulty} onChange={setEntity} />;
       case EntityType.Quest:

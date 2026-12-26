@@ -31,7 +31,7 @@ function effectProblems(on: TriggerOn, effect: TriggerEffect): string[] {
     problems.push("stacks needs a status application and a positive whole number");
   if (most_hurt != null && !hit) problems.push("most_hurt needs a hit");
   if (gold != null && !(Number.isSafeInteger(gold) && gold >= 1)) problems.push("gold is at least 1");
-  if ([hit, applied, skill, summon, echo, spread, imbue, collapse, gold, effect.repeat_trap].filter((v) => v != null).length > 1)
+  if ([hit, applied, skill, summon, echo, spread, imbue, collapse, gold, effect.repeat_trap, effect.shorten_cooldowns].filter((v) => v != null).length > 1)
     problems.push("an effect does exactly one thing");
   if (per_stack && !hit) problems.push("per_stack needs a hit");
   if (per_stack && DEATHS_OF_OTHER.includes(on)) problems.push("per_stack counts nothing on the dead");
@@ -66,6 +66,32 @@ function giftProblems(trigger: Trigger): string[] {
   return problems;
 }
 
+function sharedHealProblem({ hit, status, heal_share, stacks, per_stack }: TriggerEffect, t: Trigger) {
+  if (heal_share == null) return;
+  if (!validShare(heal_share) || ![TriggerOn.Heal, TriggerOn.Crit].includes(t.on) || t.terminal !== true)
+    return "heal_share needs a terminal Heal or Crit trigger and a fraction in (0, 1]";
+  const direct = hit?.hit_type === "Heal" && !hit.can_crit && !hit.scalers?.length && hit.trigger_share == null;
+  const ticking = status && !status.dispel && !status.pulsed && !status.scalers?.length && !status.durations?.length;
+  if ((!direct && !ticking) || stacks != null || per_stack != null)
+    return "heal_share needs a single unscaled heal or healing status";
+}
+
+function recoveryProblems(trigger: Trigger, effect: TriggerEffect) {
+  const problems: string[] = [];
+  const shared = sharedHealProblem(effect, trigger);
+  if (shared) problems.push(shared);
+  const seconds = effect.shorten_cooldowns;
+  if (seconds != null && (!Number.isFinite(seconds) || seconds <= 0))
+    problems.push("shorten_cooldowns needs a positive number of seconds");
+  return problems;
+}
+
+function validHealingStatus({ mechanic, duration, target_health_share, stack }: Status) {
+  return mechanic?.type === "HitOverTime" && mechanic.hit === "Heal" && mechanic.tick_rate > 0 &&
+    duration != null && duration >= mechanic.tick_rate && target_health_share == null &&
+    stack?.scaling_strategy === "Additive" && !stack.decay;
+}
+
 export function triggerProblems(trigger: Trigger): string[] {
   const { on, status, min_stacks, first_attack, inflicts } = trigger;
   const problems = giftProblems(trigger);
@@ -87,7 +113,7 @@ export function triggerProblems(trigger: Trigger): string[] {
   if (inflicts != null && on !== TriggerOn.StatusApplied) problems.push("inflicts needs a StatusApplied trigger");
   if (inflicts != null && !isListOfAfflictions(inflicts))
     problems.push("inflicts names Stun, Root or Slow, at least one and each once");
-  return [...problems, ...effectsOf(trigger).flatMap((effect) => effectProblems(on, effect))];
+  return [...problems, ...effectsOf(trigger).flatMap((effect) => [...effectProblems(on, effect), ...recoveryProblems(trigger, effect)])];
 }
 
 function collapsedProblem({ mechanic, duration, stack }: Status): string | undefined {
@@ -119,6 +145,7 @@ function strengthProblem({ passive_strength, mechanic, duration, target_health_s
 export class StackRules {
   private statuses: Record<string, Status> = {};
   private applications: { where: string; applied: NonNullable<TriggerEffect["status"]>; stacks: number }[] = [];
+  private healing: { where: string; id: string; key: string }[] = [];
   private collapsed: { where: string; id: string; key: string }[] = [];
   private found: string[] = [];
 
@@ -142,6 +169,10 @@ export class StackRules {
         for (const effect of effectsOf(trigger)) {
           if (item && effect.status?.status)
             this.applications.push({ where, applied: effect.status, stacks: effect.stacks ?? 1 });
+          if (effect.heal_share != null && effect.status?.status) {
+            const { id: statusId, key } = effect.status.status;
+            this.healing.push({ where, id: statusId, key });
+          }
           const { collapse } = effect;
           if (collapse?.status) this.collapsed.push({ where, id: collapse.status.id, key: collapse.status.key });
         }
@@ -159,6 +190,10 @@ export class StackRules {
         if (status?.stack && !status.stack.accumulate && stacks > status.stack.size)
           return [`${where}: too many stacks of ${key}`];
         return [];
+      }),
+      ...this.healing.flatMap(({ where, id, key }) => {
+        const status = this.statuses[id];
+        return status && !validHealingStatus(status) ? [`${where}: ${key} needs additive healing ticks with a duration`] : [];
       }),
       ...this.collapsed.flatMap(({ where, id, key }) => {
         const status = this.statuses[id];

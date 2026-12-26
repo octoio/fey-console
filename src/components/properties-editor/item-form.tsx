@@ -1,6 +1,7 @@
-import { Space, Typography } from "antd";
+import { Button, Space, Typography } from "antd";
 import { EntityReferenceSelect } from "@components/common/entity-reference-select";
 import { EntityType } from "@models/common.types";
+import type { Equipment } from "@models/equipment.types";
 import { Affliction, TriggerEffect, TriggerOn } from "@models/trigger.types";
 import { CriticalAgainst, Weapon } from "@models/weapon.types";
 import { FlagField, NumberField, SelectField, TextField, withField } from "./fields";
@@ -21,19 +22,29 @@ function CriticalFields({ rule, set }: { rule?: CriticalAgainst; set: (rule?: Cr
   </Space>;
 }
 
-function EffectFields({ effect, set }: { effect: TriggerEffect; set: (e: TriggerEffect) => void }) {
+function EffectFields({ effect, set, copies }: {
+  effect: TriggerEffect; set: (e: TriggerEffect) => void; copies: boolean;
+}) {
   const { collapse } = effect;
   return <Space wrap>
+    {copies && (effect.hit?.hit_type === "Heal" || effect.status) &&
+      <NumberField label="share of heal" value={effect.heal_share} min={0} max={1} step={0.01}
+        onChange={(heal_share) => set(withField(effect, { heal_share }))} />}
+    {effect.shorten_cooldowns != null &&
+      <NumberField label="shorten cooldowns (s)" value={effect.shorten_cooldowns} min={0} step={0.1}
+        onChange={(shorten_cooldowns) => set({ ...effect, shorten_cooldowns: shorten_cooldowns ?? 0 })} />}
     {collapse && <NumberField label="collapse factor" value={collapse.factor} min={0} step={0.1}
       onChange={(factor) => set({ ...effect, collapse: withField(collapse, { factor }) })} />}
   </Space>;
 }
 
-export function ItemForm({ entity, onChange }: { entity: Weapon; onChange: (item: Weapon) => void }) {
+export function ItemForm({ entity, onChange }: { entity: Weapon | Equipment; onChange: (item: Weapon | Equipment) => void }) {
   const triggers = entity.triggers ?? [];
   return <Space direction="vertical">
-    <CriticalFields rule={entity.critical_against}
+    {"hand" in entity ? <CriticalFields rule={entity.critical_against}
       set={(critical_against) => onChange(withField(entity, { critical_against }))} />
+      : <TextField label="item title" value={entity.metadata.title}
+          onChange={(title) => onChange({ ...entity, metadata: { ...entity.metadata, title: title ?? "" } })} />}
     {triggers.map((trigger, i) => {
       const set = (value: typeof trigger) =>
         onChange({ ...entity, triggers: triggers.map((t, index) => index === i ? value : t) });
@@ -46,7 +57,15 @@ export function ItemForm({ entity, onChange }: { entity: Weapon; onChange: (item
         <NumberField label="every" value={trigger.every} min={2} step={1}
           onChange={(every) => set(withField(trigger, { every }))} />
         {trigger.effects.map((effect, j) => <EffectFields key={j} effect={effect}
+          copies={!!trigger.terminal && [TriggerOn.Heal, TriggerOn.Crit].includes(trigger.on)}
           set={(value) => set({ ...trigger, effects: trigger.effects.map((e, index) => j === index ? value : e) })} />)}
+        {!trigger.effects.some((e) => e.shorten_cooldowns != null) ?
+          <Button size="small" onClick={() => set({ ...trigger, effects: [...trigger.effects, { shorten_cooldowns: 1 }] })}>
+            Add cooldown reduction
+          </Button> : trigger.effects.some((e) => e.shorten_cooldowns == null) &&
+          <Button size="small" onClick={() => set({ ...trigger, effects: trigger.effects.filter((e) => e.shorten_cooldowns == null) })}>
+            Remove cooldown reduction
+          </Button>}
       </Space>;
     })}
   </Space>;

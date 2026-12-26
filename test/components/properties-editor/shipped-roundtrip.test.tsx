@@ -43,6 +43,7 @@ const mount = (definition: PropertiesDefinition) => {
       setEntity(next);
     };
     switch (definition.type) {
+      case EntityType.Equipment:
       case EntityType.Weapon:
         return <ItemForm entity={entity as never} onChange={onChange} />;
       case EntityType.QuestDifficulty:
@@ -72,7 +73,10 @@ const number = (name: string, value: string) =>
 // One real edit through a control, then its undo, per type
 const editAndUndo = (definition: PropertiesDefinition) => {
   const entity = definition.entity as unknown as Record<string, unknown>;
-  if (definition.type === EntityType.Weapon) {
+  if (definition.type === EntityType.Equipment) {
+    number("item title", "Test name");
+    number("item title", (entity.metadata as { title: string }).title);
+  } else if (definition.type === EntityType.Weapon) {
     if (entity.critical_against) {
       number("extra chance", "0.5");
       number("extra chance", String((entity.critical_against as { chance: number }).chance));
@@ -126,7 +130,7 @@ const editAndUndo = (definition: PropertiesDefinition) => {
   }
 };
 
-// Every shipped Weapon, Quest, QuestDifficulty, Character, Stat, Status, Sound and Curse file: (a) the patch every form edit goes through,
+// Every shipped Equipment, Weapon, Quest, QuestDifficulty, Character, Stat, Status, Sound and Curse file: (a) the patch every form edit goes through,
 // with nothing to patch, and (b) the form rendered, one real edit made through a control and undone,
 // each must save equal to what was read. Fields no form shows are covered by being spread untouched.
 describe.skipIf(!hasShippedData)(shippedTitle("Properties editor on shipped data"), () => {

@@ -2,6 +2,7 @@ import { SoundEntityDefinition } from "@models/audio.types";
 import { CharacterEntityDefinition } from "@models/character.types";
 import { EntityType } from "@models/common.types";
 import { Curse, CurseEntityDefinition, curseRankError, shellStatus } from "@models/curse.types";
+import type { EquipmentEntityDefinition } from "@models/equipment.types";
 import { iconProblem, statusIconFields } from "@models/icon.types";
 import { QuestDifficultyEntityDefinition, QuestEntityDefinition } from "@models/quest.types";
 import { StatEntityDefinition } from "@models/stat.types";
@@ -13,6 +14,7 @@ import { dominateStatus, releaseError, releaseTarget } from "@utils/release-stat
 
 
 export type PropertiesDefinition =
+  | EquipmentEntityDefinition
   | WeaponEntityDefinition
   | SoundEntityDefinition
   | QuestDifficultyEntityDefinition
@@ -24,6 +26,7 @@ export type PropertiesDefinition =
 
 /** The entity types the Properties editor opens: their fields are plain values. */
 export const PROPERTIES_TYPES: string[] = [
+  EntityType.Equipment,
   EntityType.Weapon,
   EntityType.Sound,
   EntityType.QuestDifficulty,

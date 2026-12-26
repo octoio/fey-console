@@ -184,3 +184,26 @@ describe("target critical chance", () => {
     expect(scaled(0)).toHaveLength(1);
   });
 });
+
+describe("copying healing and shortening cooldowns", () => {
+  const hit = { hit_type: "Heal", can_crit: false, scalers: [] };
+  const share = { on: "Crit", terminal: true, effects: [{ hit, heal_share: 1 }] };
+  it("only copies heals once", () => {
+    expect(problems(share)).toEqual([]);
+    expect(problems({ ...share, terminal: false })).toHaveLength(1);
+    expect(problems({ ...share, on: "Hit" })).toHaveLength(1);
+    expect(problems({ ...share, effects: [{ hit: { ...hit, can_crit: true }, heal_share: 1 }] })).toHaveLength(1);
+    const ticks = { ...share, effects: [{ status: { status: BLEED }, heal_share: 0.3 }] };
+    expect(problems(ticks)).toHaveLength(1);
+    expect(problems(ticks, {
+      mechanic: { type: "HitOverTime", hit: "Heal", tick_rate: 1 }, duration: 3, stack: { scaling_strategy: "Additive" },
+    })).toEqual([]);
+  });
+
+  it("shortens cooldowns by positive seconds as its own effect", () => {
+    const check = (effect: object) => problems({ on: "EnemyDeath", effects: [effect] });
+    expect(check({ shorten_cooldowns: 4 })).toEqual([]);
+    expect(check({ shorten_cooldowns: 0 })).toHaveLength(1);
+    expect(check({ shorten_cooldowns: 4, hit })).toHaveLength(1);
+  });
+});

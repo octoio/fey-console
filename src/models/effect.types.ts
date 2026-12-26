@@ -155,6 +155,7 @@ export type StatusEffect = {
   status: EntityReference;
   /** true: remove the status from the targets instead of applying it (durations and scalers must be empty). */
   dispel?: boolean;
+  pulsed?: boolean;
   /** In (0, 5]: the share of the Health each damage tick of this application takes that heals who applied it (#803).
    * Only on a status that ticks damage, not with a dispel. */
   drain?: number;

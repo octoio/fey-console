@@ -111,8 +111,12 @@ export type TriggerCollapse = {
   status: EntityReference;
 };
 
-/** Exactly one of hit, status, skill, summon, echo, repeat_trap, spread, imbue, collapse, gold. Targets: the caster is the owner, the selected target is "other". */
+/** Exactly one of hit, status, skill, summon, echo, repeat_trap, spread, imbue, collapse, gold, shorten_cooldowns. Targets: the caster is the owner, the selected target is "other". */
 export type TriggerEffect = {
+  /** A fraction of the triggering heal, direct or split over the healing ticks. */
+  heal_share?: number;
+  /** Seconds removed from the owner's running skill cooldowns. */
+  shorten_cooldowns?: number;
   hit?: HitEffect;
   status?: StatusEffect;
   /** Number of stacks to apply, one by default. */
