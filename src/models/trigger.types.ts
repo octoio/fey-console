@@ -41,7 +41,6 @@ export enum TriggerRelation {
   Ally = "Ally",
   /** Same team, the owner excluded: another character. */
   Teammate = "Teammate",
-  Owner = "Owner",
 }
 
 export const ALL_TRIGGER_RELATIONS: TriggerRelation[] =
@@ -92,7 +91,7 @@ export type TriggerEcho = {
 /** The blow carries wounds: "other" gets one stack of each status that ticks damage which another enemy struck by the
  * same blow has more stacks of. */
 export type TriggerSpread = {
-  /** What each tick of the new stack deals, from the owner's stats. */
+  /** Fallback for damage over time without passive_strength. */
   scalers: EffectScaling[];
 };
 
@@ -112,6 +111,8 @@ export type TriggerCollapse = {
 export type TriggerEffect = {
   hit?: HitEffect;
   status?: StatusEffect;
+  /** Number of stacks to apply, one by default. */
+  stacks?: number;
   /** The instant Hit and Status nodes of this skill run as if cast for free by the owner. */
   skill?: EntityReference;
   /** Only with `skill`; true: the skill goes off whole (its delays, loops, zones and projectiles too), aimed at the

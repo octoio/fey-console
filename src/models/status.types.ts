@@ -186,6 +186,8 @@ export type Status = StatusIcon & {
   cannot_be_cleansed?: boolean;
   /** true: the status's strength and duration are its own; the applying skill's power and level do not scale them. Absent = false. */
   fixed_strength?: boolean;
+  /** Damage per stack per second from items, scaled by Attack Power plus Ability Power. */
+  passive_strength?: { base: number; power: number };
   /** Seconds every application lasts, whatever applies it (fey-rs #559); an application of it then carries no Chrono duration. */
   duration?: number;
 };
@@ -224,8 +226,8 @@ const positive = (value: unknown) => typeof value === "number" && Number.isFinit
 const whole = (value: number) => Math.abs(value - Math.round(value)) < 1e-6;
 
 // No hit fired a patch, so a hit takes no trigger share
-function pulses({ hit, status, skill, summon, echo, spread, imbue, imbued, collapse, per_stack, gold, most_hurt, card_combo, exclude_other }: TriggerEffect) {
-  if (skill || summon || echo || spread || imbue || imbued != null || collapse || per_stack || gold != null || most_hurt != null || card_combo != null || exclude_other != null || (hit && status)) return false;
+function pulses({ hit, status, skill, summon, echo, spread, imbue, imbued, collapse, per_stack, stacks, gold, most_hurt, card_combo, exclude_other }: TriggerEffect) {
+  if (skill || summon || echo || spread || imbue || imbued != null || collapse || per_stack || stacks != null || gold != null || most_hurt != null || card_combo != null || exclude_other != null || (hit && status)) return false;
   if (hit && hit.trigger_share != null) return false;
   const effect = hit ?? status;
   return effect?.target_mechanic?.type === "Selected" && effect.target === "Enemy";
