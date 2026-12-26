@@ -11,10 +11,14 @@ export interface PackTraits {
   traits: EntityReference[]; // PackTrait, not empty, none twice
 }
 
-/** The bomb of a Volatile rank: a warning circle that bursts, its name in the log and its effect recipes (octoio/fey-rs#565). */
+/** The bomb of a Volatile rank: a warning circle that bursts (octoio/fey-rs#565). Its look is the curse's. */
 export interface VolatileBomb {
   radius: number; // >= 0.5
   fuse_seconds: number; // 0.1 to 10: from the monster's fall to the burst
+}
+
+/** How a curse's bombs look, whatever the rank: their name in the log and their effect recipes. */
+export interface BombLook {
   title: string; // not empty
   mark_fx: string; // the warning's recipe, not empty
   burst_fx: string; // the burst's recipe, not empty
@@ -23,6 +27,9 @@ export interface VolatileBomb {
 export const DEFAULT_BOMB: VolatileBomb = {
   radius: 2.5,
   fuse_seconds: 1.5,
+};
+
+export const DEFAULT_BOMB_LOOK: BombLook = {
   title: "Volatile burst",
   mark_fx: "world/volatile-mark",
   burst_fx: "world/volatile-burst",
@@ -122,7 +129,15 @@ export const volatilePatch = (rank: CurseEffect, volatile?: number): Partial<Cur
 export const bombError = ({ volatile, bomb }: CurseEffect) => {
   if (!volatile) return bomb && "Clear the bomb or set volatile.";
   if (!bomb) return "A volatile rank needs a bomb.";
-  if (!bomb.title || !bomb.mark_fx || !bomb.burst_fx) return "Name the bomb and its two effects.";
+};
+
+/** A curse whose ranks leave bombs says how they look, and only such a curse (validation.ml: validate_curse_bomb_look). */
+export const withBombLook = ({ bomb_look, ...curse }: Curse): Curse =>
+  curse.ranks.some((rank) => rank.bomb) ? { ...curse, bomb_look: bomb_look ?? DEFAULT_BOMB_LOOK } : curse;
+
+export const bombLookError = ({ ranks, bomb_look: look }: Curse) => {
+  if (!ranks.some((rank) => rank.bomb)) return look && "Clear the bomb look: no rank leaves bombs.";
+  if (!look?.title || !look.mark_fx || !look.burst_fx) return "Name the bomb and its two effects.";
 };
 
 export interface Curse {
@@ -130,6 +145,7 @@ export interface Curse {
   order: number; // its row in the lobby, unique among curses, >= 0
   /** The WHOLE effect of each rank, rank 1 first (rank 2 is not added to rank 1); 1 to 4 ranks. */
   ranks: CurseEffect[];
+  bomb_look?: BombLook; // present exactly when a rank has a bomb
 }
 
 export const MAX_CURSE_RANKS = 4;

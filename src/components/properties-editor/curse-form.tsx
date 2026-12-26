@@ -1,6 +1,6 @@
 import { Button, Card, InputNumber, Select, Space, Typography } from "antd";
 import React from "react";
-import { Curse, CurseEffect, MAX_CURSE_RANKS, MAX_SHELLS, ShellStatus, VolatileBomb, bombError, curseRankError, volatilePatch } from "@models/curse.types";
+import { BombLook, Curse, CurseEffect, MAX_CURSE_RANKS, MAX_SHELLS, ShellStatus, VolatileBomb, bombError, bombLookError, curseRankError, volatilePatch, withBombLook } from "@models/curse.types";
 import { NumberField, TextField, withField } from "./fields";
 import { AffixList, PackTraitsField } from "./tier-knobs";
 
@@ -85,9 +85,24 @@ const BombFields = ({ rank, label, set }: BombFieldsProps) => {
             step={0.1}
             onChange={(fuse_seconds) => fuse_seconds && change({ fuse_seconds })}
           />
-          <TextField label={`${label} bomb title`} value={bomb.title} onChange={(title = "") => change({ title })} />
-          <TextField label={`${label} bomb mark effect`} value={bomb.mark_fx} onChange={(mark_fx = "") => change({ mark_fx })} />
-          <TextField label={`${label} bomb burst effect`} value={bomb.burst_fx} onChange={(burst_fx = "") => change({ burst_fx })} />
+        </>
+      )}
+      {error && <Text type="danger">{error}</Text>}
+    </Space>
+  );
+};
+
+const BombLookFields = ({ entity, onChange }: { entity: Curse; onChange: (entity: Curse) => void }) => {
+  const { bomb_look: look } = entity;
+  const error = bombLookError(entity);
+  const change = (patch: Partial<BombLook>) => look && onChange({ ...entity, bomb_look: { ...look, ...patch } });
+  return (
+    <Space wrap>
+      {look && (
+        <>
+          <TextField label="bomb title" value={look.title} onChange={(title = "") => change({ title })} />
+          <TextField label="bomb mark effect" value={look.mark_fx} onChange={(mark_fx = "") => change({ mark_fx })} />
+          <TextField label="bomb burst effect" value={look.burst_fx} onChange={(burst_fx = "") => change({ burst_fx })} />
         </>
       )}
       {error && <Text type="danger">{error}</Text>}
@@ -179,7 +194,7 @@ interface CurseFormProps {
 
 /** A curse (fey-rs docs/systems/curses.md): its lobby row and 1 to 4 ranks, each the whole effect of that rank. */
 export const CurseForm: React.FC<CurseFormProps> = ({ entity, onChange, shellStatuses = [] }) => {
-  const setRanks = (ranks: CurseEffect[]) => onChange({ ...entity, ranks });
+  const setRanks = (ranks: CurseEffect[]) => onChange(withBombLook({ ...entity, ranks }));
   return (
     <Space direction="vertical" style={{ width: "100%" }}>
       <NumberField
@@ -188,6 +203,7 @@ export const CurseForm: React.FC<CurseFormProps> = ({ entity, onChange, shellSta
         min={0}
         onChange={(order) => onChange({ ...entity, order: Math.max(0, Math.round(order ?? 0)) })}
       />
+      <BombLookFields entity={entity} onChange={onChange} />
       {entity.ranks.map((rank, index) => (
         <RankCard
           statuses={shellStatuses}
