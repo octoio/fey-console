@@ -37,13 +37,38 @@ const skipTicksProblems = (owner: string, { skip_ticks, on }: Trigger): string[]
 // two, and an echo answers a finished cast and sets off nothing itself
 const DEATH_EVENTS = [TriggerOn.Kill, TriggerOn.EnemyDeath];
 
-const summonAndEchoProblems = (
-  owner: string,
-  { skip_bosses, skip_summons, every, on, terminal, effects }: Trigger,
-): string[] => [
-  ...((skip_bosses == null && skip_summons == null) || DEATH_EVENTS.includes(on)
+const summonAndBossProblems = (owner: string, { skip_bosses, skip_summons, on }: Trigger): string[] => [
+  ...(skip_bosses == null || on === TriggerOn.Hit || DEATH_EVENTS.includes(on)
     ? []
-    : [`${owner} cannot skip bosses or summons on ${on}; only on Kill and EnemyDeath`]),
+    : [`${owner} cannot skip bosses on ${on}; only on Hit, Kill and EnemyDeath`]),
+  ...(skip_summons == null || DEATH_EVENTS.includes(on)
+    ? []
+    : [`${owner} cannot skip summons on ${on}; only on Kill and EnemyDeath`]),
+];
+
+// The fields of the wax passives (fey-rs#901), as fey-data's validate_trigger and validate_trigger_effect
+const waxProblems = (
+  owner: string,
+  ofStatus: boolean,
+  { on, status, min_stacks, hurt_by_owner, by_applier, effects }: Trigger,
+): string[] => [
+  ...(status == null || on === TriggerOn.StatusApplied || on === TriggerOn.Hit
+    ? []
+    : [`${owner} cannot ask for a status on ${on}; only on StatusApplied and Hit`]),
+  ...(min_stacks == null || status != null ? [] : [`${owner}: min_stacks needs a status`]),
+  ...(hurt_by_owner == null || on === TriggerOn.EnemyDeath
+    ? []
+    : [`${owner}: hurt_by_owner is only for EnemyDeath`]),
+  ...(by_applier == null || ofStatus ? [] : [`${owner}: by_applier is only for a status' trigger`]),
+  ...(!Array.isArray(effects) || effects.every((effect) => effect?.whole == null || effect.skill != null)
+    ? []
+    : [`${owner}: whole needs a skill`]),
+];
+
+const countAndEchoProblems = (
+  owner: string,
+  { every, on, terminal, effects }: Trigger,
+): string[] => [
   ...(every == null || (Number.isInteger(every) && every >= 2)
     ? []
     : [`${owner}: every must be a whole number of at least 2`]),
@@ -77,7 +102,9 @@ export function prefixProblems({
     ...kinds,
     ...filteredTriggers.flatMap(({ owner, trigger }) => [
       ...skipTicksProblems(`${owner}: ${trigger.key}`, trigger),
-      ...summonAndEchoProblems(`${owner}: ${trigger.key}`, trigger),
+      ...summonAndBossProblems(`${owner}: ${trigger.key}`, trigger),
+      ...countAndEchoProblems(`${owner}: ${trigger.key}`, trigger),
+      ...waxProblems(`${owner}: ${trigger.key}`, owner.startsWith("Status "), trigger),
     ]),
   ];
   if (balance === undefined) return problems;

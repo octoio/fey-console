@@ -79,6 +79,10 @@ export interface ProjectileBeam extends ProjectileBase {
   type: "Beam";
   range: number;
   width: number;
+  /** A cone instead of a line: this many degrees wide from the caster, `range` metres deep; `width` is not used. */
+  angle?: number;
+  /** true: what its caster called to its side and touches it is gone, and so is a shelter it touches. */
+  melts?: boolean;
 }
 
 export type ProjectileEntity =

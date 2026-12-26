@@ -79,6 +79,18 @@ export interface StageTint {
   fire?: { edge: Colour; heart: Colour; light: Colour } | null;
 }
 
+// The gloom of a dark place: outside every lit post's light the hero sees less, level by level.
+export interface Gloom {
+  levels: number;
+  gain_seconds: number;
+  clear_seconds: number;
+  sight_far: number;
+  sight_near: number;
+  sight_soft: number;
+  shade_max: number;
+  hide_shade: number;
+}
+
 export interface StageLook {
   drain_warning?: DrainWarning | null;
   music_scene?: AudioChoice<"music_scene"> | null;
@@ -105,6 +117,7 @@ export interface StageLook {
       rock_self_lit: number;
       stone: Colour;
     } | null;
+    gloom?: Gloom | null;
   };
   grass?: Colour[] | null;
   water?: {

@@ -99,6 +99,8 @@ export type SkillActionParallelNode = SkillActionNode & {
   type: SkillActionNodeType.Parallel;
   children: SkillActionNode[];
   loop: number;
+  /** One child instead of all: drawn at the cast, or the next one with every cast. */
+  pick?: "Random" | "InTurn";
 };
 
 export type SkillActionDelayNode = SkillActionNode & {
@@ -121,12 +123,16 @@ export type SkillActionSoundNode = SkillActionNode & {
 export type SkillActionHitEffectNode = SkillActionNode & ActionPresentation & {
   type: SkillActionNodeType.Hit;
   hit_effect: HitEffect;
+  /** true: a body that such a node of this cast already hit is left out. */
+  once?: boolean;
 };
 
 export type SkillActionStatusEffectNode = SkillActionNode & {
   type: SkillActionNodeType.Status;
   presentation_roles?: (typeof presentationRoles.Status)[number][];
   status_effect: StatusEffect;
+  /** Pulses in the same zone share one visual for the life of the cast. */
+  zone?: string;
 };
 
 export type SkillActionSummonNode = SkillActionNode & {
@@ -145,6 +151,10 @@ export type SkillActionSummonNode = SkillActionNode & {
   health_share?: number;
   /** Its Attack Power, as a share of the damage one blow of the summoner's weapon deals. */
   damage_share?: number;
+  /** true: one stands in each doorway of the caster's room, for its lifetime (then required). */
+  doorways?: boolean;
+  /** The status effects it arrives under, each on itself. */
+  under?: StatusEffect[];
   /** The summoner steers the summon for its lifetime while its body idles. */
   controlled?: boolean;
 };
@@ -194,6 +204,8 @@ export type SkillActionProjectileNode = SkillActionNode & {
    * first along the aim; the projectile must be Straight without a pair shock. Absent: one shot.
    */
   ring?: number;
+  /** `count` shots, `interval` s apart, at random places within `spread` of the caster (an Arc; never with a ring). */
+  scatter?: { count: number; interval: number; spread: number };
 };
 
 export type SkillActionRequirementNode = SkillActionNode & {
@@ -244,7 +256,7 @@ export type SkillActionAttackVoiceNode = SkillActionNode & {
 };
 
 /**
- * A channelled skill: the caster stands still and the skill works until the mana cannot pay the next
+ * A channelled skill: the caster stands still (or walks, `walk_speed`) and the skill works until the mana cannot pay the next
  * pulse, the caster moves, casts, is stunned or cancels. `cost.mana` is the start cost. Its tree is the
  * opening (one Beam projectile node); the target type is None.
  */
@@ -257,6 +269,17 @@ export type SkillChannel = {
   turn_rate: number;
   /** Loops at the caster for as long as the channel is held. */
   hold_sound?: EntityReference;
+  /** The longest it lasts, in seconds; absent: as long as the mana pays. */
+  duration?: number;
+  /** The share of its speed the caster walks at while it channels, in (0, 1]; absent: a step ends the channel. */
+  walk_speed?: number;
+  /** true: it lasts as long as the player holds the key; absent: pressed once, it runs on. */
+  held?: boolean;
+  /** true: the beam follows no aim, it turns to the right by itself at `turn_rate`. */
+  turns?: boolean;
+  /** What a model that stages the skill plays while it is held, and once when it ends. */
+  hold_animation?: string;
+  end_animation?: string;
 };
 
 export function fallbackClipProblem(clip: unknown) {

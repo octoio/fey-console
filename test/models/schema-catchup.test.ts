@@ -8,11 +8,12 @@ import {
   type Achievement,
 } from "@models/achievement.types";
 import { AnchorType, createDefaultAnchor } from "@models/anchor.types";
-import type { Balance } from "@models/balance.types";
+import type { Balance, BalanceCombat } from "@models/balance.types";
 import {
   CharacterType,
   Faction,
   type Character,
+  type Enrage,
 } from "@models/character.types";
 import { EntityType, type EntityReference } from "@models/common.types";
 import {
@@ -20,10 +21,12 @@ import {
   EffectTargetMechanicType,
   type EffectTargetMechanicCircle,
   type EffectTargetMechanicCone,
+  type EffectTargetMechanicRectangle,
   type HitEffect,
+  type StatusEffect,
 } from "@models/effect.types";
-import { GENERATOR_VERSION } from "@models/generator.types";
-import type { ProjectileArc } from "@models/projectile.types";
+import { AnchorSlot, GENERATOR_VERSION, type GeneratorSpec, type ParRule } from "@models/generator.types";
+import type { ProjectileArc, ProjectileBeam } from "@models/projectile.types";
 import {
   drainProblem,
   questNodeChildren,
@@ -38,7 +41,12 @@ import {
   type Skill,
   type SkillActionCallDrainNode,
   type SkillActionAttackVoiceNode,
+  type SkillActionHitEffectNode,
   type SkillActionInterruptNode,
+  type SkillActionParallelNode,
+  type SkillActionProjectileNode,
+  type SkillActionStatusEffectNode,
+  type SkillActionSummonNode,
   type SkillChannel,
 } from "@models/skill.types";
 import { GateOpening, type Stage } from "@models/stage.types";
@@ -46,11 +54,12 @@ import {
   ALL_STATUS_EFFECT_MECHANIC_TYPES,
   StatusEffectMechanicType,
   StatusStackScalingStrategy,
+  type Patch,
   type Status,
   type StatusEffectMechanicInternal,
 } from "@models/status.types";
 import { ALL_TRIGGER_ONS, type TriggerEcho, type TriggerSpread } from "@models/trigger.types";
-import { VfxElement, type SkillVfx } from "@models/vfx.types";
+import { VfxElement, type SkillVfx, type StatusVfx } from "@models/vfx.types";
 
 const ref = (type: EntityType, key: string): EntityReference => ({
   owner: "Octoio",
@@ -411,4 +420,50 @@ it("keeps what a sentry or a called creature says of itself (fey-rs#902)", () =>
     expect(JSON.parse(serializeDefinition(written))).toEqual(written);
   expect(ALL_TRIGGER_ONS).toContain("SummonerCastFinish");
   expect(ALL_STATUS_EFFECT_MECHANIC_TYPES).toContain("DamageDealt");
+});
+
+it("keeps what the wax boss and the poured maze say (fey-rs#777)", () => {
+  const skill = ref(EntityType.Skill, "WaxSpikes");
+  const boss: Pick<Character, "closed" | "rooted" | "own_room_only" | "rota" | "kill_xp_share"> = {
+    closed: true,
+    rooted: true,
+    own_room_only: true,
+    kill_xp_share: 0.5,
+    rota: [
+      { opening: [{ skill, pause: 5 }], cycle: [{ skill, pause: 9 }] },
+      { below: 0.5, opening: [], cycle: [{ skill, pause: 1 }] },
+    ],
+  };
+  const enrage: Pick<Enrage, "closing_in"> = {
+    closing_in: { from: 17.7, until: 4.5, over: 60, every: 1, effects: [], vfx: "wax/creep" },
+  };
+  const circle: Pick<EffectTargetMechanicCircle, "inner" | "floor"> = { inner: 2, floor: true };
+  const row: Pick<EffectTargetMechanicRectangle, "row" | "floor"> = { row: -3, floor: true };
+  const hit: Pick<HitEffect, "gather"> = { gather: 1.5 };
+  const pulsed: Pick<StatusEffect, "pulsed"> = { pulsed: true };
+  const combat: Pick<BalanceCombat, "traps_out"> = { traps_out: 3 };
+  const spec: Pick<GeneratorSpec, "nests_apart"> = { nests_apart: 2 };
+  const par: Pick<ParRule, "tour"> = { tour: { min: 40, max: 80 } };
+  const beam: Pick<ProjectileBeam, "melts"> = { melts: true };
+  const pick: Pick<SkillActionParallelNode, "pick"> = { pick: "InTurn" };
+  const once: Pick<SkillActionHitEffectNode, "once"> = { once: true };
+  const zone: Pick<SkillActionStatusEffectNode, "zone"> = { zone: "wax" };
+  const statues: Pick<SkillActionSummonNode, "doorways" | "under"> = { doorways: true, under: [] };
+  const scattered: Pick<SkillActionProjectileNode, "scatter"> = { scatter: { count: 4, interval: 0.2, spread: 6 } };
+  const channel: Pick<SkillChannel, "turns" | "hold_animation" | "end_animation"> = {
+    turns: true,
+    hold_animation: "hold",
+    end_animation: "end",
+  };
+  const status: Pick<Status, "death_casts"> = { death_casts: skill };
+  const shelter: Pick<Patch, "shelter"> = { shelter: true };
+  const vfx: Omit<StatusVfx, "effect"> = {
+    body: { tint: 0.5, element: VfxElement.Fire, pattern: "Ember", light: 3 },
+    struck: "fire/struck",
+    ended: "fire/ended",
+  };
+  const written = [boss, enrage, circle, row, hit, pulsed, combat, spec, par, beam, pick, once, zone, statues,
+    scattered, channel, status, shelter, vfx];
+  for (const value of written) expect(JSON.parse(serializeDefinition(value))).toEqual(value);
+  expect(AnchorSlot.NestGuard).toBe("NestGuard");
 });

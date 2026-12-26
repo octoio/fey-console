@@ -1,6 +1,6 @@
 import { audioProblem } from "@models/audio.types";
 import { EntityType, validReference } from "@models/common.types";
-import { ALL_STAGE_THEMES, backdrops, lightAnchors, paints, pourShares, StageLook, steps } from "@models/stage.types";
+import { ALL_STAGE_THEMES, backdrops, Gloom, lightAnchors, paints, pourShares, StageLook, steps } from "@models/stage.types";
 
 const tuple = (value: unknown, length: number) =>
   Array.isArray(value) && value.length === length && value.every(Number.isFinite);
@@ -25,6 +25,27 @@ function fields<T extends object>(
   }
 }
 
+// The rules of fey-data's gloom type.
+function checkGloom(problems: string[], gloom: Gloom) {
+  const path = "look.light.gloom";
+  const above = (key: keyof Gloom, low: number) => {
+    if (!(gloom[key] > low)) problems.push(`Set ${path}.${key} above ${low}.`);
+  };
+  const share = (key: keyof Gloom) => {
+    if (!(gloom[key] >= 0 && gloom[key] <= 1)) problems.push(`Set ${path}.${key} between 0 and 1.`);
+  };
+  if (!(gloom.levels >= 1)) problems.push(`Set ${path}.levels to 1 or more.`);
+  above("gain_seconds", 0);
+  above("clear_seconds", 0);
+  above("sight_far", 0);
+  above("sight_near", 0);
+  if (!(gloom.sight_soft >= 0)) problems.push(`Set ${path}.sight_soft to 0 or more.`);
+  share("shade_max");
+  share("hide_shade");
+  if (gloom.sight_near > gloom.sight_far)
+    problems.push(`Set ${path}.sight_near no further than sight_far.`);
+}
+
 function checkLight(problems: string[], light: StageLook["light"]) {
   if (light == null) {
     problems.push("Add lighting to look.light.");
@@ -33,7 +54,7 @@ function checkLight(problems: string[], light: StageLook["light"]) {
   fields(problems, "look.light", light, ["moon", "ambient", "lamps"], "number");
   fields(problems, "look.light", light, ["moon_colour", "ambient_colour", "sky"], "colour");
   fields(problems, "look.light", light, ["dark", "lantern", "outside", "indoor"], "boolean");
-  const { fog, sun, vault, tone_reference } = light;
+  const { fog, sun, vault, gloom, tone_reference } = light;
   if (!tuple(fog, 2) || fog[0] >= fog[1])
     problems.push("Set look.light.fog to two distances with the first below the second.");
   // A transition to sunset from a negative elevation crosses zero, where
@@ -61,6 +82,7 @@ function checkLight(problems: string[], light: StageLook["light"]) {
     );
     fields(problems, "look.light.vault", vault, ["stone"], "colour");
   }
+  if (gloom != null) checkGloom(problems, gloom);
 }
 
 function checkAnchors(problems: string[], { torches, brazier }: StageLook) {

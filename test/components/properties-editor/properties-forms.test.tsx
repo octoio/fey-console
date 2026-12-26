@@ -365,6 +365,19 @@ describe("CharacterForm level", { timeout: 30000 }, () => {
   });
 });
 
+describe("CharacterForm the wax boss's flags", { timeout: 30000 }, () => {
+  it.each([
+    ["closed", "closed"],
+    ["rooted", "rooted"],
+    ["own room only", "own_room_only"],
+  ])("ticks %s", (label, field) => {
+    const onChange = vi.fn();
+    render(<CharacterForm entity={character()} onChange={onChange} />);
+    fireEvent.click(screen.getByRole("checkbox", { name: label }));
+    expect(saved(onChange)).toEqual({ ...character(), [field]: true });
+  });
+});
+
 describe("CharacterForm damage growth", { timeout: 30000 }, () => {
   it("sets the damage growth", () => {
     const onChange = vi.fn();

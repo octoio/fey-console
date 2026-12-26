@@ -4,6 +4,7 @@ import { LevelGrowth, XpChart } from "./progression.types";
 import { StatSheet } from "./stat.types";
 import { VisualLayer } from "./visual.types";
 import type { AudioChoice } from "./audio.types";
+import type { TriggerEffect } from "./trigger.types";
 
 /** One disc of a carried prop's body (character.atd `carried_body`): its centre (`x`, `z`) in the walker's own frame,
  * like the prop's own place, and its `radius`. */
@@ -77,6 +78,34 @@ export type CharacterVariant = {
 export type Enrage = {
   after: number;
   effects: StatusEffect[];
+  /** The room closes in from then on; absent: it does not. */
+  closing_in?: ClosingIn;
+};
+
+/** What is farther from the monster than a line drawing in from `from` to `until` metres in `over` seconds takes
+ * `effects` (on the Selected Enemy) every `every` seconds. */
+export type ClosingIn = {
+  from: number;
+  until: number;
+  over: number;
+  every: number;
+  effects: TriggerEffect[];
+  /** The area effect shown on the ground. */
+  vfx: string;
+};
+
+/** A step of a rota: the skill, then `pause` seconds before the next. */
+export type RotaStep = {
+  skill: EntityReference; // Skill
+  pause: number;
+};
+
+/** What a monster casts, in order: `opening` once, then `cycle` round and round. The first phase has no `below`; a later
+ * one starts when the Health falls below that share. */
+export type RotaPhase = {
+  below?: number;
+  opening: RotaStep[];
+  cycle: RotaStep[]; // min 1
 };
 
 /**
@@ -180,6 +209,16 @@ export type Character = {
   lurks?: boolean;
   /** true: a structure (the barn doors): it stands, has no brain, level or status and is never pushed. */
   structure?: boolean;
+  /** true: nothing touches it, harm or help, but what it does itself, unless it bears a status that opens it. */
+  closed?: boolean;
+  /** true: fights but never leaves its place: never walks and is not pushed, pulled or carried. */
+  rooted?: boolean;
+  /** true, of a rooted character only: nothing from outside its room reaches it. */
+  own_room_only?: boolean;
+  /** The share of a kill's XP it pays, below 1; 0: a part of another's fight, no XP and no loot. Absent: all of it. */
+  kill_xp_share?: number;
+  /** What it casts in a fight, phase by phase; absent: its `skills` as its brain picks them. */
+  rota?: RotaPhase[];
   /** true: background life (a sheep): others walk through it, no name, a health bar only once hurt, no minimap mark. Only Folk or Neutral, never a structure or a nest. */
   ambient?: boolean;
   /** Present: an animal. It wanders in its home area, runs from hostiles within alarm_radius and strolls at stroll_pace of its speed. Folk only. */

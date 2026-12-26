@@ -100,6 +100,7 @@ describe("GeneratorCard field levels", { timeout: 30000 }, () => {
     expect(maze).toEqual({
       cells: 17,
       chamber: 3,
+      centre: 5,
       loops: 0.15,
       loop_span: 10,
       dead_ends: { min: 15, max: 25 },
@@ -110,6 +111,9 @@ describe("GeneratorCard field levels", { timeout: 30000 }, () => {
     expect(value("Maze loops")).toBe("0.15");
     fireEvent.change(screen.getByRole("spinbutton", { name: "Maze cells" }), { target: { value: "21" } });
     expect(onChange.mock.calls.at(-1)?.[0].maze).toEqual({ ...maze, cells: 21 });
+    expect(value("Maze centre")).toBe("5");
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Maze centre" }), { target: { value: "7" } });
+    expect(onChange.mock.calls.at(-1)?.[0].maze).toEqual({ ...maze, centre: 7 });
     fireEvent.change(screen.getByRole("spinbutton", { name: "Maze loop span" }), { target: { value: "6" } });
     expect(onChange.mock.calls.at(-1)?.[0].maze).toEqual({ ...maze, loop_span: 6 });
     fireEvent.change(screen.getByRole("spinbutton", { name: "Maze patrol circuits" }), { target: { value: "1" } });
@@ -126,6 +130,7 @@ describe("GeneratorCard field levels", { timeout: 30000 }, () => {
     const maze = {
       cells: 17,
       chamber: 3,
+      centre: 5,
       loops: 0.15,
       loop_span: 10,
       dead_ends: { min: 15, max: 25 },

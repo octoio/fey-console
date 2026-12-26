@@ -4,8 +4,11 @@ import {
   BalanceDelirium,
   BalanceDirector,
   BalanceElite,
+  BalanceInteract,
+  BalanceReferenceHit,
   BalanceLoot,
   BalanceProgression,
+  BalanceQuestRules,
   BalanceSacrificeShrine,
   BalanceSurvival,
   BalanceThreat,
@@ -16,9 +19,9 @@ import {
  * validation of `balance.atd`: every number is above 0 (the default XP chart's base at least 1), the kill XP shares and
  * the cap of a skill's cooldown cut per level are at most 1, the skill book chance and the two delirium chances (#541) lie in [0, 1], its strong unease starts at a whole number of points of at least 1, the Whispering Shrine's chances lie in [0, 1] with its reward and delirium chances summing to at most 1 and its counts are whole, a pick offers at
  * least 1 card, a full flask holds at least 1 charge, every survival fraction lies in (0, 1] and every survival
- * duration is above 0; the Elite chance lies in [0, 1], its smallest group is a whole number of at least 2 and its Health and damage factors are at least 1 (#803); the mitigation cap and the level damage limit lie in (0, 1), the lowest attack speed lies above
+ * duration and distance is above 0; the Elite chance lies in [0, 1], its smallest group is a whole number of at least 2 and its Health and damage factors are at least 1 (#803); the mitigation cap and the level damage limit lie in (0, 1), the lowest attack speed lies above
  * 0 and below the highest, and the diminishing steps are not empty, each in [0, 1], none larger than the one before
- * it; fey-data cannot parse a Balance entity without any of the seven blocks.
+ * it, and the share of a control a boss keeps lies in (0, 1]; fey-data cannot parse a Balance entity without any of the seven blocks.
  */
 
 /** What the rule reads of a Balance entity. */
@@ -32,6 +35,9 @@ export interface BalanceTuning {
   combat?: BalanceCombat;
   hero_look?: BalanceHeroLook;
   director?: BalanceDirector;
+  quest_rules?: BalanceQuestRules;
+  interact?: BalanceInteract;
+  reference_hit?: BalanceReferenceHit;
 }
 
 const positive = (v: number) => Number.isFinite(v) && v > 0;
@@ -116,6 +122,12 @@ const combatProblems = (where: string, c: BalanceCombat): string[] => {
       },
       positive,
       "above 0",
+    ),
+    ...failing(
+      where,
+      { "diminishing.boss_scale": c.diminishing.boss_scale },
+      share,
+      "above 0 and at most 1",
     ),
     ...(positive(speed.min) &&
     Number.isFinite(speed.max) &&
@@ -369,12 +381,54 @@ export const balanceTuningProblems = (
             "flask.heal_secs": s.flask.heal_secs,
             "flask.cooldown_secs": s.flask.cooldown_secs,
             "revive.channel_secs": s.revive.channel_secs,
+            "revive.range": s.revive.range,
             "globe.lifetime_secs": s.globe.lifetime_secs,
+            "globe.touch_radius": s.globe.touch_radius,
           },
           positive,
           "above 0",
         ),
       ]
+    : [];
+  const questRules = b.quest_rules
+    ? failing(
+        `${where} quest_rules`,
+        {
+          light_secs: b.quest_rules.light_secs,
+          smother_radius: b.quest_rules.smother_radius,
+          post_range: b.quest_rules.post_range,
+          lead_clearance: b.quest_rules.lead_clearance,
+        },
+        positive,
+        "above 0",
+      )
+    : [];
+  const interact = b.interact
+    ? failing(
+        `${where} interact`,
+        {
+          margin: b.interact.margin,
+          lamp_reach: b.interact.lamp_reach,
+          shrine_reach: b.interact.shrine_reach,
+          lever_reach: b.interact.lever_reach,
+          chest_reach: b.interact.chest_reach,
+          portal_range: b.interact.portal_range,
+          board_range: b.interact.board_range,
+        },
+        positive,
+        "above 0",
+      )
+    : [];
+  const referenceHit = b.reference_hit
+    ? failing(
+        `${where} reference_hit`,
+        {
+          mean_base: b.reference_hit.mean_base,
+          mean_ratio: b.reference_hit.mean_ratio,
+        },
+        positive,
+        "above 0",
+      )
     : [];
   const combat = b.combat ? combatProblems(`${where} combat`, b.combat) : [];
   const director = b.director
@@ -394,5 +448,8 @@ export const balanceTuningProblems = (
     ...combat,
     ...director,
     ...heroLook,
+    ...questRules,
+    ...interact,
+    ...referenceHit,
   ];
 };

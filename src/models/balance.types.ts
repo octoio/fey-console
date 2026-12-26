@@ -42,6 +42,8 @@ export interface Balance {
   /** The share of a blocked hit's damage that lands, 0 to 1; the batch's balance check sets it. */
   block_taken: number;
   armour: ArmourRules;
+  /** The passives a weapon can carry (fey-rs#901); a weapon names them by key (`Weapon.passives`). */
+  passives: WeaponPassive[];
   prefix: PrefixRules;
   /** Kill XP, what a level gives and the default curves (#38). */
   progression: BalanceProgression;
@@ -62,6 +64,46 @@ export interface Balance {
   combat: BalanceCombat;
   /** The options of a hero's born look (#565). */
   hero_look: BalanceHeroLook;
+  /** The lamp post and escort rules every quest shares (H209). */
+  quest_rules: BalanceQuestRules;
+  /** How close a player uses an anchor of each kind (H209). */
+  interact: BalanceInteract;
+  /** The authored mean hit the balance model is calibrated to (H211). */
+  reference_hit: BalanceReferenceHit;
+}
+
+/** The mean damage entry of the skills an Adventurer can use, measured in the shipped data (H211). */
+export interface BalanceReferenceHit {
+  mean_base: number;
+  /** The mean midpoint of the scaling. */
+  mean_ratio: number;
+}
+
+/** How close a player must stand to use an anchor of each kind, in metres from its centre (H209). */
+export interface BalanceInteract {
+  /** How far outside an interactive anchor's reach the interact key still works. */
+  margin: number;
+  lamp_reach: number;
+  /** A sacrifice shrine's too; a merchant's stall is used from it and the margin. */
+  shrine_reach: number;
+  lever_reach: number;
+  chest_reach: number;
+  /** With no margin. */
+  portal_range: number;
+  /** The quest board's, with no margin. */
+  board_range: number;
+}
+
+/** The rules of the quest conditions that stay the same on every stage (H209). */
+export interface BalanceQuestRules {
+  /** How long lighting a lamp post takes, in seconds. */
+  light_secs: number;
+  /** A living nest this close to a lamp post keeps it from being lit, in metres. */
+  smother_radius: number;
+  /** How far a lit lamp post lights the ground, in metres. */
+  post_range: number;
+  /** How far ahead along an escort's route the party leads, beyond the escort's own proximity limit, in metres. */
+  lead_clearance: number;
 }
 
 /**
@@ -135,6 +177,8 @@ export interface BalanceCombat {
   attack_speed: CombatAttackSpeed;
   /** The diminishing returns of crowd control. */
   diminishing: CombatDiminishing;
+  /** How many traps one character may have out at once, over all kinds (at least 1). */
+  traps_out: number;
 }
 
 /** The mitigation curve of armour and resistance (#38). */
@@ -170,6 +214,8 @@ export interface CombatDiminishing {
    * an application past the list is resisted. Not empty, each in [0, 1], none larger than the one before it.
    */
   steps: number[];
+  /** The share of its duration a Stun, Root or Silence keeps on a boss, after the steps. */
+  boss_scale: number;
 }
 
 /** The player's rest and regeneration rules: the flask, the revive of a fallen ally and the health globe (#38). */
@@ -202,12 +248,16 @@ export interface SurvivalRevive {
   mana_fraction: number;
   /** The share of its maximum health a reviver must have to start a revive, and pays when it completes. */
   cost_fraction: number;
+  /** How close, in metres on the ground, a reviver must stand to the fallen player to start a revive. */
+  range: number;
 }
 
 /** The health globe (#38). */
 export interface SurvivalGlobe {
   /** How long a health globe lies before it fades, in seconds. */
   lifetime_secs: number;
+  /** How close, in metres, a player's centre must come to a globe to pick it up. */
+  touch_radius: number;
 }
 
 /** What a kill drops, how many cards a pick offers and how close one stands to loot a corpse (#38). */
@@ -221,6 +271,8 @@ export interface BalanceLoot {
   personal_book: EntityReference;
   reward_table: EntityReference;
   reward_book_quality: QualityType;
+  /** The best rarity a skill book's raise lifts an offered skill to. */
+  raise_cap: QualityType;
   gear_table: EntityReference;
 }
 
@@ -309,6 +361,10 @@ export interface BalanceThreat {
   timeout_secs: number;
   /** The seconds a hit to or from a boss keeps it in that fight (the leash rule). */
   boss_fight_secs: number;
+  /** How far above the table's highest threat a Taunt puts its taunter, as a multiplier (1.1: 10% above). */
+  taunt_lead: number;
+  /** The seconds a monster whose last attacker vanished searches for it before its fight ends. */
+  search_secs: number;
 }
 
 /** A value for each rarity an armour piece can have. */
@@ -375,6 +431,15 @@ export interface PrefixFamily {
   weapon_text: string;
   /** What the prefix does on an armour piece, one player sentence. */
   armour_text: string;
+}
+
+/** A passive a weapon can carry: its triggers follow the weapon as its own do. */
+export interface WeaponPassive {
+  key: string;
+  title: string;
+  /** The card's sentence, with the numbers. */
+  text: string;
+  triggers: Trigger[];
 }
 
 export interface SynergyStep {
