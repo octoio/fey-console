@@ -705,6 +705,7 @@ describe("Balance rule references", () => {
   it.each([
     { on: "Kill", skip_bosses: true },
     { on: "EnemyDeath", skip_bosses: true, skip_summons: true },
+    { on: "AllyBelow", below_share: 0.2, skip_summons: true },
     { on: "CastFinish", every: 4, terminal: true, ...echo },
   ])("accepts the trigger %j (fey-rs#872)", async (trigger) => {
     expect(await triggerProblems(trigger)).toEqual([]);
