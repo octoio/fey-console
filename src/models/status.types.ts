@@ -143,6 +143,8 @@ export type StatusStack = {
   full_stack?: StatusFullStackRule;
   /** true: every application adds a stack with no cap (give size 1) and resets the duration of the whole stack. */
   accumulate?: boolean;
+  /** true: a new application resets the duration of the whole stack, below size as well as at it. */
+  renews?: boolean;
   /** Magnitude of each stack by position (the last entry for any further one) instead of the one it was applied with. */
   magnitudes?: number[];
   /** true: the stack fades by itself, one stack per duration of the latest application. */
@@ -203,6 +205,8 @@ export type Status = StatusIcon & {
   way_out?: string;
   /** true: the status's strength and duration are its own; the applying skill's power and level do not scale them. Absent = false. */
   fixed_strength?: boolean;
+  /** Damage per stack per second from items, scaled by Attack Power plus Ability Power. */
+  passive_strength?: { base: number; power: number };
   /** Seconds every application lasts, whatever applies it (fey-rs #559); an application of it then carries no Chrono duration. */
   duration?: number;
 };
@@ -241,8 +245,8 @@ const positive = (value: unknown) => typeof value === "number" && Number.isFinit
 const whole = (value: number) => Math.abs(value - Math.round(value)) < 1e-6;
 
 // No hit fired a patch, so a hit takes no trigger share
-function pulses({ hit, status, skill, summon, echo, spread, imbue, imbued, card_combo, exclude_other }: TriggerEffect) {
-  if (skill || summon || echo || spread || imbue || imbued != null || card_combo != null || exclude_other != null || (hit && status)) return false;
+function pulses({ hit, status, skill, summon, echo, spread, imbue, imbued, collapse, per_stack, stacks, gold, most_hurt, card_combo, exclude_other }: TriggerEffect) {
+  if (skill || summon || echo || spread || imbue || imbued != null || collapse || per_stack || stacks != null || gold != null || most_hurt != null || card_combo != null || exclude_other != null || (hit && status)) return false;
   if (hit && hit.trigger_share != null) return false;
   const effect = hit ?? status;
   return effect?.target_mechanic?.type === "Selected" && effect.target === "Enemy";
@@ -262,7 +266,7 @@ function patchProblem({ when, radius, delay, every, seconds, effects, vfx }: Pat
       return "seconds must be a whole multiple of every.";
   }
   if (!Array.isArray(effects) || !effects.length || !effects.every(pulses))
-    return "effects must be hits or statuses on the Selected Enemy, with no skill, summon, echo, spread, imbue, card combo, excluded target or trigger share.";
+    return "effects must be hits or statuses on the Selected Enemy, with no skill, summon, echo, spread, imbue, collapse, gold, count of stacks, most hurt, card combo, excluded target or trigger share.";
   if (!validVfxKey(vfx)) return "vfx must be a lowercase effect key.";
 }
 

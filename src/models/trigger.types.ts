@@ -48,6 +48,7 @@ export enum TriggerRelation {
   Ally = "Ally",
   /** Same team, the owner excluded: another character. */
   Teammate = "Teammate",
+  /** The owner itself. */
   Owner = "Owner",
 }
 
@@ -64,6 +65,14 @@ export enum TriggerCentre {
 
 export const ALL_TRIGGER_CENTRES: TriggerCentre[] =
   Object.values(TriggerCentre).sort();
+
+/** What a status that was applied does to its bearer, read from its mechanic and never from its name. */
+export enum Affliction {
+  Stun = "Stun",
+  Root = "Root",
+  /** A lower movement speed. */
+  Slow = "Slow",
+}
 
 /** A character called to the owner's side: its summon, with no loot and no experience. */
 export type TriggerSummon = {
@@ -93,7 +102,7 @@ export type TriggerEcho = {
 /** The blow carries wounds: "other" gets one stack of each status that ticks damage which another enemy struck by the
  * same blow has more stacks of. */
 export type TriggerSpread = {
-  /** What each tick of the new stack deals, from the owner's stats. */
+  /** Fallback for damage over time without passive_strength. */
   scalers: EffectScaling[];
   /** Heard at the owner once for each blow that carries something; absent: silent. */
   sound?: EntityReference;
@@ -105,10 +114,18 @@ export type TriggerImbue = {
   marks: EntityReference[];
 };
 
-/** Exactly one of hit, status, skill, summon, echo, spread, imbue. Targets: the caster is the owner, the selected target is "other". */
+/** Every stack of the status on "other", whoever put it there, ends at once; what their ticks had left is one hit. */
+export type TriggerCollapse = {
+  /** Ticks damage, owns its duration and does not fade. */
+  status: EntityReference;
+};
+
+/** Exactly one of hit, status, skill, summon, echo, spread, imbue, collapse, gold. Targets: the caster is the owner, the selected target is "other". */
 export type TriggerEffect = {
   hit?: HitEffect;
   status?: StatusEffect;
+  /** Number of stacks to apply, one by default. */
+  stacks?: number;
   /** The instant Hit and Status nodes of this skill run as if cast for free by the owner. */
   skill?: EntityReference;
   /** Only with `skill`; true: the skill goes off whole (its delays, loops, zones and projectiles too), aimed at the
@@ -122,6 +139,15 @@ export type TriggerEffect = {
   spread?: TriggerSpread;
   /** Only on a CastFinish trigger. */
   imbue?: TriggerImbue;
+  /** Only on a Hit, Crit or StatusApplied trigger. */
+  collapse?: TriggerCollapse;
+  /** Gold for the owner's hero, at least 1, by the rules of a corpse's gold. */
+  gold?: number;
+  /** true, only with a hit: of those it reaches, only the one with the smallest share of its Health left; nobody when
+   * all are whole. */
+  most_hurt?: boolean;
+  /** Only with a hit: as many times as strong as "other" has stacks of this status; with none it does not fire. */
+  per_stack?: EntityReference;
   /** true, only with a hit that has no kind: it takes the kind of the mark an imbue of the same owner left. */
   imbued?: boolean;
   /** Show this cast as a combo on the owning skill card. */
@@ -131,6 +157,8 @@ export type TriggerEffect = {
 };
 
 export type Trigger = {
+  /** Display this skill's title in the combat log; absent: the owner is named. */
+  label_skill?: EntityReference; // Skill
   /** Unique among the triggers of one owner; shows up in the balance metrics. */
   key: string;
   /** The player sentence an item card prints for this trigger: what happens, in one line, no numbers.
@@ -149,9 +177,16 @@ export type Trigger = {
   min_amount?: number;
   /** The event amount must be at least this share of the owner's maximum Health, in (0, 1]. */
   min_amount_share?: number;
-  /** For StatusApplied: the status that was applied. For Hit: a status "other" already carried when the hit landed. */
+  /** StatusApplied: the status that was applied. Hit and Crit: a status "other" already carried when the blow landed. */
   status?: EntityReference;
+  /** Only with status: "other" has at least this many stacks (at least 1). Absent, a Hit and a Crit ask for one. */
   min_stacks?: number;
+  /** Only on StatusApplied: the status does one of these to "other". */
+  inflicts?: Affliction[];
+  /** true: only the first hit of the owner's basic attack on "other" in the life of that one. Only on Hit. */
+  first_attack?: boolean;
+  /** On Hit, Crit or Kill, only a direct hit of the main hand's own basic attack. */
+  own_basic_attack?: boolean;
   /** Only when "other" stands within this many metres of the owner, edge to edge (as a cast distance is measured). */
   max_range?: number;
   /** Only events raised by effects of chain depth up to this one. */
@@ -170,7 +205,7 @@ export type Trigger = {
   skip_ticks?: boolean;
   /** How many more times this trigger may fire inside a chain it already fired in (absent or 0: never again). */
   repeats?: number;
-  /** true: the effects raise no further triggers. */
+  /** true: only reactions to a death, including Kill, can follow. */
   terminal?: boolean;
   effects: TriggerEffect[];
 };
