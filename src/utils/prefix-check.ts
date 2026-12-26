@@ -33,7 +33,7 @@ const skipTicksProblems = (owner: string, { skip_ticks, on }: Trigger): string[]
     ? []
     : [`${owner} cannot skip status ticks on ${on}; a tick only raises Hit, DamageTaken and Heal`];
 
-// As fey-data's validate_trigger: a boss or a summon can only be left out of the deaths of others, a count starts at
+// As fey-data's validate_trigger: summons can be skipped for rescues as well as deaths, a count starts at
 // two, and an echo answers a finished cast and sets off nothing itself
 const DEATH_EVENTS = [TriggerOn.Kill, TriggerOn.EnemyDeath];
 
@@ -41,9 +41,9 @@ const summonAndBossProblems = (owner: string, { skip_bosses, skip_summons, on }:
   ...(skip_bosses == null || on === TriggerOn.Hit || DEATH_EVENTS.includes(on)
     ? []
     : [`${owner} cannot skip bosses on ${on}; only on Hit, Kill and EnemyDeath`]),
-  ...(skip_summons == null || DEATH_EVENTS.includes(on)
+  ...(skip_summons == null || on === TriggerOn.AllyBelow || DEATH_EVENTS.includes(on)
     ? []
-    : [`${owner} cannot skip summons on ${on}; only on Kill and EnemyDeath`]),
+    : [`${owner} cannot skip summons on ${on}; only on Kill, EnemyDeath and AllyBelow`]),
 ];
 
 // The fields of the wax passives (fey-rs#901), as fey-data's validate_trigger and validate_trigger_effect; the status

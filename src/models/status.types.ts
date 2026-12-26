@@ -28,6 +28,8 @@ export enum StatusEffectMechanicType {
   Submerge = "Submerge",
   HitShield = "HitShield",
   ReadyCrit = "ReadyCrit",
+  DoubleHit = "DoubleHit",
+  Invulnerable = "Invulnerable",
 }
 
 export const ALL_STATUS_EFFECT_MECHANIC_TYPES: StatusEffectMechanicType[] =
@@ -72,6 +74,8 @@ export type StatusEffectMechanicInternal =
   | StatusEffectMechanicShield
   | StatusEffectMechanicSubmerge
   | { type: "ReadyCrit" }
+  | { type: "DoubleHit" }
+  | { type: "Invulnerable" }
   | StatusEffectMechanicHitShield;
 
 /** What a CrowdControl status takes away from the afflicted. A slow is a StatChange on MovementSpeedModifier. */
@@ -188,6 +192,8 @@ export type Status = StatusIcon & {
   cannot_be_cleansed?: boolean;
   /** true: the status's strength and duration are its own; the applying skill's power and level do not scale them. Absent = false. */
   fixed_strength?: boolean;
+  /** Size of a shield or each healing tick, from the recipient's maximum Health. */
+  target_health_share?: number;
   /** Damage per stack per second from items, scaled by Attack Power plus Ability Power. */
   passive_strength?: { base: number; power: number };
   /** Seconds every application lasts, whatever applies it (fey-rs #559); an application of it then carries no Chrono duration. */

@@ -39,6 +39,8 @@ export const ALL_PURPOSES: Purpose[] = Object.values(Purpose);
 
 export type Equipment = {
   metadata: Metadata;
+  /** Former entity id in saved equipment. */
+  replaces?: string;
   category: EquipmentCategory;
   quality: QualityType;
   icon_reference: EntityReference; // Image
