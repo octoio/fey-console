@@ -1,13 +1,19 @@
 import { describe, expect, it, vi } from "vitest";
 import { CurseForm } from "@components/properties-editor/curse-form";
-import { Curse, CurseEffect, DEFAULT_BOMB, bombError } from "@models/curse.types";
+import { Curse, CurseEffect, DEFAULT_BOMB, DEFAULT_BOMB_LOOK, bombError, bombLookError } from "@models/curse.types";
 import { fireEvent, render, screen } from "@testing-library/react";
 
-const renderRank = (rank: CurseEffect) => {
+const curse = (ranks: CurseEffect[]): Curse => ({ metadata: { title: "Volatile", description: "" }, order: 0, ranks });
+
+const renderCurse = (entity: Curse) => {
   const onChange = vi.fn();
-  const entity: Curse = { metadata: { title: "Volatile", description: "" }, order: 0, ranks: [rank] };
   render(<CurseForm entity={entity} onChange={onChange} />);
-  return (): CurseEffect => JSON.parse(JSON.stringify(onChange.mock.calls.at(-1)?.[0])).ranks[0];
+  return (): Curse => JSON.parse(JSON.stringify(onChange.mock.calls.at(-1)?.[0]));
+};
+
+const renderRank = (rank: CurseEffect) => {
+  const saved = renderCurse(curse([rank]));
+  return (): CurseEffect => saved().ranks[0];
 };
 
 describe("the bomb of a Volatile rank", { timeout: 30000 }, () => {
@@ -33,11 +39,42 @@ describe("the bomb of a Volatile rank", { timeout: 30000 }, () => {
     expect(saved().bomb).toEqual({ ...DEFAULT_BOMB, fuse_seconds: 2 });
   });
 
-  it("is refused without a name, without volatile and when missing", () => {
+  it("is refused without volatile and when missing", () => {
     expect(bombError({ volatile: 1, bomb: DEFAULT_BOMB })).toBeUndefined();
     expect(bombError({ rate: 1.25 })).toBeUndefined();
     expect(bombError({ volatile: 1 })).toBeDefined();
     expect(bombError({ bomb: DEFAULT_BOMB })).toBeDefined();
-    expect(bombError({ volatile: 1, bomb: { ...DEFAULT_BOMB, title: "" } })).toBeDefined();
+  });
+});
+
+describe("the look of a curse's bombs", { timeout: 30000 }, () => {
+  const bombs = [{ volatile: 1, bomb: DEFAULT_BOMB }];
+
+  it("comes with the first rank that leaves bombs", () => {
+    const saved = renderCurse(curse([{ rate: 1.25 }]));
+    expect(screen.queryByLabelText("bomb title")).toBeNull();
+    fireEvent.change(screen.getByLabelText("rank 1 volatile"), { target: { value: "1" } });
+    expect(saved().bomb_look).toEqual(DEFAULT_BOMB_LOOK);
+  });
+
+  it("goes when no rank leaves bombs any more", () => {
+    const saved = renderCurse({ ...curse([{ rate: 1.25, ...bombs[0] }]), bomb_look: DEFAULT_BOMB_LOOK });
+    fireEvent.change(screen.getByLabelText("rank 1 volatile"), { target: { value: "" } });
+    expect("bomb_look" in saved()).toBe(false);
+  });
+
+  it("is one for every rank and saves its name", () => {
+    const saved = renderCurse({ ...curse([...bombs, ...bombs]), bomb_look: DEFAULT_BOMB_LOOK });
+    fireEvent.change(screen.getByLabelText("bomb title"), { target: { value: "Ember burst" } });
+    expect(saved().bomb_look).toEqual({ ...DEFAULT_BOMB_LOOK, title: "Ember burst" });
+    expect(saved().ranks).toEqual([...bombs, ...bombs]);
+  });
+
+  it("is refused without a name, when missing and when no rank leaves bombs", () => {
+    expect(bombLookError({ ...curse(bombs), bomb_look: DEFAULT_BOMB_LOOK })).toBeUndefined();
+    expect(bombLookError(curse([{ rate: 1.25 }]))).toBeUndefined();
+    expect(bombLookError(curse(bombs))).toBeDefined();
+    expect(bombLookError({ ...curse(bombs), bomb_look: { ...DEFAULT_BOMB_LOOK, title: "" } })).toBeDefined();
+    expect(bombLookError({ ...curse([{ rate: 1.25 }]), bomb_look: DEFAULT_BOMB_LOOK })).toBeDefined();
   });
 });
