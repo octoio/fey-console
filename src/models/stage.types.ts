@@ -46,6 +46,7 @@ export interface DrainWarning {
     sound: EntityReference;
     offset_ticks: number[];
     gain: number;
+    pitched?: boolean;
   }[];
   eye_rows: number;
   eye_columns: number;
@@ -138,6 +139,7 @@ export interface StageLook {
     slab_floor: boolean;
     door_frames: boolean;
     channel_dress: boolean;
+    growth?: boolean;
     /** Wax poured over the stage, more toward its centre: rings from the inner one out. */
     pour?: PourRing[] | null;
   } | null;

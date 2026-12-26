@@ -281,7 +281,7 @@ describe("skill and effect additions", () => {
       hit_count: 5,
       radius: 6,
       angle: 90,
-      behind: true,
+      turned: 180,
     };
     const hit: Pick<
       HitEffect,

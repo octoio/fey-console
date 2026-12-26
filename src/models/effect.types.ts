@@ -55,13 +55,14 @@ export type EffectTargetMechanicRectangle = {
   floor?: boolean;
 };
 
-/** A wedge with its tip on the caster: `angle` is the full opening in degrees (1..360). `behind` turns the axis round. */
+/** A wedge with its tip on the caster: `angle` is the full opening in degrees (1..360). */
 export type EffectTargetMechanicCone = {
   type: EffectTargetMechanicType.Cone;
   hit_count: number;
   radius: number;
   angle: number;
-  behind?: boolean;
+  /** Turns the axis this many degrees to the caster's right (180: behind, negative: left); -180..180, never 0. */
+  turned?: number;
 };
 
 export type EffectTargetMechanicInternal =
@@ -153,6 +154,8 @@ export type HitEffect = {
   gather?: number;
   /** Damage only, not with a knockback: units a surviving target is dragged towards water (positive). */
   pull?: number;
+  /** Damage only, not with a knockback or a pull: units a surviving target is dragged to the caster (positive). */
+  hook?: number;
   /** Damage only: mana the caster gets for each target the hit lands on (positive). */
   mana_on_hit?: number;
   /** Damage only, in (0, 5]: the share of the Health this hit takes from each target that heals the dealer; 1 = all of it. */

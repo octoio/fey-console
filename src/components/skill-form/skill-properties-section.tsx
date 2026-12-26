@@ -18,6 +18,7 @@ import { useSkillStore } from "@store/skill.store";
 import { learnableFreeSkillProblem, triggerFreeSkillProblems } from "@utils/free-skill-check";
 import { releaseError, releaseTarget } from "@utils/release-status";
 import { CardComboFields } from "./card-combo-fields";
+import { SkillBehaviourFields } from "./skill-behaviour-fields";
 import { SkillPresentationFields } from "./skill-presentation-fields";
 
 const { Option } = Select;
@@ -160,6 +161,9 @@ export const SkillPropertiesSection: React.FC = () => {
       </Form.Item>
 
       <SkillPresentationFields entity={entity}
+        onChange={(patch) => updateSkillEntity((current) => withField(current, patch))} />
+
+      <SkillBehaviourFields entity={entity}
         onChange={(patch) => updateSkillEntity((current) => withField(current, patch))} />
 
       <Form.Item label="Skill icon">

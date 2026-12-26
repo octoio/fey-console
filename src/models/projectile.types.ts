@@ -2,13 +2,14 @@ import { EntityReference, Metadata, Vector3 } from "./common.types";
 import { HitEffect, StatusEffect } from "./effect.types";
 import { ProjectileVfx } from "./vfx.types";
 
-export type ProjectileType = "Homing" | "Straight" | "Arc" | "Beam";
+export type ProjectileType = "Homing" | "Straight" | "Arc" | "Beam" | "Closing";
 
 export const ALL_PROJECTILE_TYPES: ProjectileType[] = [
   "Homing",
   "Straight",
   "Arc",
   "Beam",
+  "Closing",
 ];
 
 export type ProjectileModelType = "Pebble" | "Fireball";
@@ -30,7 +31,7 @@ export interface ProjectileImpactStatus {
   status_effect: StatusEffect;
 }
 
-/** What every kind has; the kinds that fly (all but the beam) add a `lifetime`. */
+/** What every kind has; the kinds that fly (all but the beam and the closing walls) add a `lifetime`. */
 export interface ProjectileBase {
   metadata: Metadata;
   type: ProjectileType;
@@ -61,6 +62,9 @@ export interface ProjectileStraight extends Projectile {
   speed: number;
   max_range: number;
   radius: number;
+  /** Each threshold reached at launch adds one distinct target; rising levels. */
+  extra_hits_from_levels?: number[];
+  pair_shock?: { radius: number; impact: (ProjectileImpactHit | ProjectileImpactStatus)[] };
 }
 
 /** A lob: lands on the aimed ground point after `flight_time`, hitting everyone within `radius`. */
@@ -85,11 +89,24 @@ export interface ProjectileBeam extends ProjectileBase {
   melts?: boolean;
 }
 
+/** A ring round the caster that draws in from `from` to `until` metres over its channel; it ends with it, so no `on_end`. */
+export interface ProjectileClosing extends Omit<ProjectileBase, "on_end"> {
+  type: "Closing";
+  from: number;
+  until: number; // below `from`
+  width: number;
+  /** Degrees of the ring left open around the way the cast was aimed (1..359). */
+  gap: number;
+  /** true: what its caster called to its side and touches it is gone, and so is a shelter it touches. */
+  melts?: boolean;
+}
+
 export type ProjectileEntity =
   | ProjectileHoming
   | ProjectileStraight
   | ProjectileArc
-  | ProjectileBeam;
+  | ProjectileBeam
+  | ProjectileClosing;
 
 const baseProjectile = (): Omit<ProjectileBase, "type"> => ({
   metadata: { title: "", description: "" },
@@ -134,5 +151,9 @@ export function createDefaultProjectile(
         range: 10,
         width: 0.8,
       };
+    case "Closing": {
+      const { metadata, model, spawn_offset, max_hit_count, on_impact } = base;
+      return { metadata, model, spawn_offset, max_hit_count, on_impact, type, from: 8, until: 2, width: 1, gap: 60 };
+    }
   }
 }

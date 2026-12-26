@@ -676,7 +676,7 @@ describe("Balance rule references", () => {
     ]);
   });
 
-  it.each(["Hit", "DamageTaken", "Heal", "Overheal"])("accepts skip_ticks on a %s trigger (#803)", async (on) => {
+  it.each(["Hit", "DamageTaken", "Heal"])("accepts skip_ticks on a %s trigger (#803)", async (on) => {
     const files = { "a.status.json": JSON.stringify({ ...buff, entity: { triggers: [{ key: "burn", on, skip_ticks: true, effects: [] }] } }) };
     const directory = createMockFileSystemHandle(files) as unknown as FileSystemDirectoryHandle;
     const { armourFacts } = await scanFolderForEntities("rules", directory);

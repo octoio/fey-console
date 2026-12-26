@@ -8,7 +8,7 @@ describe("createDefaultProjectile", () => {
   it.each(ALL_PROJECTILE_TYPES)("creates a %s projectile", (type) => {
     const projectile = createDefaultProjectile(type);
     expect(projectile.type).toBe(type);
-    if (projectile.type !== "Beam") {
+    if (projectile.type !== "Beam" && projectile.type !== "Closing") {
       expect(projectile.lifetime).toBeGreaterThan(0);
     }
     expect(projectile.max_hit_count).toBeGreaterThanOrEqual(1);

@@ -3,6 +3,7 @@ import { ALL_DAMAGE_KINDS, type DamageKind } from "./effect.types";
 import { StatType } from "./stat.types";
 import { Trigger, TriggerEffect } from "./trigger.types";
 import { StatusVfx, validVfxKey } from "./vfx.types";
+import type { StatusEffect } from "./effect.types";
 import type { StatusIcon } from "./icon.types";
 
 export enum StatusDurationType {
@@ -28,6 +29,9 @@ export enum StatusEffectMechanicType {
   Submerge = "Submerge",
   HitShield = "HitShield",
   DamageDealt = "DamageDealt",
+  Swallow = "Swallow",
+  Open = "Open",
+  Dormant = "Dormant",
 }
 
 export const ALL_STATUS_EFFECT_MECHANIC_TYPES: StatusEffectMechanicType[] =
@@ -62,6 +66,9 @@ export type StatusEffectMechanicControl = {
   mode: StatusControlMode;
   /** Seconds a takeover of a player's body winds up before it lands; Dominate and SwapWithSource name one. */
   windup_secs?: number;
+  possess_hostile?: boolean;
+  /** What the two get while a swap lasts, and the Health share that calls it back. */
+  swap_guard?: { effects: StatusEffect[]; recall_fraction: number };
 };
 
 export type StatusEffectMechanicInternal =
@@ -72,7 +79,10 @@ export type StatusEffectMechanicInternal =
   | StatusEffectMechanicShield
   | StatusEffectMechanicSubmerge
   | StatusEffectMechanicHitShield
-  | StatusEffectMechanicDamageDealt;
+  | StatusEffectMechanicDamageDealt
+  | StatusEffectMechanicSwallow
+  | StatusEffectMechanicOpen
+  | StatusEffectMechanicDormant;
 
 /** What a CrowdControl status takes away from the afflicted. A slow is a StatChange on MovementSpeedModifier. */
 export enum CrowdControlEffect {
@@ -102,6 +112,7 @@ export type StatusEffectMechanicShield = {
 /** Nothing can target or hit the afflicted while it lasts, and it is unseen. */
 export type StatusEffectMechanicSubmerge = {
   type: "Submerge";
+  vanish?: boolean;
 };
 
 /** Each application takes one whole direct hit from a hostile body, then ends (Hard Shell, octoio/fey-rs#664). */
@@ -114,6 +125,27 @@ export type StatusEffectMechanicHitShield = {
 export type StatusEffectMechanicDamageDealt = {
   type: "DamageDealt";
   factor: number;
+};
+
+/** Gulped by its source: `gulp` seconds going down, then a bite every `tick_rate` seconds until digested. */
+export type StatusEffectMechanicSwallow = {
+  type: "Swallow";
+  gulp: number; // 0..5
+  tick_rate: number; // at least 0.1
+  bite: number; // share of maximum Health, in (0, 1]
+  digest: number; // share, in (0, 1]
+  carrier?: StatusEffect;
+};
+
+/** The afflicted can be hurt while it lasts although its character is `closed`. */
+export type StatusEffectMechanicOpen = {
+  type: "Open";
+};
+
+/** The afflicted fights only who hurts it, and is quiet again after `calm` seconds without (at least 0.1). */
+export type StatusEffectMechanicDormant = {
+  type: "Dormant";
+  calm: number;
 };
 
 export enum StatusStackScalingStrategy {
@@ -143,6 +175,8 @@ export type StatusStack = {
   full_stack?: StatusFullStackRule;
   /** true: every application adds a stack with no cap (give size 1) and resets the duration of the whole stack. */
   accumulate?: boolean;
+  /** true: a new application resets the duration of the whole stack, below size as well as at it. */
+  renews?: boolean;
   /** Magnitude of each stack by position (the last entry for any further one) instead of the one it was applied with. */
   magnitudes?: number[];
   /** true: the stack fades by itself, one stack per duration of the latest application. */
@@ -170,7 +204,21 @@ export type Patch = {
   vfx: string;
 };
 
+export const AI_OWNERS = ["Player", "Unowned"] as const;
+
+/** What a bot takes an application to be worth, and on whom. */
+export type AiValue = {
+  owner: typeof AI_OWNERS[number];
+  damage?: number;
+  threat?: number;
+  control?: number;
+  min_hostiles?: number;
+  health_below?: number; // share, in (0, 1]
+  require_attacker?: boolean;
+};
+
 export type Status = StatusIcon & {
+  ai_value?: AiValue;
   enrage_badge?: boolean | null;
   metadata: {
     title: string;
@@ -203,6 +251,8 @@ export type Status = StatusIcon & {
   way_out?: string;
   /** true: the status's strength and duration are its own; the applying skill's power and level do not scale them. Absent = false. */
   fixed_strength?: boolean;
+  /** Damage per stack per second from items, scaled by Attack Power plus Ability Power. */
+  passive_strength?: { base: number; power: number };
   /** Seconds every application lasts, whatever applies it (fey-rs #559); an application of it then carries no Chrono duration. */
   duration?: number;
 };
@@ -233,6 +283,16 @@ export function statusVfxProblem({ vfx, kind }: Status) {
   if (!kind || !ALL_DAMAGE_KINDS.includes(kind)) return "A status with VFX requires a valid kind.";
 }
 
+// As fey-data validates ai_value and passive_strength
+export function statusValueProblem({ ai_value, passive_strength }: Status) {
+  if (ai_value?.min_hostiles != null && !(ai_value.min_hostiles >= 0))
+    return "ai_value.min_hostiles cannot be below 0.";
+  const share = ai_value?.health_below;
+  if (share != null && !(share > 0 && share <= 1)) return "ai_value.health_below must be in (0, 1].";
+  if (passive_strength && !(passive_strength.base > 0 && passive_strength.power > 0))
+    return "passive_strength needs base and power above 0.";
+}
+
 export const invalidEnrageBadge = (status: Status) =>
   status.enrage_badge != null && typeof status.enrage_badge !== "boolean";
 
@@ -241,8 +301,8 @@ const positive = (value: unknown) => typeof value === "number" && Number.isFinit
 const whole = (value: number) => Math.abs(value - Math.round(value)) < 1e-6;
 
 // No hit fired a patch, so a hit takes no trigger share
-function pulses({ hit, status, skill, summon, echo, spread, imbue, imbued, card_combo, exclude_other }: TriggerEffect) {
-  if (skill || summon || echo || spread || imbue || imbued != null || card_combo != null || exclude_other != null || (hit && status)) return false;
+function pulses({ hit, status, skill, summon, echo, spread, imbue, imbued, collapse, per_stack, stacks, gold, most_hurt, card_combo, exclude_other }: TriggerEffect) {
+  if (skill || summon || echo || spread || imbue || imbued != null || collapse || per_stack || stacks != null || gold != null || most_hurt != null || card_combo != null || exclude_other != null || (hit && status)) return false;
   if (hit && hit.trigger_share != null) return false;
   const effect = hit ?? status;
   return effect?.target_mechanic?.type === "Selected" && effect.target === "Enemy";
@@ -262,7 +322,7 @@ function patchProblem({ when, radius, delay, every, seconds, effects, vfx }: Pat
       return "seconds must be a whole multiple of every.";
   }
   if (!Array.isArray(effects) || !effects.length || !effects.every(pulses))
-    return "effects must be hits or statuses on the Selected Enemy, with no skill, summon, echo, spread, imbue, card combo, excluded target or trigger share.";
+    return "effects must be hits or statuses on the Selected Enemy, with no skill, summon, echo, spread, imbue, collapse, gold, count of stacks, most hurt, card combo, excluded target or trigger share.";
   if (!validVfxKey(vfx)) return "vfx must be a lowercase effect key.";
 }
 

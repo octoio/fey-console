@@ -1,7 +1,8 @@
 import type { EntityReference } from "@models/common.types";
 import { ALL_DAMAGE_KINDS } from "@models/effect.types";
 import type { Status } from "@models/status.types";
-import { Trigger, TriggerEffect, TriggerOn } from "@models/trigger.types";
+import { TriggerEffect, TriggerOn } from "@models/trigger.types";
+import { effectsOf, ownedTriggers, type EntityJson } from "@utils/owned-triggers";
 
 /**
  * The spread and imbue effects of a trigger (fey-rs#967), the same as fey-data's `validate_trigger_effect`,
@@ -10,9 +11,7 @@ import { Trigger, TriggerEffect, TriggerOn } from "@models/trigger.types";
  * itself; an imbued hit has no kind of its own and an imbue beside it.
  */
 
-type Json = { type?: string; id?: string; key?: string; entity?: Record<string, unknown> };
-
-const DOES = ["hit", "status", "skill", "summon", "echo", "spread", "imbue"] as const;
+const DOES = ["hit", "status", "skill", "summon", "echo", "spread", "imbue", "collapse", "gold"] as const;
 
 function effectProblems(on: TriggerOn, effect: TriggerEffect): string[] {
   const { hit, spread, imbue, imbued } = effect;
@@ -35,19 +34,18 @@ export class ImbueRules {
   private marks: { where: string; marks: EntityReference[] }[] = [];
   private found: string[] = [];
 
-  collect({ type, id, key, entity }: Json) {
-    if (!entity) return;
-    if (type === "Status" && id) this.statuses[id] = entity as unknown as Status;
-    if (!Array.isArray(entity.triggers)) return;
-    const where = `${type} ${key}`;
-    const triggers = entity.triggers as Trigger[];
-    const effects = triggers.flatMap((trigger) => (Array.isArray(trigger.effects) ? trigger.effects : []));
-    for (const trigger of triggers)
-      for (const effect of Array.isArray(trigger.effects) ? trigger.effects : [])
-        this.found.push(...effectProblems(trigger.on, effect).map((problem) => `${where}: ${trigger.key}: ${problem}`));
-    if (effects.some(({ imbued }) => imbued) && !effects.some(({ imbue }) => imbue))
-      this.found.push(`${where}: an imbued hit needs an imbue beside it`);
-    for (const { imbue } of effects) if (imbue?.marks) this.marks.push({ where, marks: imbue.marks });
+  collect(json: EntityJson) {
+    const { type, id, entity } = json;
+    if (type === "Status" && id && entity) this.statuses[id] = entity as unknown as Status;
+    for (const { where, triggers } of ownedTriggers(json)) {
+      const effects = triggers.flatMap(effectsOf);
+      for (const trigger of triggers)
+        for (const effect of effectsOf(trigger))
+          this.found.push(...effectProblems(trigger.on, effect).map((problem) => `${where}: ${trigger.key}: ${problem}`));
+      if (effects.some(({ imbued }) => imbued) && !effects.some(({ imbue }) => imbue))
+        this.found.push(`${where}: an imbued hit needs an imbue beside it`);
+      for (const { imbue } of effects) if (imbue?.marks) this.marks.push({ where, marks: imbue.marks });
+    }
   }
 
   private markProblems(marks: EntityReference[]): string[] {

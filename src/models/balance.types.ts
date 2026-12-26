@@ -8,6 +8,9 @@ import { QualityType } from "./quality.types";
 import { StatType } from "./stat.types";
 import { StatusDuration } from "./status.types";
 import { Trigger, TriggerOn } from "./trigger.types";
+import type { LightLook } from "./quest.types";
+import type { Gloom } from "./stage.types";
+import type { VfxElement } from "./vfx.types";
 
 export type FactionRelationKind = "Hostile" | "Friendly";
 export interface FactionRelation {
@@ -24,6 +27,13 @@ export interface FactionRelation {
  */
 export interface Balance {
   metadata: Metadata;
+  /** Shown where a bubble absorbs a projectile; absent: nothing. */
+  projectile_absorbed_fx?: { effect: string; element: VfxElement };
+  /** The light looks a quest can send a stage to, each once. */
+  light_looks: LightLookDef[];
+  /** The most derived Health of a priority healer add; absent = 100. */
+  priority_add_max_health?: number;
+  ward_factions?: Faction[];
   player_character: EntityReference;
   starting_stage: EntityReference;
   faction_relations: FactionRelation[];
@@ -70,6 +80,23 @@ export interface Balance {
   interact: BalanceInteract;
   /** The authored mean hit the balance model is calibrated to (H211). */
   reference_hit: BalanceReferenceHit;
+}
+
+/** What one light look is: intensities as shares of the stage's, colours and sun angles of its own. */
+export interface LightLookDef {
+  look: LightLook;
+  moon: number;
+  ambient: number;
+  lamps: number;
+  moon_colour: [number, number, number];
+  ambient_colour: [number, number, number];
+  /** Elevation and turn, in degrees. */
+  sun: [number, number];
+  sky?: [number, number, number];
+  /** true: the stage goes dark and the party carries lanterns. Absent = false. */
+  dark?: boolean;
+  /** The gloom a dark look brings; absent: the stage's own, if any. */
+  gloom?: Gloom;
 }
 
 /** The mean damage entry of the skills an Adventurer can use, measured in the shipped data (H211). */

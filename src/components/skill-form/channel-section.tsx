@@ -34,7 +34,7 @@ export const ChannelSection: React.FC = () => {
     };
 
   /** Sets a field the channel may leave out; an empty box or a switch turned off takes it away. */
-  const setOptional = <K extends "duration" | "walk_speed" | "held">(
+  const setOptional = <K extends "duration" | "walk_speed" | "held" | "track_target">(
     field: K,
     value: SkillChannel[K] | null,
   ) => {
@@ -103,6 +103,13 @@ export const ChannelSection: React.FC = () => {
                 setOptional("walk_speed", v == null ? null : asNumber(v))
               }
               aria-label="Walk Speed"
+            />
+          </Form.Item>
+          <Form.Item label="A bot keeps its aim on the target">
+            <Switch
+              checked={channel.track_target === true}
+              onChange={(on) => setOptional("track_target", on || null)}
+              aria-label="Track target"
             />
           </Form.Item>
           <Form.Item label="Lasts while the key is held">
