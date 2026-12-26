@@ -22,6 +22,7 @@ vi.mock("@utils/node-operations", () => ({
 
 // Mock node-common components
 vi.mock("@components/node-common", () => ({
+  AlongField: () => null,
   createNodeComponent: ({
     nodeType,
     backgroundColor,

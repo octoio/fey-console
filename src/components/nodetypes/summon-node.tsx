@@ -1,6 +1,7 @@
 import { Input, InputNumber, Space } from "antd";
 import { NodeProps } from "reactflow";
 import {
+  AlongField,
   createNodeComponent,
   NODE_COLORS,
   NodeEntityReference,
@@ -91,6 +92,8 @@ export const SummonNode = createNodeComponent({
             </NodeInteractive>
           </Space>
         </NodeField>
+
+        <AlongField value={data.along} onChange={(along) => updateNodeData({ along })} />
 
         <NodeField label="Group (what the limit counts)">
           <NodeInteractive>

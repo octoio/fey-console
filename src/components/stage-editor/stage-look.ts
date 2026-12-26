@@ -154,6 +154,8 @@ function checkGround(problems: string[], look: StageLook) {
       ["rock_shell", "slab_floor", "door_frames", "channel_dress"],
       "boolean",
     );
+    if (dress.growth != null && typeof dress.growth !== "boolean")
+      problems.push("Set look.dress.growth to true or false.");
     checkPour(problems, dress.pour);
   }
   checkTint(problems, look.tint);
@@ -190,6 +192,8 @@ function checkDrainWarning(problems: string[], warning: StageLook["drain_warning
     const at = `${path}.sounds[${i}]`;
     if (!validReference(sound?.sound, EntityType.Sound)) problems.push(`Invalid Sound reference in ${at}.sound.`);
     if (!Number.isFinite(sound?.gain) || sound.gain < 0) problems.push(`Set ${at}.gain to zero or greater.`);
+    if (sound?.pitched != null && typeof sound.pitched !== "boolean")
+      problems.push(`Set ${at}.pitched to true or false.`);
     const ticks = sound?.offset_ticks;
     if (!Array.isArray(ticks) || !ticks.length ||
         !ticks.every((tick, j) => Number.isInteger(tick) && tick >= 0 && (!j || tick > ticks[j - 1])))

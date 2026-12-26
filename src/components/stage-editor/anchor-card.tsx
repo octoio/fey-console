@@ -15,6 +15,17 @@ import { MerchantFields } from "./merchant-fields";
 
 const { Text } = Typography;
 
+const BODY_LABELS: Record<Exclude<AnchorType, AnchorType.SpawnPoint | AnchorType.Portal>, string> = {
+  [AnchorType.Zone]: "zone",
+  [AnchorType.QuestBoard]: "quest board",
+  [AnchorType.LampPost]: "lamp post",
+  [AnchorType.HealingShrine]: "shrine",
+  [AnchorType.SacrificeShrine]: "sacrifice shrine",
+  [AnchorType.Lever]: "lever",
+  [AnchorType.Merchant]: "merchant",
+  [AnchorType.Chest]: "chest",
+};
+
 interface AnchorCardProps {
   definition: AnchorEntityDefinition;
   isNew: boolean;
@@ -198,6 +209,7 @@ export const AnchorCard: React.FC<AnchorCardProps> = ({
         {(anchor.type === AnchorType.QuestBoard ||
           anchor.type === AnchorType.LampPost ||
           anchor.type === AnchorType.HealingShrine ||
+          anchor.type === AnchorType.Lever ||
           anchor.type === AnchorType.SacrificeShrine) && (
           <Space wrap>
             <Text strong>model</Text>
@@ -212,32 +224,14 @@ export const AnchorCard: React.FC<AnchorCardProps> = ({
                     ? "lamp post"
                     : anchor.type === AnchorType.SacrificeShrine
                       ? "sacrifice shrine"
-                      : "shrine"
+                      : anchor.type === AnchorType.Lever
+                        ? "lever"
+                        : "shrine"
               } model`}
               onChange={(event) =>
                 updateAnchor({ ...anchor, model: event.target.value })
               }
             />
-            {(anchor.type === AnchorType.LampPost ||
-              anchor.type === AnchorType.SacrificeShrine) && (
-              <>
-                <Text strong>body</Text>
-                <InputNumber
-                  size="small"
-                  min={0.1}
-                  step={0.1}
-                  value={anchor.body}
-                  aria-label={`${definition.key} ${
-                    anchor.type === AnchorType.LampPost
-                      ? "lamp post"
-                      : "sacrifice shrine"
-                  } body`}
-                  onChange={(body) =>
-                    updateAnchor({ ...anchor, body: body ?? undefined })
-                  }
-                />
-              </>
-            )}
             {anchor.type === AnchorType.HealingShrine && (
               <>
                 <Text strong>price</Text>
@@ -253,6 +247,22 @@ export const AnchorCard: React.FC<AnchorCardProps> = ({
                 />
               </>
             )}
+          </Space>
+        )}
+
+        {/* Every anchor that is a thing on the ground can have a solid foot */}
+        {anchor.type !== AnchorType.SpawnPoint && anchor.type !== AnchorType.Portal && (
+          <Space wrap>
+            <Text strong>body</Text>
+            <InputNumber
+              size="small"
+              min={0.1}
+              step={0.1}
+              placeholder="not solid"
+              value={anchor.body}
+              aria-label={`${definition.key} ${BODY_LABELS[anchor.type]} body`}
+              onChange={(body) => updateAnchor(dropUndefined({ ...anchor, body: body ?? undefined }))}
+            />
           </Space>
         )}
 

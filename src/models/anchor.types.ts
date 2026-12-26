@@ -38,6 +38,7 @@ export interface AnchorZone extends AnchorBound {
   radius: number; // min 0.1
   color: Color;
   models?: string[]; // keys of the pack props the zone can stand as; absent = a bare disc
+  body?: number; // radius of its solid foot (min 0.1); absent = not solid
 }
 
 export interface AnchorSpawnPoint extends AnchorBound {
@@ -53,6 +54,7 @@ export interface AnchorPortal extends AnchorBound {
 export interface AnchorQuestBoard extends AnchorBase {
   type: AnchorType.QuestBoard;
   model: string; // key of the pack prop that stands there (min length 1)
+  body?: number; // radius of its solid foot (min 0.1); absent = not solid
 }
 
 export interface AnchorLampPost extends AnchorBound {
@@ -65,6 +67,7 @@ export interface AnchorHealingShrine extends AnchorBound {
   type: AnchorType.HealingShrine;
   model: string; // key of the pack prop that stands there (min length 1)
   price: number; // gold each living player of the party pays for one use (min 1); fixed, never grows with level or tier
+  body?: number; // radius of its solid foot (min 0.1); absent = not solid
 }
 
 // The Whispering Shrine (#541): a player gives a price (Health, gold or an item) for an answer.
@@ -78,6 +81,7 @@ export interface AnchorSacrificeShrine extends AnchorBound {
 export interface AnchorLever extends AnchorBound {
   type: AnchorType.Lever;
   model: string; // key of the pack prop that stands there (min length 1)
+  body?: number; // radius of its solid foot (min 0.1); absent = not solid
 }
 
 /** A guarded chest in the generated Treasure room: each member of the party gets one piece when it is opened. */
@@ -86,6 +90,7 @@ export interface AnchorChest extends AnchorBound {
   model: string; // key of the pack prop that stands there (min length 1)
   min_quality: QualityType; // the floor of each piece (Uncommon..Epic)
   guard: EntityReference; // the SpawnPoint anchor of the same stage whose monsters guard it
+  body?: number; // radius of its solid foot (min 0.1); absent = not solid
 }
 
 /** The gold the merchant asks for a piece of each rarity (a bare item counts as Common). */
@@ -123,6 +128,7 @@ export type MerchantGrateful = {
 export interface AnchorMerchant extends AnchorBase {
   type: AnchorType.Merchant;
   model: string; // key of the pack prop that stands there (min length 1)
+  body?: number; // radius of its solid foot (min 0.1); absent = not solid
   keeper: EntityReference; // the Character who keeps the shop: the village figure is him, and the shop is shut while he is away or lost (fey-rs#675)
   prices: RarityPrices;
   sell_fraction: number; // 0..1: the share of the price she pays for a piece

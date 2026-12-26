@@ -31,6 +31,7 @@ import { SequenceNode } from "./nodetypes/sequence-node";
 import { SoundNode } from "./nodetypes/sound-node";
 import { StatusNode } from "./nodetypes/status-node";
 import { SummonNode } from "./nodetypes/summon-node";
+import { TrapNode } from "./nodetypes/trap-node";
 
 const { Title, Text } = Typography;
 
@@ -73,6 +74,7 @@ export const ExecutionTreeEditor: React.FC = () => {
         [SkillActionNodeType.CallDrain]: CallDrainNode,
         [SkillActionNodeType.Cleanse]: CleanseNode,
         [SkillActionNodeType.AttackVoice]: AttackVoiceNode,
+        [SkillActionNodeType.Trap]: TrapNode,
       }) as Record<SkillActionNodeType, React.FC<NodeProps>>,
     [],
   );

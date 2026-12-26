@@ -3,6 +3,7 @@ import { ALL_DAMAGE_KINDS, type DamageKind } from "./effect.types";
 import { StatType } from "./stat.types";
 import { Trigger, TriggerEffect } from "./trigger.types";
 import { StatusVfx, validVfxKey } from "./vfx.types";
+import type { StatusEffect } from "./effect.types";
 import type { StatusIcon } from "./icon.types";
 
 export enum StatusDurationType {
@@ -28,6 +29,9 @@ export enum StatusEffectMechanicType {
   Submerge = "Submerge",
   HitShield = "HitShield",
   DamageDealt = "DamageDealt",
+  Swallow = "Swallow",
+  Open = "Open",
+  Dormant = "Dormant",
 }
 
 export const ALL_STATUS_EFFECT_MECHANIC_TYPES: StatusEffectMechanicType[] =
@@ -62,6 +66,9 @@ export type StatusEffectMechanicControl = {
   mode: StatusControlMode;
   /** Seconds a takeover of a player's body winds up before it lands; Dominate and SwapWithSource name one. */
   windup_secs?: number;
+  possess_hostile?: boolean;
+  /** What the two get while a swap lasts, and the Health share that calls it back. */
+  swap_guard?: { effects: StatusEffect[]; recall_fraction: number };
 };
 
 export type StatusEffectMechanicInternal =
@@ -72,7 +79,10 @@ export type StatusEffectMechanicInternal =
   | StatusEffectMechanicShield
   | StatusEffectMechanicSubmerge
   | StatusEffectMechanicHitShield
-  | StatusEffectMechanicDamageDealt;
+  | StatusEffectMechanicDamageDealt
+  | StatusEffectMechanicSwallow
+  | StatusEffectMechanicOpen
+  | StatusEffectMechanicDormant;
 
 /** What a CrowdControl status takes away from the afflicted. A slow is a StatChange on MovementSpeedModifier. */
 export enum CrowdControlEffect {
@@ -102,6 +112,7 @@ export type StatusEffectMechanicShield = {
 /** Nothing can target or hit the afflicted while it lasts, and it is unseen. */
 export type StatusEffectMechanicSubmerge = {
   type: "Submerge";
+  vanish?: boolean;
 };
 
 /** Each application takes one whole direct hit from a hostile body, then ends (Hard Shell, octoio/fey-rs#664). */
@@ -114,6 +125,27 @@ export type StatusEffectMechanicHitShield = {
 export type StatusEffectMechanicDamageDealt = {
   type: "DamageDealt";
   factor: number;
+};
+
+/** Gulped by its source: `gulp` seconds going down, then a bite every `tick_rate` seconds until digested. */
+export type StatusEffectMechanicSwallow = {
+  type: "Swallow";
+  gulp: number; // 0..5
+  tick_rate: number; // at least 0.1
+  bite: number; // share of maximum Health, in (0, 1]
+  digest: number; // share, in (0, 1]
+  carrier?: StatusEffect;
+};
+
+/** The afflicted can be hurt while it lasts although its character is `closed`. */
+export type StatusEffectMechanicOpen = {
+  type: "Open";
+};
+
+/** The afflicted fights only who hurts it, and is quiet again after `calm` seconds without (at least 0.1). */
+export type StatusEffectMechanicDormant = {
+  type: "Dormant";
+  calm: number;
 };
 
 export enum StatusStackScalingStrategy {
@@ -172,7 +204,21 @@ export type Patch = {
   vfx: string;
 };
 
+export const AI_OWNERS = ["Player", "Unowned"] as const;
+
+/** What a bot takes an application to be worth, and on whom. */
+export type AiValue = {
+  owner: typeof AI_OWNERS[number];
+  damage?: number;
+  threat?: number;
+  control?: number;
+  min_hostiles?: number;
+  health_below?: number; // share, in (0, 1]
+  require_attacker?: boolean;
+};
+
 export type Status = StatusIcon & {
+  ai_value?: AiValue;
   enrage_badge?: boolean | null;
   metadata: {
     title: string;
@@ -235,6 +281,16 @@ export function statusVfxProblem({ vfx, kind }: Status) {
   if (!validVfxKey(vfx.effect))
     return "vfx.effect must be a lowercase effect key.";
   if (!kind || !ALL_DAMAGE_KINDS.includes(kind)) return "A status with VFX requires a valid kind.";
+}
+
+// As fey-data validates ai_value and passive_strength
+export function statusValueProblem({ ai_value, passive_strength }: Status) {
+  if (ai_value?.min_hostiles != null && !(ai_value.min_hostiles >= 0))
+    return "ai_value.min_hostiles cannot be below 0.";
+  const share = ai_value?.health_below;
+  if (share != null && !(share > 0 && share <= 1)) return "ai_value.health_below must be in (0, 1].";
+  if (passive_strength && !(passive_strength.base > 0 && passive_strength.power > 0))
+    return "passive_strength needs base and power above 0.";
 }
 
 export const invalidEnrageBadge = (status: Status) =>

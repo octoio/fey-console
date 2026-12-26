@@ -123,6 +123,11 @@ vi.mock("@store/skill.store", () => ({
 
 // Mock node-operations utility
 vi.mock("@utils/node-operations", () => ({
+  useNodeOperations: vi.fn(() => ({
+    updateNodeData: vi.fn(),
+    handleNameChange: vi.fn(),
+    handleNodeDelete: vi.fn(),
+  })),
   createNodeDataHandler: vi.fn((id, data, property) => ({
     data: data || {
       hit_type: HitType.Damage,

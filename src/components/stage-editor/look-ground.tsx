@@ -273,7 +273,7 @@ export function Dressing({ look, set }: LookProps) {
         {(dress, change) => (
           <Space direction="vertical">
             <Space wrap>
-              {(["rock_shell", "slab_floor", "door_frames", "channel_dress"] as const).map((key) => (
+              {(["rock_shell", "slab_floor", "door_frames", "channel_dress", "growth"] as const).map((key) => (
                 <Checkbox
                   key={key}
                   checked={dress[key] === true}

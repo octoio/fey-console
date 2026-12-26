@@ -9,6 +9,8 @@ import {
   presentationRoles,
   strikeCues,
   skillPresentationProblem,
+  chargeProblem,
+  SINGLE_CHILD_NODE_TYPES,
   type Skill,
 } from "@models/skill.types";
 import type { ManaFacts } from "./free-skill-check";
@@ -89,6 +91,23 @@ type Action = {
   radius?: number;
 };
 
+// As fey-data's validate_trap_node: what runs where a trap is set off has no caster to start from
+function atAPlace(node: unknown): boolean {
+  if (!isActionNode(node)) return false;
+  if (node.type === "Sequence" || node.type === "Parallel")
+    return Array.isArray(node.children) && node.children.every(atAPlace);
+  if (node.type === "Delay" || node.type === "Sound" || node.type === "Bubble") return true;
+  if (!["Hit", "Status", "Interrupt", "Cleanse"].includes(node.type)) return false;
+  const at = mechanic(node as Action)?.type;
+  return node.along === undefined && (at === "Circle" || at === "Self" || at === "Team");
+}
+
+function throwsTrap(node: unknown): boolean {
+  if (!isActionNode(node)) return false;
+  return node.type === "Trap" || throwsTrap(node.child) ||
+    (Array.isArray(node.children) && node.children.some(throwsTrap));
+}
+
 // Validate only action nodes, leaving embedded effects and other payloads alone.
 function visit(
   node: unknown,
@@ -99,7 +118,9 @@ function visit(
   const { type } = node;
   const error = sources && fieldProblem(node, type, sources);
   if (error) return error;
-  if (type === "Requirement") return visit(node.child, sources, leaves);
+  if (type === "Trap" && node.child !== undefined && !atAPlace(node.child))
+    return `${node.name || type}: a trap holds only what happens at a place: no shot, move, summon, cast time, line, cone or other trap.`;
+  if (SINGLE_CHILD_NODE_TYPES.includes(type)) return visit(node.child, sources, leaves);
   if (type === "Sequence" || type === "Parallel") {
     if (!Array.isArray(node.children))
       return `${type} requires an array of child action nodes.`;
@@ -217,14 +238,23 @@ function actionTimingProblem(node: Action, skill: Skill, requirement?: string) {
     return requirement;
 }
 
+// What the whole skill is held to, before its nodes' roles; fills `leaves` with its action nodes
+function skillProblem(skill: Skill, leaves: Action[]) {
+  const problem =
+    visit(skill.execution_root, new Set(), leaves) ??
+    skillPresentationProblem(skill) ??
+    chargeProblem(skill);
+  if (problem) return problem;
+  if (skill.target_type !== "Position" && throwsTrap(skill.execution_root))
+    return "A trap is thrown at the ground: the skill needs a Position target.";
+}
+
 // Graph export uses the folder scan. JSON save resolves the same source from disk.
 export function actionProblem<
   T extends string | undefined | Promise<string | undefined>,
 >(skill: Skill, checkProjectile: (id: string) => T, requirement?: string): string | T | undefined {
   const leaves: Action[] = [];
-  const problem =
-    visit(skill.execution_root, new Set(), leaves) ??
-    skillPresentationProblem(skill);
+  const problem = skillProblem(skill, leaves);
   if (problem) return problem;
   const ground = skill.target_type === "Position" && skill.channel == null;
   let projectileId: string | undefined;

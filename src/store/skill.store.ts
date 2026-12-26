@@ -30,6 +30,7 @@ import {
   SkillEntityDefinition,
   SkillMoveMode,
   SkillTargetType,
+  SINGLE_CHILD_NODE_TYPES,
 } from "@models/skill.types";
 import { actionProblem, authoredStrike, strikeRequirement, isActionNode, projectileProblem, type PreviewProjectile } from "@utils/action-presentation";
 import { ManaFacts, emptyManaFacts, withSkillCost } from "@utils/free-skill-check";
@@ -196,12 +197,8 @@ const convertExecutionTreeToFlow = (
       });
     }
 
-    // Process single child for requirement nodes
-    if (
-      node.type === SkillActionNodeType.Requirement &&
-      "child" in node &&
-      node.child
-    ) {
+    // Process the single child of requirement and trap nodes
+    if (SINGLE_CHILD_NODE_TYPES.includes(node.type) && "child" in node && node.child) {
       const childPos = {
         x: position.x,
         y: position.y + 200,
@@ -215,6 +212,10 @@ const convertExecutionTreeToFlow = (
   processNode(executionTree);
   return { nodes, edges };
 };
+
+// A single-child node that has its child takes no other: it would be left out of the saved tree
+const isFull = (node: Node, edges: Edge[]) =>
+  SINGLE_CHILD_NODE_TYPES.includes(node.type ?? "") && edges.some((edge) => edge.source === node.id);
 
 // Convert React Flow nodes and edges back to skill execution tree
 const convertFlowToExecutionTree = (
@@ -267,20 +268,12 @@ const convertFlowToExecutionTree = (
       } as SkillActionNode;
     }
 
-    // Handle Requirement nodes with single child
-    if (treeNode.type === SkillActionNodeType.Requirement) {
-      const childEdges = edges.filter((e) => e.source === nodeId);
-
-      if (childEdges.length > 0) {
-        // Requirement nodes should have only one child
-        const childId = childEdges[0].target;
-        const child = buildTree(childId);
-
-        return {
-          ...treeNode,
-          child,
-        } as SkillActionNode;
-      }
+    // Nodes with a single child: the edge says which, and without one the loaded child is gone
+    if (SINGLE_CHILD_NODE_TYPES.includes(treeNode.type)) {
+      const childEdge = edges.find((e) => e.source === nodeId);
+      const rest = { ...treeNode } as SkillActionNode & { child?: SkillActionNode };
+      delete rest.child;
+      return (childEdge ? { ...rest, child: buildTree(childEdge.target) } : rest) as SkillActionNode;
     }
 
     return treeNode;
@@ -373,20 +366,11 @@ export const useSkillStore = create<SkillEditorState>()(
       onConnect: (connection) => {
         const { nodes, edges } = get();
 
-        // Check if the source node is a Requirement node
+        // Check if the source node takes a single child
         const sourceNode = nodes.find((n) => n.id === connection.source);
-        if (sourceNode && sourceNode.type === SkillActionNodeType.Requirement) {
-          // Check if the requirement node already has a child
-          const existingChildren = edges.filter(
-            (e) => e.source === connection.source,
-          );
-          if (existingChildren.length > 0) {
-            // Requirement nodes can only have one child - reject the connection
-            console.warn(
-              "Requirement nodes can only have one child connection",
-            );
-            return;
-          }
+        if (sourceNode && isFull(sourceNode, edges)) {
+          console.warn(`${sourceNode.type} nodes can only have one child connection`);
+          return;
         }
 
         set(
@@ -458,6 +442,12 @@ export const useSkillStore = create<SkillEditorState>()(
 
       addNode: (nodeType, parentId) => {
         if (nodeType === SkillActionNodeType.Bubble) return;
+        // A second child of a single-child node would be left out of the saved tree
+        const parent = get().nodes.find((node) => node.id === parentId);
+        if (parent && isFull(parent, get().edges)) {
+          console.warn(`${parent.type} nodes can only have one child connection`);
+          return;
+        }
         // Create a new node of the specified type
         const newNodeId = generateId();
 
@@ -612,6 +602,14 @@ export const useSkillStore = create<SkillEditorState>()(
               type: EffectTargetMechanicType.Selected,
             };
             newNode.data.target = EffectTarget.Ally;
+            break;
+          case SkillActionNodeType.Trap:
+            newNode.data.model = "";
+            newNode.data.flight = 0.5;
+            newNode.data.arm = 0.5;
+            newNode.data.lifetime = 30;
+            newNode.data.radius = 1;
+            newNode.data.set_off_by = "Enemy";
             break;
           case SkillActionNodeType.Requirement:
             newNode.data.requirements = {

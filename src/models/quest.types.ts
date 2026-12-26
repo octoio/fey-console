@@ -4,6 +4,7 @@ import { Color, EntityReference, EntityType, IntRange, Metadata, validReference 
 import { Spawn } from "./spawn.types";
 import { StatType } from "./stat.types";
 import { ALL_STATUS_DURATION_TYPES, StatusDuration } from "./status.types";
+import type { StatusEffect } from "./effect.types";
 
 // Quest difficulty entity
 // Normal is the one base tier of a run; Custom is the lobby's own, whose tier record is where the
@@ -75,7 +76,7 @@ export type QuestConditionType =
 export interface QuestConditionKillSpecific {
   type: "KillSpecific";
   character_types: CharacterType[]; // min 1
-  character?: EntityReference; // Character: only deaths of this definition count
+  characters?: EntityReference[]; // Character: only deaths of these definitions count
   amount: number; // min 1
 }
 
@@ -132,23 +133,28 @@ export type QuestCondition =
   | QuestConditionEscort;
 
 // Actions: fire-and-forget world mutations (no rollback)
-export type QuestActionType =
-  | "Spawn"
-  | "ActivateAnchor"
-  | "DeactivateAnchor"
-  | "ActivatePortalToStage"
-  | "ActivatePortalToQuestStage"
-  | "OpenGate"
-  | "Message"
-  | "EnableQuestBoardQuest"
-  | "StartEscalation"
-  | "StartReinforcements"
-  | "StartDrains"
-  | "StopDrains"
-  | "SpawnAtRemains"
-  | "Call"
-  | "Rehome"
-  | "SetLight";
+export const ALL_QUEST_ACTION_TYPES = [
+  "Spawn",
+  "ActivateAnchor",
+  "DeactivateAnchor",
+  "ActivatePortalToStage",
+  "ActivatePortalToQuestStage",
+  "OpenGate",
+  "Message",
+  "EnableQuestBoardQuest",
+  "StartEscalation",
+  "StartReinforcements",
+  "StartDrains",
+  "StopDrains",
+  "SpawnAtRemains",
+  "Call",
+  "Rehome",
+  "SetLight",
+  "ApplyEffects",
+  "QuietArea",
+  "OfferItems",
+] as const;
+export type QuestActionType = typeof ALL_QUEST_ACTION_TYPES[number];
 
 export interface QuestActionSpawn {
   type: "Spawn";
@@ -168,8 +174,8 @@ export interface QuestActionDeactivateAnchor {
 export interface QuestActionActivatePortalToStage {
   type: "ActivatePortalToStage";
   anchor: EntityReference; // Anchor
-  /** Set: the portal opens where the latest dead character of this definition fell. */
-  remains_of?: EntityReference; // Character
+  /** Set: the portal opens where the latest dead of these characters fell. */
+  remains_of?: EntityReference[]; // Character
   destination: EntityReference; // Stage
 }
 
@@ -281,6 +287,27 @@ export interface QuestActionSetLight {
   seconds: number; // 0..600
 }
 
+// Every living character of `characters` gets the `effects` (each on itself) once
+export interface QuestActionApplyEffects {
+  type: "ApplyEffects";
+  characters: EntityReference[]; // Character, min 1
+  effects: StatusEffect[]; // min 1, Self, no dispel
+}
+
+// Nothing arrives within `radius` of `anchor` any more, and the living `fells` standing there go with it
+export interface QuestActionQuietArea {
+  type: "QuietArea";
+  anchor: EntityReference; // Anchor
+  radius: number; // min 1
+  fells: EntityReference[]; // Character
+}
+
+// Every run member picks one of `items`
+export interface QuestActionOfferItems {
+  type: "OfferItems";
+  items: EntityReference[]; // Equipment or Weapon, 1 to 3, no two the same
+}
+
 export type QuestAction =
   | QuestActionSpawn
   | QuestActionActivateAnchor
@@ -297,7 +324,10 @@ export type QuestAction =
   | QuestActionSpawnAtRemains
   | QuestActionCall
   | QuestActionRehome
-  | QuestActionSetLight;
+  | QuestActionSetLight
+  | QuestActionApplyEffects
+  | QuestActionQuietArea
+  | QuestActionOfferItems;
 
 // Execution tree — mirrors the skill action node pattern.
 // Node ids are explicit, unique within a quest, and name nodes in network
@@ -443,6 +473,33 @@ export function drainProblem(root: QuestNode): string | undefined {
         !validReference(arrival.status, EntityType.Status) || !Array.isArray(arrival.durations) ||
         !arrival.durations.every((d) => ALL_STATUS_DURATION_TYPES.includes(d?.type) && Number.isFinite(d.value) && d.value >= 0)))
       return "StartDrains.flanker_arrives_under requires a flanker, a status and valid durations.";
+  }
+}
+
+// As fey-data validates these actions
+function actionValueProblem(action: QuestAction): string | undefined {
+  const named = (refs: EntityReference[] | undefined, type: EntityType) =>
+    !!refs?.length && refs.every((ref) => validReference(ref, type));
+  if (action.type === "ApplyEffects") {
+    if (!named(action.characters, EntityType.Character)) return "ApplyEffects needs a character.";
+    if (!action.effects?.length || action.effects.some((effect) =>
+        effect.dispel === true || effect.target_mechanic?.type !== "Self" || !validReference(effect.status, EntityType.Status)))
+      return "ApplyEffects needs effects that apply a status to Self.";
+  }
+  if (action.type === "QuietArea" && !(validReference(action.anchor, EntityType.Anchor) && action.radius >= 1))
+    return "QuietArea needs an anchor and a radius of at least 1.";
+  if (action.type === "OfferItems") {
+    const items = action.items ?? [];
+    if (!items.length || items.length > 3 || new Set(items.map((item) => item.id)).size !== items.length ||
+        !items.every((item) => validReference(item, EntityType.Equipment) || validReference(item, EntityType.Weapon)))
+      return "OfferItems takes 1 to 3 different weapons or equipment pieces.";
+  }
+}
+
+export function questActionProblem(root: QuestNode): string | undefined {
+  for (const node of questNodesDepthFirst(root)) {
+    const problem = node.type === "Action" ? actionValueProblem(node.action) : undefined;
+    if (problem) return `${node.name}: ${problem}`;
   }
 }
 

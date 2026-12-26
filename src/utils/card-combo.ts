@@ -1,5 +1,5 @@
 import { EntityReference, EntityType, validReference } from "@models/common.types";
-import { SkillActionNodeType, type SkillEntityDefinition } from "@models/skill.types";
+import { SINGLE_CHILD_NODE_TYPES, SkillActionNodeType, type SkillEntityDefinition } from "@models/skill.types";
 import { Trigger, TriggerOn } from "@models/trigger.types";
 import { fileUtils } from "./file-utils";
 
@@ -28,7 +28,7 @@ function summaryProblem(root?: Action): string | undefined {
     }
     if (node.combo_summary !== undefined) return false;
     if (node.type === "Status") return validReference(node.status_effect?.status, EntityType.Status);
-    if (node.type === "Requirement") return visit(node.child);
+    if (SINGLE_CHILD_NODE_TYPES.includes(node.type)) return visit(node.child);
     if (node.type === "Sequence" || node.type === "Parallel")
       return Array.isArray(node.children) && node.children.every(visit);
     return true;

@@ -25,6 +25,19 @@ import { FlagField, NumberField, SelectField, TextField, withField } from "./fie
 
 const { Text } = Typography;
 
+const CHARACTER_SOUNDS = [
+  ["hurt_sound", "hurt sound"],
+  ["death_sound", "death sound"],
+  ["female_hurt_sound", "female hurt sound"],
+  ["female_death_sound", "female death sound"],
+  ["effort_sound", "effort sound"],
+  ["female_effort_sound", "female effort sound"],
+  ["aggro_sound", "aggro sound"],
+  ["attack_sound", "attack sound"],
+  ["leave_sound", "leave sound"],
+  ["call_sound", "call sound"],
+] as const;
+
 /** What ticking "skittish" starts from; the numbers are then edited beside it. */
 const DEFAULT_SKITTISH: Skittish = { alarm_radius: 6, stroll_pace: 0.4 };
 
@@ -154,6 +167,8 @@ export const CharacterForm: React.FC<CharacterFormProps> = ({ entity, onChange }
           allowClear
           onChange={(faction: Faction | undefined) => set({ faction })}
         />
+        <FlagField label="summons use own faction" value={entity.summon_uses_own_faction}
+          onChange={(summon_uses_own_faction) => set({ summon_uses_own_faction })} />
         <SelectField
           label="rank"
           value={entity.rank}
@@ -255,35 +270,28 @@ export const CharacterForm: React.FC<CharacterFormProps> = ({ entity, onChange }
           <Alert key={message} type="error" showIcon message={message} />
         ))}
       </Space>
+      <Space direction="vertical">
+        <Text strong>skill kept for casters</Text>
+        <EntityReferenceSelect
+          entityType={EntityType.Skill}
+          value={entity.at_casters?.key}
+          placeholder="nothing"
+          onChange={(at_casters) => set({ at_casters: at_casters.key ? at_casters : undefined })}
+        />
+      </Space>
       <Space wrap>
-        <Space direction="vertical">
-          <Text strong>aggro sound</Text>
-          <EntityReferenceSelect
-            entityType={EntityType.Sound}
-            value={entity.aggro_sound?.key}
-            placeholder="aggro sound"
-            // Clearing the key leaves the monster silent: the field is removed
-            onChange={(aggro_sound) => set({ aggro_sound: aggro_sound.key ? aggro_sound : undefined })}
-          />
-        </Space>
-        <Space direction="vertical">
-          <Text strong>attack sound</Text>
-          <EntityReferenceSelect
-            entityType={EntityType.Sound}
-            value={entity.attack_sound?.key}
-            placeholder="attack sound"
-            onChange={(attack_sound) => set({ attack_sound: attack_sound.key ? attack_sound : undefined })}
-          />
-        </Space>
-        <Space direction="vertical">
-          <Text strong>call sound</Text>
-          <EntityReferenceSelect
-            entityType={EntityType.Sound}
-            value={entity.call_sound?.key}
-            placeholder="call sound"
-            onChange={(call_sound) => set({ call_sound: call_sound.key ? call_sound : undefined })}
-          />
-        </Space>
+        {CHARACTER_SOUNDS.map(([key, label]) => (
+          <Space direction="vertical" key={key}>
+            <Text strong>{label}</Text>
+            <EntityReferenceSelect
+              entityType={EntityType.Sound}
+              value={entity[key]?.key}
+              placeholder={label}
+              // Clearing the key leaves that moment silent: the field is removed
+              onChange={(sound) => set({ [key]: sound.key ? sound : undefined })}
+            />
+          </Space>
+        ))}
       </Space>
       {entity.skittish && (
         <Space wrap>

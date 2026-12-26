@@ -1,11 +1,11 @@
 import { App as AntApp, Button, Empty, Select, Space, Typography } from "antd";
 import React, { useEffect, useRef, useState } from "react";
 import { serializeDefinition } from "@components/stage-editor/stage-file-utils";
-import { Sound, audioProblem } from "@models/audio.types";
+import { Sound, audioProblem, kindSoundsProblem } from "@models/audio.types";
 import { Character, characterPresentationProblem, modelKeyProblem } from "@models/character.types";
 import { EntityReferences, EntityType } from "@models/common.types";
 import { Curse, ShellStatus, curseRankError } from "@models/curse.types";
-import { drainProblem, Quest, QuestDifficulty } from "@models/quest.types";
+import { drainProblem, Quest, QuestDifficulty, questActionProblem } from "@models/quest.types";
 import { Stat } from "@models/stat.types";
 import { Status, StatusEntityDefinition } from "@models/status.types";
 import { useSkillStore } from "@store/skill.store";
@@ -97,7 +97,8 @@ export const PropertiesEditor: React.FC<PropertiesEditorProps> = ({
     setSaving(true);
     try {
       if (definition.type === EntityType.Quest) {
-        const problem = drainProblem((definition.entity as Quest).root);
+        const { root } = definition.entity as Quest;
+        const problem = drainProblem(root) ?? questActionProblem(root);
         if (problem) throw new Error(problem);
       }
       if (definition.type === EntityType.Character) {
@@ -107,7 +108,8 @@ export const PropertiesEditor: React.FC<PropertiesEditorProps> = ({
         if (problem) throw new Error(problem);
       }
       if (definition.type === EntityType.Sound) {
-        const problem = audioProblem("family", (definition.entity as Sound).family);
+        const sound = definition.entity as Sound;
+        const problem = audioProblem("family", sound.family) ?? kindSoundsProblem(sound);
         if (problem) throw new Error(problem);
       }
       const shield = definition.type === EntityType.Status

@@ -236,7 +236,7 @@ describe("NodeTargetMechanicFields", () => {
       expect(labels[1]).toHaveTextContent("Radius");
 
       const inputs = screen.getAllByTestId("full-width-input-number");
-      expect(inputs).toHaveLength(2);
+      expect(inputs).toHaveLength(3); // the inner radius of a ring
     });
 
     it("displays correct initial values for Circle mechanic", () => {
@@ -375,7 +375,7 @@ describe("NodeTargetMechanicFields", () => {
       expect(labels[2]).toHaveTextContent("Height");
 
       const inputs = screen.getAllByTestId("full-width-input-number");
-      expect(inputs).toHaveLength(3);
+      expect(inputs).toHaveLength(4); // the row
     });
 
     it("displays correct initial values for Rectangle mechanic", () => {
@@ -513,7 +513,7 @@ describe("NodeTargetMechanicFields", () => {
       hit_count: 3,
       radius: 6,
       angle: 90,
-      behind: true,
+      turned: 180,
     };
 
     it("renders hit count, radius and angle fields", () => {
@@ -526,6 +526,7 @@ describe("NodeTargetMechanicFields", () => {
         "Hit Count",
         "Radius",
         "Angle (degrees)",
+        "Turned (degrees right; 180: behind)",
       ]);
       const inputs = screen.getAllByTestId("full-width-input-number");
       expect(inputs[0]).toHaveValue(3);
@@ -533,7 +534,7 @@ describe("NodeTargetMechanicFields", () => {
       expect(inputs[2]).toHaveValue(90);
     });
 
-    it("changes the angle and keeps the other fields, behind included", () => {
+    it("changes the angle and keeps the other fields, turned included", () => {
       render(
         <NodeTargetMechanicFields mechanic={cone} onUpdate={mockOnUpdate} />,
       );
@@ -545,7 +546,7 @@ describe("NodeTargetMechanicFields", () => {
     });
   });
 
-  describe("Cone behind", () => {
+  describe("Cone turned", () => {
     const base: EffectTargetMechanicCone = {
       type: EffectTargetMechanicType.Cone,
       hit_count: 3,
@@ -553,31 +554,17 @@ describe("NodeTargetMechanicFields", () => {
       angle: 90,
     };
 
-    const behindCone: EffectTargetMechanicCone = { ...base, behind: true };
-
-    it("shows unchecked when the key is absent and checking writes behind: true", () => {
-      render(
-        <NodeTargetMechanicFields mechanic={base} onUpdate={mockOnUpdate} />,
-      );
-      const box = screen.getByTestId("behind-checkbox");
-      expect(box).not.toBeChecked();
-      fireEvent.click(box);
-      expect(mockOnUpdate).toHaveBeenCalledWith({ ...base, behind: true });
+    it("shows empty when the key is absent and writes the degrees typed", () => {
+      render(<NodeTargetMechanicFields mechanic={base} onUpdate={mockOnUpdate} />);
+      const input = screen.getAllByTestId("full-width-input-number")[3];
+      expect(input).toHaveValue(null);
+      fireEvent.change(input, { target: { value: "180" } });
+      expect(mockOnUpdate).toHaveBeenCalledWith({ ...base, turned: 180 });
     });
 
-    it("unchecking removes the key instead of writing behind: false", () => {
-      render(
-        <NodeTargetMechanicFields
-          mechanic={behindCone}
-          onUpdate={mockOnUpdate}
-        />,
-      );
-      const box = screen.getByTestId("behind-checkbox");
-      expect(box).toBeChecked();
-      fireEvent.click(box);
-      const written = mockOnUpdate.mock.calls[0][0];
-      expect(written).toEqual(base);
-      expect("behind" in written).toBe(false);
+    it("shows the degrees written", () => {
+      render(<NodeTargetMechanicFields mechanic={{ ...base, turned: -90 }} onUpdate={mockOnUpdate} />);
+      expect(screen.getAllByTestId("full-width-input-number")[3]).toHaveValue(-90);
     });
   });
 
@@ -695,9 +682,9 @@ describe("NodeTargetMechanicFields", () => {
         />,
       );
 
-      expect(screen.getAllByTestId("node-field")).toHaveLength(3);
-      expect(screen.getAllByTestId("node-interactive")).toHaveLength(3);
-      expect(screen.getAllByTestId("field-label")).toHaveLength(3);
+      expect(screen.getAllByTestId("node-field")).toHaveLength(4);
+      expect(screen.getAllByTestId("node-interactive")).toHaveLength(6);
+      expect(screen.getAllByTestId("field-label")).toHaveLength(4);
     });
 
     it("calls onUpdate with correct mechanic object spread", () => {

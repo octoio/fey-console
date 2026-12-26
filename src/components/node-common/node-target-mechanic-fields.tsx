@@ -14,6 +14,7 @@ import {
   EffectTargetMechanicTeam,
   EffectTargetMechanicType,
 } from "@models/effect.types";
+import { dropUndefined } from "@models/generator.types";
 import { NodeField } from "./node-field";
 import { NodeInteractive } from "./node-interactive";
 
@@ -28,6 +29,34 @@ export const NodeTargetMechanicFields: React.FC<
   NodeTargetMechanicFieldsProps
 > = ({ mechanic, onUpdate }) => {
   if (!mechanic) return null;
+
+  const optionalNumber = (key: "inner" | "row" | "turned", label: string, min?: number, max?: number) => (
+    <NodeField label={label}>
+      <NodeInteractive>
+        <FullWidthInputNumber
+          aria-label={label}
+          min={min}
+          max={max}
+          step={0.5}
+          value={(mechanic as { inner?: number; row?: number; turned?: number })[key]}
+          onChange={(value) =>
+            onUpdate(dropUndefined({ ...mechanic, [key]: value == null ? undefined : Number(value) }))
+          }
+          size="small"
+        />
+      </NodeInteractive>
+    </NodeField>
+  );
+  const flag = (key: "floor" | "from_target", label: string) => (
+    <NodeInteractive>
+      <Checkbox
+        checked={(mechanic as { floor?: boolean; from_target?: boolean })[key] === true}
+        onChange={(e) => onUpdate(dropUndefined({ ...mechanic, [key]: e.target.checked || undefined }))}
+      >
+        {label}
+      </Checkbox>
+    </NodeInteractive>
+  );
 
   switch (mechanic.type) {
     case EffectTargetMechanicType.Team:
@@ -85,6 +114,8 @@ export const NodeTargetMechanicFields: React.FC<
               />
             </NodeInteractive>
           </NodeField>
+          {optionalNumber("inner", "Inner radius (a ring)", 0.1)}
+          {flag("floor", "Out of the floor")}
         </>
       );
 
@@ -135,6 +166,9 @@ export const NodeTargetMechanicFields: React.FC<
               />
             </NodeInteractive>
           </NodeField>
+          {optionalNumber("row", "Row (metres to the +x side)")}
+          {flag("from_target", "From the target on")}
+          {flag("floor", "Out of the floor")}
         </>
       );
 
@@ -142,13 +176,6 @@ export const NodeTargetMechanicFields: React.FC<
       const cone = mechanic as EffectTargetMechanicCone;
       const update = (patch: Partial<EffectTargetMechanicCone>) =>
         onUpdate({ ...cone, ...patch });
-      // `behind` is optional and absent means false: unchecking drops the key.
-      const setBehind = (behind: boolean) => {
-        const next = { ...cone };
-        if (behind) next.behind = true;
-        else delete next.behind;
-        onUpdate(next);
-      };
       return (
         <>
           <NodeField label="Hit Count">
@@ -183,14 +210,7 @@ export const NodeTargetMechanicFields: React.FC<
               />
             </NodeInteractive>
           </NodeField>
-          <NodeInteractive>
-            <Checkbox
-              checked={cone.behind === true}
-              onChange={(e) => setBehind(e.target.checked)}
-            >
-              Behind (turn the cone round)
-            </Checkbox>
-          </NodeInteractive>
+          {optionalNumber("turned", "Turned (degrees right; 180: behind)", -180, 180)}
         </>
       );
     }

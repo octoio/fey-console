@@ -7,6 +7,7 @@ import { ALL_PROTECT_COSTS, ALL_QUEST_ORIGINS, Quest, QuestActionNode, QuestActi
 import { Spawn } from "@models/spawn.types";
 import { useSkillStore } from "@store/skill.store";
 import { FlagField, NumberField, SelectField, withField } from "./fields";
+import { EDITABLE_ACTIONS, QuestActionFields, ReferenceList } from "./quest-action-fields";
 
 const { Text } = Typography;
 
@@ -20,7 +21,10 @@ export const QuestForm: React.FC<QuestFormProps> = ({ entity, onChange }) => {
   const characterReferences = useSkillStore((state) => state.getEntityReferencesByType(EntityType.Character));
   const anchorReferences = useSkillStore((state) => state.getEntityReferencesByType(EntityType.Anchor));
   const editableObjectives = questNodesDepthFirst(entity.root).filter(
-    (node): node is QuestObjectiveNode => node.type === "Objective" && ["RemainingAtMost", "LitAtLeast", "Escort"].includes(node.condition.type),
+    (node): node is QuestObjectiveNode => node.type === "Objective" && ["KillSpecific", "RemainingAtMost", "LitAtLeast", "Escort"].includes(node.condition.type),
+  );
+  const actionNodes = questNodesDepthFirst(entity.root).filter(
+    (node): node is QuestActionNode => node.type === "Action" && EDITABLE_ACTIONS.includes(node.action.type),
   );
   const reinforcementNodes = questNodesDepthFirst(entity.root).filter(
     (node): node is QuestActionNode & { action: QuestActionStartReinforcements } => node.type === "Action" && node.action.type === "StartReinforcements",
@@ -81,9 +85,20 @@ export const QuestForm: React.FC<QuestFormProps> = ({ entity, onChange }) => {
   };
   return (
     <Space direction="vertical" style={{ width: "100%" }}>
-      <Alert type="info" showIcon message="The objective tree structure stays read-only; RemainingAtMost, LitAtLeast and Escort conditions, what a Protect's fall costs and the reinforcements can be edited below." />
+      <Alert type="info" showIcon message="The objective tree structure stays read-only; KillSpecific, RemainingAtMost, LitAtLeast and Escort conditions, what a Protect's fall costs, the reinforcements and some actions can be edited below." />
       {editableObjectives.map((node) => {
         const condition = node.condition;
+        if (condition.type === "KillSpecific") return (
+          <Space key={node.id} wrap aria-label={`KillSpecific ${node.name}`}>
+            <Text strong>{node.name}</Text>
+            <Text>only deaths of</Text>
+            <ReferenceList label={`${node.name} characters`} types={[EntityType.Character]} value={condition.characters}
+              // Empty counts every character of the types: the field is removed
+              onChange={(characters) => updateCondition(node.id, withField(condition, {
+                characters: characters.length ? characters : undefined,
+              }))} />
+          </Space>
+        );
         if (condition.type === "LitAtLeast") return (
           <Space key={node.id} wrap aria-label={`LitAtLeast ${node.name}`}>
             <Text strong>{node.name}</Text>
@@ -160,6 +175,9 @@ export const QuestForm: React.FC<QuestFormProps> = ({ entity, onChange }) => {
           </Space>
         );
       })}
+      {actionNodes.map((node) => (
+        <QuestActionFields key={node.id} node={node} onChange={(action) => updateAction(node.id, action)} />
+      ))}
       {protectNodes.map((node) => (
         <Space key={node.id} wrap aria-label={`Protect ${node.name}`}>
           <Text strong>{node.name}</Text>

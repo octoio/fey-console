@@ -60,7 +60,14 @@ export enum SkillActionNodeType {
   Bubble = "Bubble",
   CallDrain = "CallDrain",
   AttackVoice = "AttackVoice",
+  Trap = "Trap",
 }
+
+/** The node types that hold one `child` instead of a list of `children`. */
+export const SINGLE_CHILD_NODE_TYPES: string[] = [
+  SkillActionNodeType.Requirement,
+  SkillActionNodeType.Trap,
+];
 
 export const presentationRoles = {
   Hit: ["Preview", "ReleaseReach", "FlightLine"],
@@ -125,6 +132,12 @@ export type SkillActionHitEffectNode = SkillActionNode & ActionPresentation & {
   hit_effect: HitEffect;
   /** true: a body that such a node of this cast already hit is left out. */
   once?: boolean;
+  /** Pulses in the same zone share one visual for the life of the cast. */
+  zone?: string;
+  /** true: show the small impact even on a local or critical hit. */
+  subdued_impact?: boolean;
+  /** Acts this many units from the caster's place, the way the cast was aimed. */
+  along?: number;
 };
 
 export type SkillActionStatusEffectNode = SkillActionNode & {
@@ -133,6 +146,8 @@ export type SkillActionStatusEffectNode = SkillActionNode & {
   status_effect: StatusEffect;
   /** Pulses in the same zone share one visual for the life of the cast. */
   zone?: string;
+  /** As a Hit node's. */
+  along?: number;
 };
 
 export type SkillActionSummonNode = SkillActionNode & {
@@ -157,6 +172,26 @@ export type SkillActionSummonNode = SkillActionNode & {
   under?: StatusEffect[];
   /** The summoner steers the summon for its lifetime while its body idles. */
   controlled?: boolean;
+  /** As a Hit node's: it is placed there, `position_offset` counted in the frame of the aim. */
+  along?: number;
+};
+
+export const TRAP_SETTERS = ["Enemy", "HurtAlly"] as const;
+
+/**
+ * A trap thrown at the aimed ground point: it flies `flight` s, arms `arm` s after landing, waits `lifetime` s, and the
+ * first of `set_off_by` to touch its `radius` runs `child` there.
+ */
+export type SkillActionTrapNode = SkillActionNode & {
+  type: SkillActionNodeType.Trap;
+  /** The look on the ground: a key of the client's trap models. */
+  model: string;
+  flight: number;
+  arm: number;
+  lifetime: number;
+  radius: number;
+  set_off_by: typeof TRAP_SETTERS[number];
+  child: SkillActionNode;
 };
 
 export enum SkillMoveMode {
@@ -261,6 +296,8 @@ export type SkillActionAttackVoiceNode = SkillActionNode & {
  * opening (one Beam projectile node); the target type is None.
  */
 export type SkillChannel = {
+  /** A bot keeps its aim on the selected target during the channel. */
+  track_target?: boolean;
   /** Seconds between pulses (at least 0.1). */
   pulse_interval: number;
   /** Mana paid at each pulse (at least 1): the channel ends when it cannot. */
@@ -330,7 +367,41 @@ export function skillPresentationProblem(skill: Skill) {
   if (vfx.release == null) return "vfx.release is required for triggered_release.";
 }
 
+export const HEAL_ROLES = ["RestOnly", "Party"] as const;
+
+/** A held cast: full at `strike`, stronger at each stage, costing Health when held past the last. */
+export type SkillCharge = {
+  strike: number;
+  stages: { after: number; power: number }[];
+  overhold: { every: number; health: number };
+  /** Seconds a full charge may be held before it releases by itself. */
+  auto_release_secs: number;
+};
+
+// As fey-data's charge_stages_ordered
+export function chargeProblem({ charge }: Pick<Skill, "charge">) {
+  if (charge == null) return;
+  if (!(charge.strike > 0 && charge.auto_release_secs > 0)) return "charge: strike and auto release must be above 0.";
+  let after = 0;
+  let power = 1;
+  for (const stage of charge.stages ?? []) {
+    if (!(stage.after > after && stage.power > power))
+      return "charge: every stage comes later and is stronger than the one before, the first above power 1.";
+    ({ after, power } = stage);
+  }
+  if (!charge.stages?.length) return "charge needs a stage.";
+}
+
 export type Skill = SkillIcon & {
+  /** Party also counts for resting; RestOnly does not qualify for rescue or healer focus. */
+  heal_role?: typeof HEAL_ROLES[number];
+  revive_as_heal?: boolean;
+  fizzle_on_move_failure?: boolean;
+  charge?: SkillCharge;
+  /** The caster may cast it only below this share of its maximum Health, in (0, 1]. */
+  needs_health_below?: number;
+  /** true: the caster grunts as the swing starts (its character's `effort_sound`). */
+  effort?: boolean;
   attack_timing?: AttackTiming | null;
   clamp_cursor?: boolean | null;
   fallback_clip?: string | null;

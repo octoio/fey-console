@@ -170,13 +170,24 @@ export type Character = {
   vision_range: number;
   /** The skill it attacks with unarmed. Absent only for what never attacks: a structure or a skittish animal (fey-data refuses any other character without one, and those two with one). */
   auto_attack?: EntityReference;
+  /** true: its summons take its own faction. */
+  summon_uses_own_faction?: boolean;
   skills: EntityReference[];
   /** One of its `skills` that a rooted, called character keeps for the nearest enemy that is casting (absent: nothing). */
   at_casters?: EntityReference;
   stat_sheet: StatSheet;
   drop_table: EntityReference;
+  /** Played where the character is hurt (absent: the generic hurt sound). */
+  hurt_sound?: EntityReference;
   /** Played where the character dies (absent: the generic death sound). */
   death_sound?: EntityReference;
+  /** The female body's own, absent: the ones above. */
+  female_hurt_sound?: EntityReference;
+  female_death_sound?: EntityReference;
+  /** The grunt as it starts the swing of a skill marked `effort` (absent: none). */
+  effort_sound?: EntityReference;
+  /** The female body's grunt; absent: `effort_sound` for both bodies. */
+  female_effort_sound?: EntityReference;
   /** The cry the monster lets out the first time it turns on the party, once per monster and stage (absent: silent). */
   aggro_sound?: EntityReference;
   /** The creature's attack voice, heard where a skill it casts says AttackVoice (absent: silent). */

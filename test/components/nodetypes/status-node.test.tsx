@@ -8,6 +8,11 @@ import { render, screen, fireEvent } from "@testing-library/react";
 const mockOnChange = vi.fn();
 
 vi.mock("@utils/node-operations", () => ({
+  useNodeOperations: vi.fn(() => ({
+    updateNodeData: vi.fn(),
+    handleNameChange: vi.fn(),
+    handleNodeDelete: vi.fn(),
+  })),
   createNodeDataHandler: vi.fn(() => ({
     data: { type: "buff", duration: 3000 },
     onChange: mockOnChange,
@@ -16,6 +21,8 @@ vi.mock("@utils/node-operations", () => ({
 
 // Mock node-common components
 vi.mock("@components/node-common", () => ({
+  AlongField: () => null,
+  ZoneField: () => null,
   createNodeComponent: ({
     nodeType,
     backgroundColor,
