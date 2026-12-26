@@ -80,6 +80,9 @@ export class StackRules {
     }
     for (const { where, triggers } of ownedTriggers(json))
       for (const trigger of triggers) {
+        if (type === "Weapon" && [TriggerOn.Hit, TriggerOn.Crit, TriggerOn.Kill].includes(trigger.on)
+            && typeof trigger.own_basic_attack !== "boolean")
+          this.found.push(`${where}: ${trigger.key}: set own_basic_attack to true or false`);
         this.found.push(...triggerProblems(trigger).map((problem) => `${where}: ${trigger.key}: ${problem}`));
         for (const { collapse } of effectsOf(trigger))
           if (collapse?.status) this.collapsed.push({ where, id: collapse.status.id, key: collapse.status.key });

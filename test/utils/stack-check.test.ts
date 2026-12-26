@@ -7,7 +7,8 @@ const wound = { mechanic: { type: "HitOverTime", hit: "Damage", tick_rate: 1 }, 
 const problems = (trigger: object, status: object = wound) => {
   const rules = new StackRules();
   // The owner is read before its status: the order of the files does not matter
-  const entity = { triggers: [{ key: "it", ...trigger }] };
+  const scope = "on" in trigger && ["Hit", "Crit", "Kill"].includes(String(trigger.on)) ? { own_basic_attack: false } : {};
+  const entity = { triggers: [{ key: "it", ...scope, ...trigger }] };
   rules.collect({ type: "Weapon", id: "ownr:Weapon:Claw:1", key: "Claw", entity });
   rules.collect({ type: "Status", id: BLEED.id, key: "Bleed", entity: status as Record<string, unknown> });
   return rules.problems();
@@ -34,6 +35,11 @@ describe("triggers that read or end stacks (fey-rs#948)", () => {
     { on: "Hit", effects: [{ gold: 1 }] },
   ])("accepts %j", (trigger) => {
     expect(problems(trigger)).toEqual([]);
+  });
+
+  it.each(["Hit", "Crit", "Kill"])("requires an explicit weapon scope for %s", (on) => {
+    expect(problems({ on, own_basic_attack: undefined })).toEqual(["Weapon Claw: it: set own_basic_attack to true or false"]);
+    expect(problems({ on, own_basic_attack: false })).toEqual([]);
   });
 
   it("reads the passives of the balance too", () => {
