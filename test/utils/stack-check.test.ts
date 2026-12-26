@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { StackRules } from "@utils/stack-check";
+import { purseProblem, StackRules } from "@utils/stack-check";
 
 const BLEED = { owner: "ownr", type: "Status", key: "Bleed", version: 1, id: "ownr:Status:Bleed:1" };
 const wound = { mechanic: { type: "HitOverTime", hit: "Damage", tick_rate: 1 }, duration: 7.5, stack: { size: 255 } };
@@ -213,4 +213,12 @@ describe("copying healing and shortening cooldowns", () => {
     expect(check({ shorten_cooldowns: 0 })).toHaveLength(1);
     expect(check({ shorten_cooldowns: 4, hit })).toHaveLength(1);
   });
+});
+
+it("requires positive whole gold steps, a damage share and card text", () => {
+  const rule = { gold: 10, damage: 0.04, steps: 5, text: "Per ten gold" };
+  expect(purseProblem(rule)).toBeUndefined();
+  for (const bad of [{ gold: 0 }, { gold: 2.2 }, { damage: 0 }, { steps: 0 }, { text: " " }]) {
+    expect(purseProblem({ ...rule, ...bad })).toBeDefined();
+  }
 });

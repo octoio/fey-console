@@ -3,8 +3,24 @@ import { EntityReferenceSelect } from "@components/common/entity-reference-selec
 import { EntityType } from "@models/common.types";
 import type { Equipment } from "@models/equipment.types";
 import { Affliction, TriggerCentre, TriggerEffect, TriggerOn } from "@models/trigger.types";
-import { CriticalAgainst, Weapon } from "@models/weapon.types";
+import { CriticalAgainst, PurseBonus, Weapon } from "@models/weapon.types";
 import { FlagField, NumberField, SelectField, TextField, withField } from "./fields";
+
+function PurseFields({ rule, set }: { rule?: PurseBonus; set: (rule?: PurseBonus) => void }) {
+  return <Space wrap>
+    <FlagField label="basic attack bonus from gold" value={rule ? true : undefined}
+      onChange={(enabled) => set(enabled ? { gold: 10, damage: 0.04, steps: 5, text: "" } : undefined)} />
+    {rule && <>
+      <TextField label="purse card text" value={rule.text} onChange={(text) => set({ ...rule, text: text ?? "" })} />
+      <NumberField label="gold per step" min={1} step={1} value={rule.gold}
+        onChange={(gold) => set({ ...rule, gold: gold ?? 0 })} />
+      <NumberField label="damage per step" min={0} step={0.01} value={rule.damage}
+        onChange={(damage) => set({ ...rule, damage: damage ?? 0 })} />
+      <NumberField label="maximum steps" min={1} step={1} value={rule.steps}
+        onChange={(steps) => set({ ...rule, steps: steps ?? 0 })} />
+    </>}
+  </Space>;
+}
 
 function CriticalFields({ rule, set }: { rule?: CriticalAgainst; set: (rule?: CriticalAgainst) => void }) {
   return <Space wrap>
@@ -45,6 +61,8 @@ export function ItemForm({ entity, onChange }: { entity: Weapon | Equipment; onC
       set={(critical_against) => onChange(withField(entity, { critical_against }))} />
       : <TextField label="item title" value={entity.metadata.title}
           onChange={(title) => onChange({ ...entity, metadata: { ...entity.metadata, title: title ?? "" } })} />}
+    {"hand" in entity && <PurseFields rule={entity.purse}
+      set={(purse) => onChange(withField(entity, { purse }))} />}
     {triggers.map((trigger, i) => {
       const set = (value: typeof trigger) =>
         onChange({ ...entity, triggers: triggers.map((t, index) => index === i ? value : t) });

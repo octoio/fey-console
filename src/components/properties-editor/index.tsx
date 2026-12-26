@@ -13,7 +13,7 @@ import { Weapon } from "@models/weapon.types";
 import { useSkillStore } from "@store/skill.store";
 import { FileInfo } from "@utils/entity-scanner";
 import { fileUtils } from "@utils/file-utils";
-import { criticalProblem, triggerProblems } from "@utils/stack-check";
+import { criticalProblem, purseProblem, triggerProblems } from "@utils/stack-check";
 import { CharacterForm } from "./character-form";
 import { CurseForm } from "./curse-form";
 import { DifficultyForm } from "./difficulty-form";
@@ -29,7 +29,7 @@ const { Text } = Typography;
 function checkItem(definition: PropertiesDefinition) {
   if (![EntityType.Weapon, EntityType.Equipment].includes(definition.type as EntityType)) return;
   const item = definition.entity as Weapon | Equipment;
-  const problem = ("hand" in item && criticalProblem(item.critical_against)) || item.triggers?.flatMap(triggerProblems)[0];
+  const problem = ("hand" in item && (criticalProblem(item.critical_against) ?? purseProblem(item.purse))) || item.triggers?.flatMap(triggerProblems)[0];
   if (problem) throw new Error(problem);
 }
 

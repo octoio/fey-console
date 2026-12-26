@@ -43,6 +43,8 @@ export enum WeaponSheatheLocation {
 export const ALL_WEAPON_SHEATHE_LOCATIONS: WeaponSheatheLocation[] =
   Object.values(WeaponSheatheLocation).sort();
 
+export type PurseBonus = { gold: number; damage: number; steps: number; text: string };
+
 export type CriticalAgainst = {
   text: string;
   chance: number;
@@ -52,6 +54,7 @@ export type CriticalAgainst = {
 
 export type Weapon = {
   critical_against?: CriticalAgainst;
+  purse?: PurseBonus;
   metadata: Metadata;
   /** Look layer shown for the weapon (a model hung on the weapon class's hand socket). */
   visual?: VisualLayer;

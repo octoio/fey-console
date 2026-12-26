@@ -1,6 +1,6 @@
 import { CHARGE_USES, StatusFullStackRule, type Status } from "@models/status.types";
 import { Affliction, Trigger, TriggerCentre, TriggerOn, type TriggerEffect } from "@models/trigger.types";
-import type { CriticalAgainst } from "@models/weapon.types";
+import type { CriticalAgainst, PurseBonus } from "@models/weapon.types";
 import { effectsOf, ownedTriggers, type EntityJson } from "@utils/owned-triggers";
 
 /**
@@ -44,6 +44,14 @@ function effectProblems(on: TriggerOn, effect: TriggerEffect): string[] {
 
 function validShare(n: unknown): n is number {
   return typeof n === "number" && n > 0 && n <= 1;
+}
+
+export function purseProblem(rule?: PurseBonus): string | undefined {
+  if (rule === undefined) return;
+  if (!rule || !Number.isSafeInteger(rule.gold) || rule.gold <= 0) return "purse needs a positive gold step";
+  if (!Number.isSafeInteger(rule.steps) || rule.steps <= 0) return "purse needs a positive step count";
+  if (!Number.isFinite(rule.damage) || rule.damage <= 0) return "purse needs positive damage";
+  if (typeof rule.text !== "string" || !rule.text.trim()) return "purse needs card text";
 }
 
 export function criticalProblem(rule?: CriticalAgainst): string | undefined {
@@ -179,7 +187,8 @@ export class StackRules {
   collect(json: EntityJson) {
     const { type, id, entity } = json;
     if (type === "Weapon") {
-      const problem = criticalProblem(entity?.critical_against as CriticalAgainst | undefined);
+      const problem = criticalProblem(entity?.critical_against as CriticalAgainst | undefined)
+        ?? purseProblem(entity?.purse as PurseBonus | undefined);
       if (problem) this.found.push(`Weapon ${json.key}: ${problem}`);
     }
     if (type === "Status" && id && entity) {
