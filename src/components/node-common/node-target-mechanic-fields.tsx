@@ -47,10 +47,10 @@ export const NodeTargetMechanicFields: React.FC<
       </NodeInteractive>
     </NodeField>
   );
-  const flag = (key: "floor" | "from_target", label: string) => (
+  const flag = (key: "floor" | "from_target" | "most_hurt", label: string) => (
     <NodeInteractive>
       <Checkbox
-        checked={(mechanic as { floor?: boolean; from_target?: boolean })[key] === true}
+        checked={(mechanic as { floor?: boolean; from_target?: boolean; most_hurt?: boolean })[key] === true}
         onChange={(e) => onUpdate(dropUndefined({ ...mechanic, [key]: e.target.checked || undefined }))}
       >
         {label}
@@ -115,6 +115,7 @@ export const NodeTargetMechanicFields: React.FC<
             </NodeInteractive>
           </NodeField>
           {optionalNumber("inner", "Inner radius (a ring)", 0.1)}
+          {flag("most_hurt", "Only the hurt, most hurt first")}
           {flag("floor", "Out of the floor")}
         </>
       );
