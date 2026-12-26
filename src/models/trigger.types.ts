@@ -191,7 +191,7 @@ export type Trigger = {
   every?: number;
   /** true: not for a boss as "other". Only on Hit, Kill and EnemyDeath. */
   skip_bosses?: boolean;
-  /** true: not for a summon as "other". Only on Kill and EnemyDeath. */
+  /** true: not for a summon as "other". Only on Kill, EnemyDeath and AllyBelow. */
   skip_summons?: boolean;
   /** true: only when the owner hurt "other" before it died, by a hit or a tick. Only on EnemyDeath. */
   hurt_by_owner?: boolean;
