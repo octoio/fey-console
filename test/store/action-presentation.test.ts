@@ -226,7 +226,6 @@ it.each([
   [hit({ ...cone, angle: 361 }), "Preview"],
   [hit({ ...cone, angle: 0 }, "ReleaseReach"), "ReleaseReach"],
   [hit(line, "ReleaseReach"), "ReleaseReach"],
-  [hit({ ...line, from_target: true }, "FlightLine"), "FlightLine"],
   [hit({ ...line, width: 0 }, "FlightLine"), "FlightLine"],
   [
     {

@@ -3,7 +3,7 @@ import type { Trigger, TriggerEffect } from "@models/trigger.types";
 export type EntityJson = { type?: string; id?: string; key?: string; entity?: Record<string, unknown> };
 
 /** The triggers of one owner and what to call it in a problem. */
-export type OwnedTriggers = { where: string; triggers: Trigger[] };
+export type OwnedTriggers = { where: string; triggers: Trigger[]; item?: boolean };
 
 type Passive = { key?: string; triggers?: unknown };
 
@@ -19,9 +19,10 @@ export function ownedTriggers({ type, key, entity }: EntityJson): OwnedTriggers[
   const where = `${type} ${key}`;
   const families = listOf<Family>((entity?.prefix as { families?: unknown } | undefined)?.families);
   return [
-    { where, triggers: listOf<Trigger>(entity?.triggers) },
+    { where, item: type === "Weapon" || type === "Equipment", triggers: listOf<Trigger>(entity?.triggers) },
     ...listOf<Passive>(entity?.passives).map(({ key: passive, triggers }) => ({
       where: `${where}: ${passive}`,
+      item: true,
       triggers: listOf<Trigger>(triggers),
     })),
     ...families.map((family) => ({

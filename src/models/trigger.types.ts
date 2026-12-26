@@ -29,8 +29,6 @@ export enum TriggerOn {
   CastFinish = "CastFinish",
   /** The owner blocked a hit; other = the attacker; the amount is the damage the block took off. */
   Block = "Block",
-  /** The owner's skill or status ended a cast or channel of another; other = the one interrupted. */
-  Interrupt = "Interrupt",
 }
 
 export const ALL_TRIGGER_ONS: TriggerOn[] = Object.values(TriggerOn).sort();
@@ -43,7 +41,6 @@ export enum TriggerRelation {
   Ally = "Ally",
   /** Same team, the owner excluded: another character. */
   Teammate = "Teammate",
-  Owner = "Owner",
 }
 
 export const ALL_TRIGGER_RELATIONS: TriggerRelation[] =
@@ -94,7 +91,7 @@ export type TriggerEcho = {
 /** The blow carries wounds: "other" gets one stack of each status that ticks damage which another enemy struck by the
  * same blow has more stacks of. */
 export type TriggerSpread = {
-  /** What each tick of the new stack deals, from the owner's stats. */
+  /** Fallback for damage over time without passive_strength. */
   scalers: EffectScaling[];
 };
 
@@ -114,6 +111,8 @@ export type TriggerCollapse = {
 export type TriggerEffect = {
   hit?: HitEffect;
   status?: StatusEffect;
+  /** Number of stacks to apply, one by default. */
+  stacks?: number;
   /** The instant Hit and Status nodes of this skill run as if cast for free by the owner. */
   skill?: EntityReference;
   /** Only with `skill`; true: the skill goes off whole (its delays, loops, zones and projectiles too), aimed at the
@@ -171,6 +170,8 @@ export type Trigger = {
   inflicts?: Affliction[];
   /** true: only the first hit of the owner's basic attack on "other" in the life of that one. Only on Hit. */
   first_attack?: boolean;
+  /** On Hit, Crit or Kill, only a direct hit of the main hand's own basic attack. */
+  own_basic_attack?: boolean;
   /** Only when "other" stands within this many metres of the owner, edge to edge (as a cast distance is measured). */
   max_range?: number;
   /** Only events raised by effects of chain depth up to this one. */
@@ -189,7 +190,7 @@ export type Trigger = {
   skip_ticks?: boolean;
   /** How many more times this trigger may fire inside a chain it already fired in (absent or 0: never again). */
   repeats?: number;
-  /** true: the effects raise no further triggers. */
+  /** true: only reactions to a death, including Kill, can follow. */
   terminal?: boolean;
   effects: TriggerEffect[];
 };

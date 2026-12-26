@@ -41,8 +41,6 @@ export type EffectTargetMechanicRectangle = {
   hit_count: number;
   width: number;
   height: number;
-  /** Start at the selected target and run on away from the caster (what lies beyond the target). */
-  from_target?: boolean;
 };
 
 /** A wedge with its tip on the caster: `angle` is the full opening in degrees (1..360). `behind` turns the axis round. */

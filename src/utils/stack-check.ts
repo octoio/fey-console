@@ -22,6 +22,8 @@ const isListOfAfflictions = (asked: unknown) =>
 function effectProblems(on: TriggerOn, effect: TriggerEffect): string[] {
   const { hit, status: applied, skill, summon, echo, spread, imbue, collapse, per_stack, gold, most_hurt } = effect;
   const problems: string[] = [];
+  if (effect.stacks != null && (!applied || applied.dispel || !Number.isSafeInteger(effect.stacks) || effect.stacks < 1))
+    problems.push("stacks needs a status application and a positive whole number");
   if (most_hurt != null && !hit) problems.push("most_hurt needs a hit");
   if (gold != null && !(Number.isSafeInteger(gold) && gold >= 1)) problems.push("gold is at least 1");
   if (gold != null && [hit, applied, skill, summon, echo, spread, imbue, collapse].some((other) => other != null))
@@ -42,6 +44,8 @@ function triggerProblems(trigger: Trigger): string[] {
   if (min_stacks != null && !(Number.isSafeInteger(min_stacks) && min_stacks >= 1))
     problems.push("min_stacks is at least 1");
   if (status && !BLOWS.includes(on)) problems.push("a status needs a StatusApplied, Hit or Crit trigger");
+  if (trigger.own_basic_attack != null && ![TriggerOn.Hit, TriggerOn.Crit, TriggerOn.Kill].includes(on))
+    problems.push("own_basic_attack needs a Hit, Crit or Kill trigger");
   if (first_attack != null && on !== TriggerOn.Hit) problems.push("first_attack needs a Hit trigger");
   if (inflicts != null && on !== TriggerOn.StatusApplied) problems.push("inflicts needs a StatusApplied trigger");
   if (inflicts != null && !isListOfAfflictions(inflicts))
@@ -63,9 +67,18 @@ function renewalProblem({ stack }: Status): string | undefined {
     return "a stack that renews renews a full one too";
 }
 
-/** Keep the collapsed statuses until every status has been read. */
+function strengthProblem({ passive_strength, mechanic, duration }: Status): string | undefined {
+  if (passive_strength == null) return;
+  const { base, power } = passive_strength;
+  if (![base, power].every((n) => Number.isFinite(n) && n > 0)) return "passive_strength needs positive base and power";
+  if (mechanic?.type !== "HitOverTime" || mechanic.hit !== "Damage" || mechanic.tick_rate !== 1 || duration == null)
+    return "passive_strength needs damage every second for a duration of its own";
+}
+
+/** Resolve references after every status has been read. */
 export class StackRules {
   private statuses: Record<string, Status> = {};
+  private applications: { where: string; applied: NonNullable<TriggerEffect["status"]>; stacks: number }[] = [];
   private collapsed: { where: string; id: string; key: string }[] = [];
   private found: string[] = [];
 
@@ -73,20 +86,36 @@ export class StackRules {
     const { type, id, entity } = json;
     if (type === "Status" && id && entity) {
       this.statuses[id] = entity as unknown as Status;
-      const problem = renewalProblem(this.statuses[id]);
+      const problem = renewalProblem(this.statuses[id]) ?? strengthProblem(this.statuses[id]);
       if (problem) this.found.push(`Status ${json.key}: ${problem}`);
     }
-    for (const { where, triggers } of ownedTriggers(json))
+    for (const { where, triggers, item } of ownedTriggers(json)) {
       for (const trigger of triggers) {
+        if (type === "Weapon" && [TriggerOn.Hit, TriggerOn.Crit, TriggerOn.Kill].includes(trigger.on)
+            && typeof trigger.own_basic_attack !== "boolean")
+          this.found.push(`${where}: ${trigger.key}: set own_basic_attack to true or false`);
         this.found.push(...triggerProblems(trigger).map((problem) => `${where}: ${trigger.key}: ${problem}`));
-        for (const { collapse } of effectsOf(trigger))
+        for (const effect of effectsOf(trigger)) {
+          if (item && effect.status?.status)
+            this.applications.push({ where, applied: effect.status, stacks: effect.stacks ?? 1 });
+          const { collapse } = effect;
           if (collapse?.status) this.collapsed.push({ where, id: collapse.status.id, key: collapse.status.key });
+        }
       }
+    }
   }
 
   problems(): string[] {
     return [
       ...this.found,
+      ...this.applications.flatMap(({ where, applied, stacks }) => {
+        const { id, key } = applied.status;
+        const status = this.statuses[id];
+        if (status?.passive_strength && applied.scalers?.length) return [`${where}: remove the item's scalers for ${key}`];
+        if (status?.stack && !status.stack.accumulate && stacks > status.stack.size)
+          return [`${where}: too many stacks of ${key}`];
+        return [];
+      }),
       ...this.collapsed.flatMap(({ where, id, key }) => {
         const status = this.statuses[id];
         const problem = status && collapsedProblem(status);

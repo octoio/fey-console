@@ -7,7 +7,8 @@ const wound = { mechanic: { type: "HitOverTime", hit: "Damage", tick_rate: 1 }, 
 const problems = (trigger: object, status: object = wound) => {
   const rules = new StackRules();
   // The owner is read before its status: the order of the files does not matter
-  const entity = { triggers: [{ key: "it", ...trigger }] };
+  const scope = "on" in trigger && ["Hit", "Crit", "Kill"].includes(String(trigger.on)) ? { own_basic_attack: false } : {};
+  const entity = { triggers: [{ key: "it", ...scope, ...trigger }] };
   rules.collect({ type: "Weapon", id: "ownr:Weapon:Claw:1", key: "Claw", entity });
   rules.collect({ type: "Status", id: BLEED.id, key: "Bleed", entity: status as Record<string, unknown> });
   return rules.problems();
@@ -16,6 +17,9 @@ const collapse = { collapse: { status: BLEED } };
 
 describe("triggers that read or end stacks (fey-rs#948)", () => {
   it.each([
+    { on: "Crit", own_basic_attack: true, effects: [{ hit: {} }] },
+    { on: "Kill", own_basic_attack: true, effects: [{ hit: {} }] },
+    { on: "Hit", own_basic_attack: true, effects: [{ hit: {} }] },
     { on: "Hit", first_attack: true, effects: [{ hit: {} }] },
     { on: "Hit", effects: [{ hit: {}, per_stack: BLEED }] },
     { on: "Hit", status: BLEED, min_stacks: 6, effects: [collapse] },
@@ -33,6 +37,38 @@ describe("triggers that read or end stacks (fey-rs#948)", () => {
     expect(problems(trigger)).toEqual([]);
   });
 
+  it.each(["Hit", "Crit", "Kill"])("requires an explicit weapon scope for %s", (on) => {
+    expect(problems({ on, own_basic_attack: undefined })).toEqual(["Weapon Claw: it: set own_basic_attack to true or false"]);
+    expect(problems({ on, own_basic_attack: false })).toEqual([]);
+  });
+
+  it("takes a wound's strength from the status for items only", () => {
+    const standard = { ...wound, passive_strength: { base: 1, power: 0.2 } };
+    const status = { status: BLEED, scalers: [] };
+    const effect = { status: { ...status, scalers: [{}] } };
+    expect(problems({ on: "Hit", effects: [{ status, stacks: 2 }] }, standard)).toEqual([]);
+    expect(problems({ on: "Hit", effects: [effect] }, standard)).toEqual(["Weapon Claw: remove the item's scalers for Bleed"]);
+    expect(problems({ on: "Hit", effects: [{ status, stacks: 256 }] }, standard)).toEqual(["Weapon Claw: too many stacks of Bleed"]);
+    expect(problems({}, { ...standard, duration: undefined })).toHaveLength(1);
+    const rules = new StackRules();
+    const triggers = [{ on: "Hit", effects: [effect] }];
+    const families = [{ weapon_triggers: triggers }];
+    rules.collect({ type: "Balance", entity: { prefix: { families } } });
+    rules.collect({ type: "Status", id: BLEED.id, entity: standard });
+    expect(rules.problems()).toEqual([]);
+    rules.collect({ type: "Equipment", key: "Claw", entity: { triggers } });
+    rules.collect({ type: "Balance", key: "Global", entity: { passives: [{ key: "wax", triggers }] } });
+    expect(rules.problems()).toEqual([
+      "Equipment Claw: remove the item's scalers for Bleed",
+      "Balance Global: wax: remove the item's scalers for Bleed",
+    ]);
+  });
+
+  it.each([{ hit: {}, stacks: 2 }, { status: {}, stacks: 0 }, { status: { dispel: true }, stacks: 1 }])(
+    "rejects invalid stack counts %j",
+    (effect) => expect(problems({ on: "Hit", effects: [effect] })).toHaveLength(1),
+  );
+
   it("reads the passives of the balance too", () => {
     const rules = new StackRules();
     const passives = [{ key: "wax", triggers: [{ key: "it", on: "Hit", min_stacks: 2 }] }];
@@ -41,6 +77,7 @@ describe("triggers that read or end stacks (fey-rs#948)", () => {
   });
 
   it.each([
+    [{ on: "Heal", own_basic_attack: true, effects: [] }, "own_basic_attack needs a Hit, Crit or Kill trigger"],
     [{ on: "Crit", first_attack: true, effects: [] }, "first_attack needs a Hit trigger"],
     [{ on: "Heal", status: BLEED, effects: [] }, "a status needs a StatusApplied, Hit or Crit trigger"],
     [{ on: "Kill", status: BLEED, min_stacks: 2, effects: [] }, "a status needs a StatusApplied, Hit or Crit trigger"],
