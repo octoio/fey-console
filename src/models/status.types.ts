@@ -32,6 +32,7 @@ export enum StatusEffectMechanicType {
   Swallow = "Swallow",
   Open = "Open",
   Dormant = "Dormant",
+  ReadyCrit = "ReadyCrit",
 }
 
 export const ALL_STATUS_EFFECT_MECHANIC_TYPES: StatusEffectMechanicType[] =
@@ -79,6 +80,7 @@ export type StatusEffectMechanicInternal =
   | StatusEffectMechanicShield
   | StatusEffectMechanicSubmerge
   | StatusEffectMechanicHitShield
+  | { type: "ReadyCrit" }
   | StatusEffectMechanicDamageDealt
   | StatusEffectMechanicSwallow
   | StatusEffectMechanicOpen
@@ -301,8 +303,8 @@ const positive = (value: unknown) => typeof value === "number" && Number.isFinit
 const whole = (value: number) => Math.abs(value - Math.round(value)) < 1e-6;
 
 // No hit fired a patch, so a hit takes no trigger share
-function pulses({ hit, status, skill, summon, echo, spread, imbue, imbued, collapse, per_stack, stacks, gold, most_hurt, card_combo, exclude_other }: TriggerEffect) {
-  if (skill || summon || echo || spread || imbue || imbued != null || collapse || per_stack || stacks != null || gold != null || most_hurt != null || card_combo != null || exclude_other != null || (hit && status)) return false;
+function pulses({ repeat_trap, hit, status, skill, summon, echo, spread, imbue, imbued, collapse, per_stack, stacks, gold, most_hurt, card_combo, exclude_other }: TriggerEffect) {
+  if (repeat_trap != null || skill || summon || echo || spread || imbue || imbued != null || collapse || per_stack || stacks != null || gold != null || most_hurt != null || card_combo != null || exclude_other != null || (hit && status)) return false;
   if (hit && hit.trigger_share != null) return false;
   const effect = hit ?? status;
   return effect?.target_mechanic?.type === "Selected" && effect.target === "Enemy";

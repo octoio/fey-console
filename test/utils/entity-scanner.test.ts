@@ -672,7 +672,7 @@ describe("Balance rule references", () => {
     const directory = createMockFileSystemHandle(files) as unknown as FileSystemDirectoryHandle;
     const { armourFacts } = await scanFolderForEntities("rules", directory);
     expect(prefixProblems(armourFacts)).toEqual([
-      `Status EliteBurning: burn cannot skip status ticks on ${on}; a tick only raises Hit, DamageTaken, Heal and Overheal`,
+      `Status EliteBurning: burn cannot skip status ticks on ${on}; a tick only raises Hit, DamageTaken and Heal`,
     ]);
   });
 

@@ -30,12 +30,10 @@ export enum TriggerOn {
   /** Whoever called the owner finished a cast that was no basic attack; other = that one. Only on a skill of a
    * character something calls. */
   SummonerCastFinish = "SummonerCastFinish",
-  /** The owner healed past max health; the amount is the overheal. */
-  Overheal = "Overheal",
   /** The owner blocked a hit; other = the attacker; the amount is the damage the block took off. */
   Block = "Block",
-  /** The owner's skill or status ended a cast or channel of another; other = the one interrupted. */
-  Interrupt = "Interrupt",
+  /** The owner's trap went off; other = whoever set it off. */
+  TrapSprung = "TrapSprung",
 }
 
 export const ALL_TRIGGER_ONS: TriggerOn[] = Object.values(TriggerOn).sort();
@@ -61,6 +59,7 @@ export enum TriggerCentre {
   Other = "Other",
   /** The one who holds the trigger: an area "around you". */
   Owner = "Owner",
+  Caught = "Caught",
 }
 
 export const ALL_TRIGGER_CENTRES: TriggerCentre[] =
@@ -120,7 +119,7 @@ export type TriggerCollapse = {
   status: EntityReference;
 };
 
-/** Exactly one of hit, status, skill, summon, echo, spread, imbue, collapse, gold. Targets: the caster is the owner, the selected target is "other". */
+/** Exactly one of hit, status, skill, summon, echo, repeat_trap, spread, imbue, collapse, gold. Targets: the caster is the owner, the selected target is "other". */
 export type TriggerEffect = {
   hit?: HitEffect;
   status?: StatusEffect;
@@ -135,6 +134,8 @@ export type TriggerEffect = {
   summon?: TriggerSummon;
   /** Only on a terminal CastFinish or SummonerCastFinish trigger. */
   echo?: TriggerEcho;
+  /** Repeat this trap at its original position after this many seconds. */
+  repeat_trap?: number;
   /** Only on a Hit trigger. */
   spread?: TriggerSpread;
   /** Only on a CastFinish trigger. */
@@ -187,6 +188,8 @@ export type Trigger = {
   first_attack?: boolean;
   /** On Hit, Crit or Kill, only a direct hit of the main hand's own basic attack. */
   own_basic_attack?: boolean;
+  /** One roll per hit, crit or status blow. A spring and its statuses share a blow. */
+  once_per_blow?: boolean;
   /** Only when "other" stands within this many metres of the owner, edge to edge (as a cast distance is measured). */
   max_range?: number;
   /** Only events raised by effects of chain depth up to this one. */
@@ -201,7 +204,7 @@ export type Trigger = {
   hurt_by_owner?: boolean;
   /** true: the one who put the status on does the effects, not the one who carries it. Only on a status' trigger. */
   by_applier?: boolean;
-  /** true: not raised by a tick of a status (damage or healing over time). Only on Hit, DamageTaken, Heal and Overheal. */
+  /** true: not raised by a tick of a status (damage or healing over time). Only on Hit, DamageTaken and Heal. */
   skip_ticks?: boolean;
   /** How many more times this trigger may fire inside a chain it already fired in (absent or 0: never again). */
   repeats?: number;

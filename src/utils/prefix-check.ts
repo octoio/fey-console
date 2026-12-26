@@ -26,12 +26,12 @@ function synergyProblems(where: string, synergy: PrefixSynergy): string[] {
 }
 
 // As fey-data's validate_trigger: only these events are raised by a tick of a status
-const TICK_EVENTS = [TriggerOn.Hit, TriggerOn.DamageTaken, TriggerOn.Heal, TriggerOn.Overheal];
+const TICK_EVENTS = [TriggerOn.Hit, TriggerOn.DamageTaken, TriggerOn.Heal];
 
 const skipTicksProblems = (owner: string, { skip_ticks, on }: Trigger): string[] =>
   skip_ticks == null || TICK_EVENTS.includes(on)
     ? []
-    : [`${owner} cannot skip status ticks on ${on}; a tick only raises Hit, DamageTaken, Heal and Overheal`];
+    : [`${owner} cannot skip status ticks on ${on}; a tick only raises Hit, DamageTaken and Heal`];
 
 // As fey-data's validate_trigger: a boss or a summon can only be left out of the deaths of others, a count starts at
 // two, and an echo answers a finished cast and sets off nothing itself
