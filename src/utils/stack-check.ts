@@ -50,8 +50,8 @@ function triggerProblems(trigger: Trigger): string[] {
   if (min_stacks != null && !(Number.isSafeInteger(min_stacks) && min_stacks >= 1))
     problems.push("min_stacks is at least 1");
   if (status && !BLOWS.includes(on)) problems.push("a status needs a StatusApplied, Hit or Crit trigger");
-  if (trigger.once_per_blow != null && (![TriggerOn.Hit, TriggerOn.Crit].includes(on) || typeof trigger.once_per_blow !== "boolean"))
-    problems.push("once_per_blow needs a Hit or Crit trigger and a boolean");
+  if (trigger.once_per_blow != null && (!BLOWS.includes(on) || typeof trigger.once_per_blow !== "boolean"))
+    problems.push("once_per_blow needs a Hit, Crit or StatusApplied trigger and a boolean");
   if (trigger.centre === TriggerCentre.Caught && (on !== TriggerOn.TrapSprung ||
       effectsOf(trigger).some(({ hit, exclude_other }) => exclude_other != null || hit?.target !== "Enemy" ||
         hit?.target_mechanic?.type !== "Selected" || hit?.hit_type !== "Damage")))

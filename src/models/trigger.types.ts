@@ -176,7 +176,7 @@ export type Trigger = {
   first_attack?: boolean;
   /** On Hit, Crit or Kill, only a direct hit of the main hand's own basic attack. */
   own_basic_attack?: boolean;
-  /** Only the first landed hit or crit of this blow rolls. */
+  /** One roll per hit, crit or status blow. A spring and its statuses share a blow. */
   once_per_blow?: boolean;
   /** Only when "other" stands within this many metres of the owner, edge to edge (as a cast distance is measured). */
   max_range?: number;
